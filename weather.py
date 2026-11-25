@@ -80,6 +80,32 @@ WEATHER_TEXT = {
 }
 
 
+WEATHER_TEXT["it"] = {'title': 'NEON BEAST | SISTEMA METEO',
+ 'subtitle': 'DATI METEO IN TEMPO REALE  •  OPEN-METEO',
+ 'search': 'CERCA',
+ 'location': 'Inserisci città o località ...',
+ 'loading': 'CARICAMENTO DATI METEO ...',
+ 'updated': 'Ultimo aggiornamento',
+ 'temperature': 'TEMPERATURA',
+ 'feels': 'Percepita',
+ 'humidity': 'Umidità',
+ 'wind': 'Vento',
+ 'precipitation': 'Precipitazioni',
+ 'uv': 'INDICE UV',
+ 'sunrise': 'ALBA',
+ 'sunset': 'TRAMONTO',
+ 'wind_direction': 'DIREZIONE DEL VENTO',
+ 'forecast': 'PREVISIONI A 5 GIORNI',
+ 'hourly': 'PREVISIONI ORARIE',
+ 'today': 'OGGI',
+ 'refresh': 'AGGIORNA',
+ 'close': 'CHIUDI',
+ 'not_found': 'Località non trovata. Controlla la ricerca.',
+ 'error': 'Impossibile caricare i dati meteo:',
+ 'automatic': 'Aggiornamento automatico ogni 15 minuti',
+ 'day': 'Giorno',
+ 'night': 'Notte'}
+
 WEATHER_CODES = {
     0: ("Klarer Himmel", "Clear sky", "☀️"),
     1: ("Überwiegend sonnig", "Mainly clear", "🌤️"),
@@ -112,16 +138,49 @@ WEATHER_CODES = {
 }
 
 
+WEATHER_CODES_IT = {0: 'Cielo sereno',
+ 1: 'Prevalentemente sereno',
+ 2: 'Parzialmente nuvoloso',
+ 3: 'Coperto',
+ 45: 'Nebbia',
+ 48: 'Nebbia con brina',
+ 51: 'Pioviggine leggera',
+ 53: 'Pioviggine',
+ 55: 'Pioviggine intensa',
+ 56: 'Pioviggine gelata leggera',
+ 57: 'Pioviggine gelata intensa',
+ 61: 'Pioggia leggera',
+ 63: 'Pioggia',
+ 65: 'Pioggia intensa',
+ 66: 'Pioggia gelata leggera',
+ 67: 'Pioggia gelata intensa',
+ 71: 'Nevicata leggera',
+ 73: 'Nevicata',
+ 75: 'Nevicata intensa',
+ 77: 'Granelli di neve',
+ 80: 'Rovesci di pioggia',
+ 81: 'Rovesci di pioggia intensi',
+ 82: 'Rovesci di pioggia violenti',
+ 85: 'Rovesci di neve',
+ 86: 'Rovesci di neve intensi',
+ 95: 'Temporale',
+ 96: 'Temporale con grandine',
+ 99: 'Temporale intenso con grandine'}
+
 WEEKDAYS = {
     "de": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
     "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
 }
+
+WEEKDAYS["it"] = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"]
 
 
 def weather_description(code, language):
     german, english, icon = WEATHER_CODES.get(
         int(code), ("Unbekannt", "Unknown", "🌡️")
     )
+    if language == "it":
+        return icon, WEATHER_CODES_IT.get(int(code), "Sconosciuto")
     return icon, german if language == "de" else english
 
 
@@ -141,7 +200,13 @@ def wind_direction(degrees, language):
             "N", "NE", "E", "SE", "S", "SW", "W", "NW"
         ]
         index = int((float(degrees) + 22.5) / 45) % 8
-        return (directions_de if language == "de" else directions_en)[index]
+        directions_it = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+        directions = (
+            directions_it if language == "it"
+            else directions_de if language == "de"
+            else directions_en
+        )
+        return directions[index]
     except (TypeError, ValueError):
         return "--"
 
@@ -251,10 +316,8 @@ class WeatherWindow(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.language = (
-            "de" if str(getattr(parent, "LANG", "de"))
-            .lower().startswith("de") else "en"
-        )
+        lang = str(getattr(parent, "LANG", "de")).lower()[:2]
+        self.language = lang if lang in WEATHER_TEXT else "en"
         self.t = WEATHER_TEXT[self.language]
         self._worker = None
 

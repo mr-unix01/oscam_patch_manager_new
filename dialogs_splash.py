@@ -1143,6 +1143,20 @@ class CinematicMatrixSplash(QWidget):
     def __init__(self, duration=22000, parent=None, sound_enabled=True, sound_volume=65, variant='bot', animation_speed=100, sound_profile=None):
         super().__init__(parent)
 
+        from paths import CONFIG_FILE
+        import json
+
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                config = json.load(f)
+            saved_lang = config.get("language", "de")
+        except (OSError, ValueError, TypeError, AttributeError):
+            saved_lang = "de"
+
+        self.lang = str(getattr(parent, "LANG", saved_lang)).lower()[:2]
+        if self.lang not in ("it", "de", "en"):
+            self.lang = "en"
+
         try:
             duration = int(duration)
         except (TypeError, ValueError):
@@ -1674,13 +1688,16 @@ class CinematicMatrixSplash(QWidget):
         # Kopfzeile bleibt am oberen Rand.
         header = QHBoxLayout()
 
-        self.title = QLabel("◈  OSCAM // NEURAL BOOT")
+        self.title = QLabel("◈  OSCAM // AVVIO DEL SISTEMA" if self.lang == "it" else "◈  OSCAM // NEURAL BOOT")
         self.title.setFont(QFont("Consolas", 11, QFont.Weight.Bold))
         self.title.setStyleSheet(
             "color:#8DFFB0;border:none;background:transparent;"
         )
 
-        self.host = QLabel(f"OS: {self.os_type.upper()}  •  SECURE LINK")
+        self.host = QLabel(
+            f"OS: {self.os_type.upper()}  •  "
+            + ("LINK SICURO" if self.lang == "it" else "SECURE LINK")
+        )
         self.host.setFont(QFont("Consolas", 9))
         self.host.setStyleSheet(
             "color:#00B83F;border:none;background:transparent;"
@@ -1829,14 +1846,22 @@ class CinematicMatrixSplash(QWidget):
                 }
             """)
             layout.addWidget(self.dashboard_log)
-            self._append_dashboard_log("DASHBOARD INITIALIZED")
+            self._append_dashboard_log("PANNELLO INIZIALIZZATO" if self.lang == "it" else "DASHBOARD INITIALIZED")
 
         footer = QHBoxLayout()
-        sound_state = "ON" if self.sounds.enabled else "AUDIO OPTIONAL"
-        self.volume_label = QLabel(
-            f"CORE v4.0  •  POWER MODE  •  SOUND: {sound_state}"
-            f"  •  {len(self.sounds.files)} FILE(S)"
-        )
+        if self.lang == "it":
+            sound_state = "ATTIVO" if self.sounds.enabled else "OPZIONALE"
+            footer_text = (
+                f"CORE v4.0  •  MODALITÀ POTENZA  •  AUDIO: {sound_state}"
+                f"  •  {len(self.sounds.files)} FILE"
+            )
+        else:
+            sound_state = "ON" if self.sounds.enabled else "AUDIO OPTIONAL"
+            footer_text = (
+                f"CORE v4.0  •  POWER MODE  •  SOUND: {sound_state}"
+                f"  •  {len(self.sounds.files)} FILE(S)"
+            )
+        self.volume_label = QLabel(footer_text)
         self.volume_label.setFont(QFont("Consolas", 8))
         self.volume_label.setStyleSheet(
             "color:#008F11;border:none;background:transparent;"
@@ -1844,7 +1869,7 @@ class CinematicMatrixSplash(QWidget):
         footer.addWidget(self.volume_label)
         footer.addStretch(1)
 
-        self.close_button = QPushButton("ABBRECHEN  ×")
+        self.close_button = QPushButton("ANNULLA  ×" if self.lang == "it" else "ABBRECHEN  ×")
         self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.close_button.setStyleSheet("""
             QPushButton {
@@ -2346,14 +2371,14 @@ class CinematicMatrixSplash(QWidget):
                 return
 
             self._bootstrap_success = False
-            self._append_dashboard_log("BOOTSTRAP ERROR")
+            self._append_dashboard_log("ERRORE DI AVVIO" if self.lang == "it" else "BOOTSTRAP ERROR")
             self.sounds.play("error", 0.70, force=True)
 
-            self.status.setText("BOOTSTRAP FAILED:\n" + result)
+            self.status.setText(("AVVIO NON RIUSCITO:\n" if self.lang == "it" else "BOOTSTRAP FAILED:\n") + result)
             self.status.setStyleSheet(
                 "color:#FF496C;border:none;background:transparent;"
             )
-            self.close_button.setText("SCHLIESSEN  ×")
+            self.close_button.setText("CHIUDI  ×" if self.lang == "it" else "SCHLIESSEN  ×")
 
             if not self._error_close_scheduled:
                 self._error_close_scheduled = True
@@ -2366,17 +2391,17 @@ class CinematicMatrixSplash(QWidget):
             self.prog = 100
             self.pbar.setValue(100)
             self.status.setText(
-                "PACKAGES INSTALLED — RESTART REQUIRED ..."
+                ("PACCHETTI INSTALLATI — RIAVVIO NECESSARIO ..." if self.lang == "it" else "PACKAGES INSTALLED — RESTART REQUIRED ...")
             )
             return
 
         self._bootstrap_success = True
-        self._append_dashboard_log("SYSTEM ONLINE — FINAL SEQUENCE")
+        self._append_dashboard_log("SISTEMA ONLINE — SEQUENZA FINALE" if self.lang == "it" else "SYSTEM ONLINE — FINAL SEQUENCE")
         self.prog = 100
         self.pbar.setValue(100)
 
         self.status.setText(
-            "SYSTEM ONLINE  //  FINAL SEQUENCE PENDING"
+            ("SISTEMA ONLINE  //  SEQUENZA FINALE IN ATTESA" if self.lang == "it" else "SYSTEM ONLINE  //  FINAL SEQUENCE PENDING")
         )
         self.status.setStyleSheet(
             "color:#9DFFB0;border:none;background:transparent;"
@@ -2482,7 +2507,7 @@ class CinematicMatrixSplash(QWidget):
                 "color:#FF496C;border:none;background:transparent;"
             )
 
-            self.close_button.setText("SCHLIESSEN  ×")
+            self.close_button.setText("CHIUDI  ×" if self.lang == "it" else "SCHLIESSEN  ×")
             self._bootstrap_success = False
             self._bootstrap_done = True
 
@@ -3252,7 +3277,8 @@ class CinematicMatrixSplash(QWidget):
         painter.setFont(QFont("Consolas", 9))
         painter.setPen(QColor(0, 255, 65, 190))
         painter.drawText(28, height - 30, "SYS.MON / OSCAM CORE")
-        painter.drawText(width - 235, height - 30, f"GLITCH EVENTS: {self.glitch_count:03d}")
+        glitch_label = "EVENTI GLITCH" if self.lang == "it" else "GLITCH EVENTS"
+        painter.drawText(width - 235, height - 30, f"{glitch_label}: {self.glitch_count:03d}")
 
         if self.flash_alpha > 0:
             painter.fillRect(self.rect(), QColor(0, 255, 65, self.flash_alpha))

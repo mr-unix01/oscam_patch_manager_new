@@ -1765,18 +1765,16 @@ class PatchManagerGitMixin:
             if pbar:
                 set_progress(
                     10,
-                    "🔍 Prüfe Streamboard..."
-                    if is_de
-                    else
-                    "Checking Streamboard..."
+                    ("🔍 Controllo Streamboard..."
+                     if str(getattr(self, "LANG", "")).lower().startswith("it")
+                     else ("🔍 Prüfe Streamboard..." if is_de else "Checking Streamboard..."))
                 )
 
                 set_progress(
                     30,
-                    "🌐 Verbinde mit Streamboard..."
-                    if is_de
-                    else
-                    "🌐 Connecting to Streamboard..."
+                    ("🌐 Connessione a Streamboard..."
+                     if str(getattr(self, "LANG", "")).lower().startswith("it")
+                     else ("🌐 Verbinde mit Streamboard..." if is_de else "🌐 Connecting to Streamboard..."))
                 )
 
             # ---------------------------------------------------------
@@ -1845,12 +1843,12 @@ class PatchManagerGitMixin:
                     )
 
                     lbl_new = self.TEXT.get(
-                        "check_commit_new_hash",
+                        "check_commit_new",
                         "Neu:"
                     )
 
                     lbl_old = self.TEXT.get(
-                        "check_commit_old_hash",
+                        "check_commit_old",
                         "Alt:"
                     )
 

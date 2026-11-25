@@ -661,10 +661,10 @@ class PatchManagerCoreMixin:
         try:
             compact = self.width() < 1150
             if hasattr(self, "status_info_label"):
-                self.status_info_label.setFixedWidth(145 if compact else 220)
+                self.status_info_label.setFixedWidth(190)
                 self.status_info_label.setStyleSheet(
                     "color: #FF0000; font-size: %dpx; font-weight: bold; border: none; background: transparent;"
-                    % (16 if compact else 22)
+                    % (15)
                 )
             if hasattr(self, "btn_matrix"):
                 self.btn_matrix.setFixedWidth(180 if compact else 300)

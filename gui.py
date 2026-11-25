@@ -1016,7 +1016,7 @@ class PatchManagerGUI(
                     else (
                         f"{display_name} installieren"
                         if is_de
-                        else f"Install {display_name}"
+                        else (f"Installa {display_name}" if self.LANG == "it" else f"Install {display_name}")
                     )
                 )
 
@@ -2721,10 +2721,10 @@ class PatchManagerGUI(
         try:
             compact = self.width() < 1150
             if hasattr(self, "status_info_label"):
-                self.status_info_label.setFixedWidth(145 if compact else 220)
+                self.status_info_label.setFixedWidth(190)
                 self.status_info_label.setStyleSheet(
                     "color: #FF0000; font-size: %dpx; font-weight: bold; border: none; background: transparent;"
-                    % (20 if compact else 25)
+                    % (15)
                 )
             if hasattr(self, "btn_matrix"):
                 self.btn_matrix.setFixedWidth(180 if compact else 300)
@@ -4059,10 +4059,10 @@ class PatchManagerGUI(
 
         # FIX 1: Feste Breite und statische Attribute verhindern das "Zucken" des Textes
         self.status_info_label = QLabel(self.TEXT.get("system_status", "SYSTEM STATUS:"))
-        self.status_info_label.setFixedWidth(220)  # Reserviert festen Platz
+        self.status_info_label.setFixedWidth(190)  # Reserviert festen Platz
         self.status_info_label.setAttribute(Qt.WidgetAttribute.WA_StaticContents)
         self.status_info_label.setStyleSheet(
-            "color: #FF0000; font-size: 22px; font-weight: bold; border: none; background: transparent;"
+            "color: #FF0000; font-size: 15px; font-weight: bold; border: none; background: transparent;"
         )
         status_bar_layout.addWidget(self.status_info_label)
 
@@ -4796,7 +4796,7 @@ class PatchManagerGUI(
                 subcontrol-origin: margin;
                 subcontrol-position: top left;
                 padding: 0px 5px;
-                top: -10px;
+                top: 0px;
             }
         """)
         self.layout_grid_buttons = QGridLayout(self.grid_container)

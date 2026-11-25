@@ -653,7 +653,7 @@ class PatchManagerLayoutMixin:
             ),
             (
                 "fix_perms",
-                "Rechte reparieren" if is_de else "Fix Permissions",
+                "fix_permissions",
                 "#D3D3D3",
                 self.fix_all_tool_permissions,
                 "black",
@@ -683,7 +683,7 @@ class PatchManagerLayoutMixin:
             ),
         ]
 
-        container = QGroupBox("INSTALLATION & TOOLS")
+        container = QGroupBox(self.get_t("installation_tools_title", "INSTALLATION & TOOLS"))
         container.setObjectName("installationToolsPanel")
         options_grid = QGridLayout(container)
         options_grid.setSpacing(6)
@@ -967,7 +967,7 @@ class PatchManagerLayoutMixin:
         # ---------------------------------------------------------
         for key, (btn, text_key) in self.option_buttons.items():
 
-            new_text = self.get_t(key, text_key)
+            new_text = self.get_t(text_key, text_key)
 
             btn.setText(new_text)
             btn.setProperty("text_key", text_key)

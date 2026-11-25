@@ -1627,17 +1627,16 @@ class MusicPlayerWindow(QWidget):
 
     
     def set_language(self):
-        is_de = str(
-            getattr(self.host, "LANG", "de")
-        ).lower().startswith("de")
+        lang = str(getattr(self.host, "LANG", "de")).lower()[:2]
+        is_de = lang == "de"
 
         self.setWindowTitle("OSCam • NEON BEAST ULTIMATE")
 
         self.play_btn.setText(
-            "▶ ABSPIELEN" if is_de else "▶ PLAY"
+            "▶ RIPRODUCI" if lang == "it" else ("▶ ABSPIELEN" if is_de else "▶ PLAY")
         )
         self.stop_btn.setText(
-            "■ STOPP" if is_de else "■ STOP"
+            "■ FERMA" if lang == "it" else ("■ STOPP" if is_de else "■ STOP")
         )
         self.volume_label.setText(f"{self.volume.value()} %")
 
@@ -1989,14 +1988,15 @@ class MusicPlayerWindow(QWidget):
         button = getattr(self.host, "music_button", None)
 
         playing = bool(button and button.isChecked())
-        is_de = str(
-            getattr(self.host, "LANG", "de")
-        ).lower().startswith("de")
+        lang = str(getattr(self.host, "LANG", "de")).lower()[:2]
+        is_de = lang == "de"
 
         self.play_btn.setText(
-            ("Ⅱ PAUSE" if playing else "▶ ABSPIELEN")
-            if is_de else
-            ("Ⅱ PAUSE" if playing else "▶ PLAY")
+            ("Ⅱ PAUSA" if playing else "▶ RIPRODUCI")
+            if lang == "it" else
+            (("Ⅱ PAUSE" if playing else "▶ ABSPIELEN")
+             if is_de else
+             ("Ⅱ PAUSE" if playing else "▶ PLAY"))
         )
 
         if player is None:

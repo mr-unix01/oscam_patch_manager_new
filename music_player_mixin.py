@@ -51,10 +51,11 @@ class MusicPlayerMixin:
         previous_selection = combo.currentData()
         files = self._load_background_music_files()
         self._background_music_files = files
-        is_de = str(getattr(self, "LANG", "de")).lower().startswith("de")
+        lang = str(getattr(self, "LANG", "de")).lower()[:2]
+        is_de = lang == "de"
         combo.blockSignals(True)
         combo.clear()
-        combo.addItem("🔀 Zufälliger Titel" if is_de else "🔀 Random track", "__random__")
+        combo.addItem("🔀 Brano casuale" if lang == "it" else ("🔀 Zufälliger Titel" if is_de else "🔀 Random track"), "__random__")
         for path in files:
             combo.addItem("🎧 " + Path(path).stem, path)
         restore_index = combo.findData(previous_selection)
@@ -64,7 +65,7 @@ class MusicPlayerMixin:
         combo.setCurrentIndex(restore_index if restore_index >= 0 else 0)
         if hasattr(self, "_music_settings"):
             self._music_settings.setValue("music/track", combo.currentData())
-        combo.setToolTip("Musiktitel auswählen" if is_de else "Choose a music track")
+        combo.setToolTip("Seleziona un brano musicale" if lang == "it" else ("Musiktitel auswählen" if is_de else "Choose a music track"))
         combo.blockSignals(False)
 
     def _save_music_state(self, **updates):
@@ -114,7 +115,8 @@ class MusicPlayerMixin:
         from PyQt6.QtCore import QUrl
         from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
 
-        is_de = str(getattr(self, "LANG", "de")).lower().startswith("de")
+        lang = str(getattr(self, "LANG", "de")).lower()[:2]
+        is_de = lang == "de"
         button = getattr(self, "music_button", None)
 
         settings = getattr(self, "_music_settings", QSettings("speedy005", "OSCamPatchManager"))
@@ -126,7 +128,7 @@ class MusicPlayerMixin:
             if player is not None:
                 player.stop()
             if button is not None:
-                button.setText("🎵 Musik einschalten" if is_de else "🎵 Music on")
+                button.setText(self.get_t("music_on", "🎵 Music on"))
             return
 
         self._refresh_background_music_titles()
@@ -136,16 +138,16 @@ class MusicPlayerMixin:
                 button.blockSignals(True)
                 button.setChecked(False)
                 button.blockSignals(False)
-                button.setText("🎵 Keine Musik gefunden" if is_de else "🎵 No music found")
+                button.setText("🎵 Nessun brano trovato" if lang == "it" else ("🎵 Keine Musik gefunden" if is_de else "🎵 No music found"))
             QMessageBox.information(
                 self,
-                "Hintergrundmusik" if is_de else "Background music",
+                "Musica di sottofondo" if lang == "it" else ("Hintergrundmusik" if is_de else "Background music"),
                 (
                     "Lege MP3-, WAV-, OGG-, FLAC-, M4A- oder AAC-Dateien "
                     "in den Ordner 'sounds' neben der GUI-Datei."
                     if is_de else
-                    "Place MP3, WAV, OGG, FLAC, M4A or AAC files "
-                    "in the 'sounds' folder next to the GUI file."
+                    ("Inserisci file MP3, WAV, OGG, FLAC, M4A o AAC " if lang == "it" else "Place MP3, WAV, OGG, FLAC, M4A or AAC files ")
+                    ("nella cartella 'sounds' accanto al programma." if lang == "it" else "in the 'sounds' folder next to the GUI file.")
                 )
             )
             return
@@ -174,14 +176,14 @@ class MusicPlayerMixin:
 
             self._play_random_background_track()
             if button is not None:
-                button.setText("🎵 Musik ausschalten" if is_de else "🎵 Music off")
+                button.setText(self.get_t("music_off", "🎵 Music off"))
         except Exception as exc:
             print(f"[MUSIC] Wiedergabe konnte nicht gestartet werden: {exc}")
             if button is not None:
                 button.blockSignals(True)
                 button.setChecked(False)
                 button.blockSignals(False)
-                button.setText("🎵 Musik einschalten" if is_de else "🎵 Music on")
+                button.setText(self.get_t("music_on", "🎵 Music on"))
 
     def _play_random_background_track(self):
         from PyQt6.QtCore import QUrl

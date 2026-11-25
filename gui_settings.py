@@ -1383,7 +1383,36 @@ class PatchManagerSettingsMixin:
         pbar = getattr(self, "progress_bar", None)
 
         def tr(de_text, en_text):
-            return de_text if is_de else en_text
+            if is_de:
+                return de_text
+
+            if lang == "it":
+                traduzioni = {
+                    "Work Folder": "Cartella di lavoro",
+                    "Temp Git Streamboard": "Streamboard temp.",
+                    "Emu Git Temp": "Git Emu temporaneo",
+                    "Check Tools": "Verifica strumenti",
+                    "Oscam Emu URL": "URL OSCam Emu",
+                    "Patch Author": "Autore patch",
+                    "Commit Check": "Verifica commit",
+                    "Fix Permissions": "Correggi permessi",
+                    "Commit Count:": "Numero commit:",
+                    "Color:": "Colore:",
+                    "🌐 Language:": "🌐 Lingua:",
+                    "Install": "Installa",
+                    "Opens the local patch folder": "Apre la cartella locale delle patch",
+                    "Shows the local Git clone": "Mostra il repository Git locale",
+                    "Opens the repository in the browser": "Apre il repository",
+                    "Checks compilers and dependencies": "Verifica compilatori e dipendenze",
+                    "Changes the Git repository URL": "Modifica l'URL del repository Git",
+                    "Changes the patch author's name": "Modifica il nome dell'autore della patch",
+                    "Checks online for updates": "Verifica gli aggiornamenti online",
+                    "🔐 <b>Permissions:</b> Resets write permissions for tool files and folders.":
+                        "🔐 <b>Permessi:</b> Ripristina i permessi di scrittura di file e cartelle.",
+                }
+                return traduzioni.get(en_text, en_text)
+
+            return en_text
 
         def apply_button_style(btn, color="#00FFFF", tooltip_color=None):
             """Setzt einen vollständigen, wiederholbar anwendbaren Button-Style."""
@@ -1534,7 +1563,7 @@ class PatchManagerSettingsMixin:
                     f"<b>Left-click:</b> Open {name} menu<br><b>Right-click:</b> Change path",
                 )
             else:
-                label = f"🚀 {name} {tr('Installieren', 'Install')}"
+                label = f"🚀 Installa {name}" if lang == "it" else f"🚀 {name} {tr('Installieren', 'Install')}"
                 color = "#f39c12"
                 tip = tr(
                     f"<b>Linksklick:</b> {name}-Installation starten<br><b>Rechtsklick:</b> Ordner wählen",
@@ -1791,7 +1820,7 @@ class PatchManagerSettingsMixin:
                 if isinstance(val, (list, tuple)) and len(val) >= 2:
                     try:
                         prefix = "💻 " if "terminal" in str(key).lower() else ""
-                        val[0].setText(f"{prefix}{get_t(key, val[1])}")
+                        val[0].setText(f"{prefix}{get_t(val[1], val[1])}")
                     except RuntimeError:
                         pass
         # Backup-Button übersetzen
