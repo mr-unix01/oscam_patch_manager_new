@@ -540,7 +540,7 @@ class PatchManagerGUI(
         self.is_loading = False  # Initialisierung abgeschlossen
 
         # Hauptfenster bei jedem Start im echten Vollbild anzeigen.
-        QTimer.singleShot(0, self.showFullScreen)
+        QTimer.singleShot(0, self.showMaximized)
 
     # =====================================================================
     # ANIMATIONS-LOGIK (Verhindert AttributeError)
@@ -2847,7 +2847,7 @@ class PatchManagerGUI(
     def _restore_window_state_after_show(self):
         """Startet das Hauptfenster immer im echten Vollbildmodus."""
         try:
-            self.showFullScreen()
+            self.showMaximized()
             self.updateGeometry()
             print("[WINDOW] Echtes Vollbild aktiviert.", flush=True)
         except Exception as exc:
@@ -3070,7 +3070,7 @@ class PatchManagerGUI(
 
         header_widget = QFrame()
         self.header_widget = header_widget
-        header_widget.setMinimumHeight(85 if hd_mode else 105 if compact_fhd else 160)
+        header_widget.setMinimumHeight(85 if hd_mode else 125 if compact_fhd else 160)
         header_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         header_widget.setStyleSheet(
             """
@@ -3991,7 +3991,7 @@ class PatchManagerGUI(
 
         # Dynamische Reihen mit maximal acht Buttons pro Reihe.
         # Erfolge steht am Ende der ersten Reihe, KI-Assistent beginnt Reihe zwei.
-        buttons_per_row = 8
+        buttons_per_row = 9
 
         for row_start in range(0, len(tool_buttons), buttons_per_row):
             button_row = QHBoxLayout()
@@ -4233,7 +4233,7 @@ class PatchManagerGUI(
         controls_group = QFrame()
         # FIX: Wir setzen eine feste Mindesthöhe für den gesamten Block,
         # damit er beim Start nicht zusammenfällt.
-        controls_group.setMinimumHeight(40)
+        controls_group.setMinimumHeight(120)
 
         controls_group.setStyleSheet(
             f"""
@@ -4285,9 +4285,7 @@ class PatchManagerGUI(
             """
         )
 
-        controls_group_layout.addWidget(
-            self.controls_header, alignment=Qt.AlignmentFlag.AlignLeft
-        )
+        self.controls_header.hide()
 
         controls_row = QWidget()
         controls_layout = QHBoxLayout(controls_row)
@@ -4303,7 +4301,7 @@ class PatchManagerGUI(
             font-size: {'11px' if hd_mode else '13px' if compact_fhd else '18px'};
             border-radius: {self.BUTTON_RADIUS}px;
             border: 2px solid #555;
-            padding: 4px 8px;
+            padding: 0px 8px;
             color: white;
             background-color: #444;
             height: {CONTROL_HEIGHT}px;
@@ -4644,8 +4642,8 @@ class PatchManagerGUI(
 
         # Icon links
         icon_label = QLabel()
-        icon = self.style().standardIcon(self.style().StandardPixmap.SP_ComputerIcon)
-        icon_label.setPixmap(icon.pixmap(20, 20))
+        icon_label.setText("⚙")
+        icon_label.setStyleSheet("font-size: 20px; background: transparent; border: none;")
         left_layout.addWidget(icon_label)
 
         # --- TITEL (Dynamisch ans Theme angepasst) ---

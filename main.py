@@ -7,6 +7,9 @@ import faulthandler
 import signal
 import sys
 
+# Scala grafica predefinita
+os.environ.setdefault("QT_SCALE_FACTOR", "0.75")
+
 if hasattr(signal, "SIGUSR1"):
     faulthandler.register(signal.SIGUSR1, file=sys.stderr, all_threads=True)
 

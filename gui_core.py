@@ -2116,8 +2116,8 @@ class PatchManagerCoreMixin:
                         color: {text_color};
                         border: 1px solid {text_color};
                         border-radius: 8px;
-                        padding: 5px 10px;
-                        min-height: 35px;
+                        padding: 0px 10px;
+                        min-height: 0px;
                         font-weight: 700;
                     }}
 
@@ -2150,6 +2150,8 @@ class PatchManagerCoreMixin:
                         width: 30px;
                         subcontrol-origin: padding;
                         subcontrol-position: top right;
+                        border-top-right-radius: 8px;
+                        border-bottom-right-radius: 8px;
                     }}
 
                     QComboBox::drop-down:hover {{

@@ -23,7 +23,7 @@ class PatchManagerLayoutMixin:
         screen = self.screen() if hasattr(self, "screen") else None
         if screen is None and app is not None:
             screen = app.primaryScreen()
-        screen_height = screen.availableGeometry().height() if screen else 900
+        screen_height = self.height() if self.isVisible() else (screen.availableGeometry().height() if screen else 900)
         # 720 px -> 30 px, 1080 px -> 40 px, 1440 px -> 50 px.
         return max(30, min(50, int(round(30 + (screen_height - 720) * 20 / 720))))
 
@@ -298,7 +298,12 @@ class PatchManagerLayoutMixin:
             if name != "info_button":
                 button.setMinimumHeight(30 if compact else 40)
                 if name == "oscam_source_button":
-                    button.setFixedSize(440, 45)
+                    button.setMinimumWidth(0)
+                    button.setMaximumWidth(16777215)
+                    button.setSizePolicy(
+                        QSizePolicy.Policy.Expanding,
+                        QSizePolicy.Policy.Fixed
+                    )
                 else:
                     button.setMaximumWidth(280 if name in ("btn_s3", "btn_s4", "btn_ncam") else 340)
                     button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
