@@ -16,7 +16,7 @@ from PyQt6.QtGui import QFont, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication, QDialog, QVBoxLayout, QHBoxLayout,
     QLabel, QLineEdit, QComboBox, QSpinBox,
-    QPushButton, QTextEdit, QMessageBox
+    QPushButton, QTextEdit, QMessageBox, QMenu
 )
 
 
@@ -30,11 +30,38 @@ class TerminalView(QTextEdit):
         self.setFont(QFont("Monospace", 14))
         self.setLineWrapMode(QTextEdit.LineWrapMode.NoWrap)
 
+    def contextMenuEvent(self, event):
+        menu = QMenu(self)
+
+        copy_action = menu.addAction("Copia")
+        copy_action.setEnabled(self.textCursor().hasSelection())
+        copy_action.triggered.connect(self.copy)
+
+        paste_action = menu.addAction("Incolla")
+        paste_action.setEnabled(bool(QApplication.clipboard().text()))
+        paste_action.triggered.connect(
+            lambda: self.sender(QApplication.clipboard().text())
+        )
+
+        menu.addSeparator()
+
+        select_action = menu.addAction("Seleziona tutto")
+        select_action.triggered.connect(self.selectAll)
+
+        menu.exec(event.globalPos())
+
     def keyPressEvent(self, event):
         key = event.key()
         modifiers = event.modifiers()
 
-        if event.matches(QKeySequence.StandardKey.Paste):
+        if (
+            event.matches(QKeySequence.StandardKey.Paste)
+            or (
+                modifiers & Qt.KeyboardModifier.ControlModifier
+                and modifiers & Qt.KeyboardModifier.ShiftModifier
+                and key == Qt.Key.Key_V
+            )
+        ):
             self.sender(QApplication.clipboard().text())
             return
 
@@ -486,6 +513,15 @@ class SSHTerminalDialog(QDialog):
             + "\n".join(lines)
             + "</pre>"
         )
+
+        cursor = self.terminal.textCursor()
+        cursor.movePosition(cursor.MoveOperation.Start)
+
+        for _ in range(self.screen.cursor.y):
+            cursor.movePosition(cursor.MoveOperation.Down)
+
+        self.terminal.setTextCursor(cursor)
+        self.terminal.ensureCursorVisible()
 
     def clear_terminal(self):
         self.screen.reset()

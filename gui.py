@@ -3457,7 +3457,7 @@ class PatchManagerGUI(
         try:
             url = (
                 "https://raw.githubusercontent.com/"
-                "speedy005/oscam_patch_manager_new/master/"
+                "mr-unix01/oscam_patch_manager_new/italian-translation/"
                 "speedy_banner.png"
             )
 
@@ -3869,7 +3869,7 @@ class PatchManagerGUI(
 
         # Das Haupt-Versionslabel (Das farbige)
         # WICHTIG: Wir weisen es self.version_label zu, damit es später aktualisierbar ist
-        self.version_label = QLabel(f"v{app_v}")
+        self.version_label = QLabel(f"v{app_v} IT")
         self.version_label.setFont(bold_font_version)
         self.version_label.setStyleSheet(
             f"color: {text_color}; background: transparent; margin-bottom: 5px;"
@@ -3883,6 +3883,15 @@ class PatchManagerGUI(
         # In den kleinen Container packen
         version_text_layout.addWidget(self.version_label)
         version_text_layout.addWidget(self.by_label)
+
+        self.patched_by_label = QLabel("Patched by mr-unix")
+        self.patched_by_label.setFont(
+            QFont("Segoe UI", 13, QFont.Weight.Bold)
+        )
+        self.patched_by_label.setStyleSheet(
+            "color: #FFFFFF; background: transparent;"
+        )
+        version_text_layout.addWidget(self.patched_by_label)
 
         # Installations-/Patch-Buttons rechts neben dem mittigen Banner.
         # Version, Stats und "by speedy005" bleiben ganz rechts.
@@ -5113,7 +5122,7 @@ class PatchManagerGUI(
         )
 
         self.setWindowTitle(
-            f"OSCam Toolkit v{APP_VERSION} | {getattr(self, 'patch_modifier', 'speedy005')}"
+            f"OSCam Toolkit v{APP_VERSION} IT | Patched by mr-unix"
         )
 
         # Fenstereinstellungen laden; Wiederherstellung erfolgt nach show().

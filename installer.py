@@ -22,9 +22,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-OWNER = "speedy005"
+OWNER = "mr-unix01"
 REPO = "oscam_patch_manager_new"
-BRANCH = "master"
+BRANCH = "italian-translation"
 
 MIN_PYTHON = (3, 9)
 TIMEOUT = 30

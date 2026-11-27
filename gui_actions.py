@@ -806,7 +806,6 @@ class PatchManagerActionsMixin:
             "final-englisch.png",
             "speedy_banner.png",
             "README.md",
-            "version.txt",
             "config.json",
             "settings.json",
             "github_config.json",
@@ -1169,8 +1168,8 @@ class PatchManagerActionsMixin:
         backup_dir = Path(tempfile.mkdtemp(prefix="oscam_backup_"))
 
         download_url = (
-            "https://github.com/speedy005/oscam_patch_manager_new/"
-            "archive/refs/heads/master.zip"
+            "https://github.com/mr-unix01/oscam_patch_manager_new/"
+            "archive/refs/heads/italian-translation.zip"
         )
 
         backup_files = []
@@ -1888,7 +1887,7 @@ class PatchManagerActionsMixin:
                 print(f"[{level.upper()}] {text}")
 
         try:
-            url = "https://raw.githubusercontent.com/speedy005/oscam_patch_manager_new/master/version.txt"
+            url = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/italian-translation/version.txt"
             resp = requests.get(url, timeout=10)
             resp.raise_for_status()
 
@@ -1911,7 +1910,7 @@ class PatchManagerActionsMixin:
         try:
             import requests
 
-            url = "https://raw.githubusercontent.com/speedy005/oscam_patch_manager_new/master/version.txt"
+            url = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/italian-translation/version.txt"
             resp = requests.get(url, timeout=10)
             resp.raise_for_status()
             version = resp.text.strip().lstrip("v")  # "v1.4.7" → "1.4.7"
@@ -2035,7 +2034,7 @@ class PatchManagerActionsMixin:
             pbar.setValue(20)
 
         # --- 2. URL & CHECK ---
-        version_url_base = "https://raw.githubusercontent.com/speedy005/oscam_patch_manager_new/refs/heads/master/version.txt"
+        version_url_base = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/refs/heads/italian-translation/version.txt"
 
         try:
             v_url = f"{version_url_base}?nocache={int(time.time())}"
@@ -2161,7 +2160,7 @@ class PatchManagerActionsMixin:
         C_BLUE = "#00ADFF"
         C_LINE = "#808080"
 
-        v_url = "https://raw.githubusercontent.com/speedy005/oscam_patch_manager_new/master/version.txt"
+        v_url = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/italian-translation/version.txt"
 
         try:
             # Cache-Busting durch Timestamp
