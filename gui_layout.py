@@ -310,15 +310,16 @@ class PatchManagerLayoutMixin:
 
         # Alle vier Header-Buttons exakt gleich groß halten.
         for name in (
+            "header_btn_s3_ncam",
+            "header_btn_s4",
+            "music_player_button",
             "header_btn_patch_ncam",
             "header_btn_patch_s4",
-            "log_button",
-            "music_button",
             "weather_button",
         ):
             button = getattr(self, name, None)
             if button is not None:
-                button.setFixedSize(280, 50)
+                button.setFixedSize(240, 50)
 
     def _fit_header_logo(self):
         """Skaliert das Banner proportional bis zur maximalen Größe."""

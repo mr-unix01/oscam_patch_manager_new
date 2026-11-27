@@ -16,6 +16,62 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from weather import open_weather_window
 
 
+def _open_ftp_client(gui):
+    from ftp_client import FTPClientDialog
+
+    existing = getattr(gui, "_ftp_client_dialog", None)
+    if existing is not None and existing.isVisible():
+        existing.raise_()
+        existing.activateWindow()
+        return
+
+    colors = getattr(gui, "current_diff_colors", None)
+    if not isinstance(colors, dict):
+        colors = globals().get("current_diff_colors", {})
+
+    dialog = FTPClientDialog(
+        gui,
+        language=getattr(gui, "LANG", "it"),
+        colors=colors,
+    )
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+    setattr(gui, "_ftp_client_dialog", dialog)
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
+
+
+def _open_ssh_terminal(gui):
+    from ssh_terminal import SSHTerminalDialog
+
+    existing = getattr(gui, "_ssh_terminal_dialog", None)
+    if existing is not None and existing.isVisible():
+        existing.raise_()
+        existing.activateWindow()
+        return
+
+    colors = getattr(gui, "current_diff_colors", None)
+    if not isinstance(colors, dict):
+        colors = globals().get("current_diff_colors", {})
+
+    dialog = SSHTerminalDialog(
+        gui,
+        language=getattr(gui, "LANG", "it"),
+        colors=colors,
+    )
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+    setattr(gui, "_ssh_terminal_dialog", dialog)
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
+
+
 def _open_cyber_center(gui):
     from cyber_center import CyberCenterDialog
 
@@ -23,43 +79,103 @@ def _open_cyber_center(gui):
     if not isinstance(colors, dict):
         colors = globals().get("current_diff_colors", {})
 
+    existing = getattr(gui, "_cyber_center_dialog", None)
+    if existing is not None and existing.isVisible():
+        if existing.isMinimized():
+            existing.showNormal()
+        existing.raise_()
+        existing.activateWindow()
+        return
+
     dialog = CyberCenterDialog(
         gui,
         language=getattr(gui, "LANG", "de"),
         colors=colors,
     )
-    dialog.exec()
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+    setattr(gui, "_cyber_center_dialog", dialog)
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
 
 
 
 def _open_patch_diff_viewer(gui):
     from patch_diff_viewer import PatchDiffViewer
 
+    existing = getattr(gui, "_patch_diff_dialog", None)
+    if existing is not None and existing.isVisible():
+        if existing.isMinimized():
+            existing.showNormal()
+        existing.raise_()
+        existing.activateWindow()
+        return
+
     dialog = PatchDiffViewer(
         gui,
         language=getattr(gui, "LANG", "de"),
     )
-    dialog.exec()
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+    setattr(gui, "_patch_diff_dialog", dialog)
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
 
 
 def _open_achievement_system(gui):
     from achievement_system import AchievementDialog
 
+    existing = getattr(gui, "_achievement_dialog", None)
+    if existing is not None and existing.isVisible():
+        if existing.isMinimized():
+            existing.showNormal()
+        existing.raise_()
+        existing.activateWindow()
+        return
+
     dialog = AchievementDialog(
         gui,
         language=getattr(gui, "LANG", "de"),
     )
-    dialog.exec()
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+    setattr(gui, "_achievement_dialog", dialog)
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
 
 
 def _open_ai_assistant(gui):
     from ai_assistant import AIAssistantDialog
 
+    existing = getattr(gui, "_ai_assistant_dialog", None)
+    if existing is not None and existing.isVisible():
+        if existing.isMinimized():
+            existing.showNormal()
+        existing.raise_()
+        existing.activateWindow()
+        return
+
     dialog = AIAssistantDialog(
         gui,
         language=getattr(gui, "LANG", "de"),
     )
-    dialog.exec()
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+    setattr(gui, "_ai_assistant_dialog", dialog)
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
 
 
 from gui_helpers import (
@@ -657,7 +773,7 @@ class PatchManagerGUI(
                     self._refresh_background_music_titles()
                 if hasattr(self, "music_player_button"):
                     self.music_player_button.setText(
-                        lang_dict.get("music_player_button", "🎚 Open Player")
+                        lang_dict.get("ssh_terminal_button", "🖥 Terminale SSH/Telnet")
                     )
                     self.music_player_button.setToolTip(
                         lang_dict.get(
@@ -740,10 +856,10 @@ class PatchManagerGUI(
                     )
                 if hasattr(self, "weather_button"):
                     self.weather_button.setText(
-                        lang_dict.get("weather_button", "🌤 Show weather")
+                        lang_dict.get("ftp_client_button", "Client FTP/SFTP")
                     )
                     self.weather_button.setToolTip(
-                        lang_dict.get("weather_tooltip", "Show current weather and 5-day forecast")
+                        lang_dict.get("ftp_client_tooltip", "Apri il client FTP/SFTP")
                     )
 
                 # BUILD-LOG-Analyse und Systemdiagnose ebenfalls live umschalten.
@@ -3416,15 +3532,15 @@ class PatchManagerGUI(
         path_button_layout.addWidget(self.header_btn_s3_ncam)
 
         # Player direkt unter dem S3-Patch-Pfad platzieren.
-        self.music_player_button = QPushButton(self.TEXT.get("music_player_button", "🎚 Open Player"))
+        self.music_player_button = QPushButton(self.TEXT.get("ssh_terminal_button", "🖥 Terminale SSH/Telnet"))
         self.music_player_button.setMinimumSize(240, 50)
         self.music_player_button.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.music_player_button.setFont(QFont("Segoe UI", 8, QFont.Weight.Bold))
         self.music_player_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.music_player_button.setToolTip(
-            self.TEXT.get("music_player_tooltip", "Open the separate Cyber Music Player")
+            self.TEXT.get("ssh_terminal_tooltip", "Apri il terminale SSH/Telnet")
         )
-        self.music_player_button.clicked.connect(self.open_external_music_player)
+        self.music_player_button.clicked.connect(lambda checked=False: _open_ssh_terminal(self))
         self._music_player_window = None
         
 
@@ -3471,19 +3587,21 @@ class PatchManagerGUI(
 
         # --- WETTERBUTTON ---
         self.weather_button = QPushButton(
-            self.TEXT.get("weather_button", "🌤 Show weather")
+            self.TEXT.get("ftp_client_button", "Client FTP/SFTP")
         )
         self.weather_button.setMinimumSize(240, 50)
+        self.weather_button.setIcon(self.style().standardIcon(QApplication.style().StandardPixmap.SP_DirOpenIcon))
+        self.weather_button.setIconSize(QSize(20, 20))
         self.weather_button.setSizePolicy(
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed
         )
         self.weather_button.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
         self.weather_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.weather_button.setToolTip(
-            self.TEXT.get("weather_tooltip", "Show current weather and 5-day forecast")
+            self.TEXT.get("ftp_client_tooltip", "Apri il client FTP/SFTP")
         )
         self.weather_button.clicked.connect(
-            lambda checked=False: open_weather_window(self)
+            lambda checked=False: _open_ftp_client(self)
         )
         patch_button_layout.addWidget(self.weather_button)
 
@@ -3623,7 +3741,7 @@ class PatchManagerGUI(
         )
 
         self.music_button.toggled.connect(self.toggle_background_music)
-        self.music_button.setChecked(saved_playing)
+        self.music_button.setChecked(False)
 
         # Speichern unabhängig vom geöffneten NEON-BEAST-Fenster.
         from PyQt6.QtCore import QTimer
@@ -3634,13 +3752,13 @@ class PatchManagerGUI(
         self._background_music_save_timer.timeout.connect(
             self._save_background_music_state
         )
-        self._background_music_save_timer.start()
+        # Musica in background disattivata.
 
         app = QApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self._save_background_music_state)
 
-        if self._background_music_restore_pending:
+        if False and self._background_music_restore_pending:
             QTimer.singleShot(700, self._retry_background_music_restore)
 
         # --- STATS ---
@@ -3688,11 +3806,8 @@ class PatchManagerGUI(
         header_actions_layout.addWidget(self.log_button, 0, 0, 1, 2) 
 
         # Musikbutton direkt unter "Log speichern".
-        header_actions_layout.addWidget(self.music_button, 1, 0, 1, 2)
-        header_actions_layout.addWidget(
-            self.music_title_combo, 2, 0, 1, 1,
-            alignment=Qt.AlignmentFlag.AlignCenter
-        )
+        self.music_button.hide()
+        self.music_title_combo.hide()
         header_actions_layout.addWidget(
             self.oscam_source_button, 2, 1, 1, 1,
             alignment=Qt.AlignmentFlag.AlignCenter
