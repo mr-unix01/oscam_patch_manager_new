@@ -3305,6 +3305,7 @@ class PatchManagerPatchMixin:
         from paths import PATCH_FILE as CONFIG_PATCH_FILE
 
         is_de = str(getattr(self, "LANG", "de")).lower()[:2] == "de"
+        is_it = str(getattr(self, "LANG", "de")).lower()[:2] == "it"
 
         # Patch-Quelldatei ermitteln
         source = (
@@ -3356,10 +3357,10 @@ class PatchManagerPatchMixin:
         if not os.path.isfile(source):
             QMessageBox.warning(
                 self,
-                "Patch fehlt" if is_de else "Patch missing",
+                "Patch fehlt" if is_de else "Patch mancante" if is_it else "Patch missing",
                 f"Die Quelldatei wurde nicht gefunden:\n{source}"
                 if is_de else
-                f"The patch file was not found:\n{source}",
+                (f"File della patch non trovato:\n{source}" if is_it else f"The patch file was not found:\n{source}"),
             )
             return
 
@@ -3367,20 +3368,20 @@ class PatchManagerPatchMixin:
         if not destination_dir:
             QMessageBox.warning(
                 self,
-                "Pfad fehlt" if is_de else "Path missing",
+                "Pfad fehlt" if is_de else "Percorso mancante" if is_it else "Path missing",
                 f"Bitte zuerst den Zielordner für {label} auswählen."
                 if is_de else
-                f"Please select the destination folder for {label} first.",
+                (f"Selezionare prima la directory di destinazione per {label}." if is_it else f"Please select the destination folder for {label} first."),
             )
             return
 
         if not os.path.isdir(destination_dir):
             QMessageBox.warning(
                 self,
-                "Ordner fehlt" if is_de else "Folder missing",
+                "Ordner fehlt" if is_de else "Directory mancante" if is_it else "Folder missing",
                 f"Der Zielordner existiert nicht:\n{destination_dir}"
                 if is_de else
-                f"The destination folder does not exist:\n{destination_dir}",
+                (f"La directory di destinazione non esiste:\n{destination_dir}" if is_it else f"The destination folder does not exist:\n{destination_dir}"),
             )
             return
 
@@ -3396,7 +3397,7 @@ class PatchManagerPatchMixin:
             shutil.copy2(source, destination)
 
             message = (
-                f"Patch erfolgreich nach {label} kopiert:\n{destination}"
+                f"Patch copiata correttamente in {label}:\n{destination}" if is_it else f"Patch erfolgreich nach {label} kopiert:\n{destination}"
             )
             self.append_info(
                 getattr(self, "info_text", None),
@@ -3406,22 +3407,22 @@ class PatchManagerPatchMixin:
 
             QMessageBox.information(
                 self,
-                "Patch kopiert" if is_de else "Patch copied",
+                "Patch kopiert" if is_de else "Patch copiata" if is_it else "Patch copied",
                 message if is_de else
-                f"Patch successfully copied to {label}:\n{destination}",
+                (f"Patch copiata correttamente in {label}:\n{destination}" if is_it else f"Patch successfully copied to {label}:\n{destination}"),
             )
 
         except Exception as exc:
             self.append_info(
                 getattr(self, "info_text", None),
-                f"❌ Patch-Kopie fehlgeschlagen: {exc}",
+                f"❌ Errore durante la copia della patch: {exc}" if is_it else f"❌ Patch-Kopie fehlgeschlagen: {exc}",
                 "error",
             )
             QMessageBox.critical(
                 self,
-                "Fehler" if is_de else "Error",
+                "Fehler" if is_de else "Errore" if is_it else "Error",
                 f"Patch konnte nicht kopiert werden:\n{exc}"
                 if is_de else
-                f"Could not copy patch:\n{exc}",
+                (f"Impossibile copiare la patch:\n{exc}" if is_it else f"Could not copy patch:\n{exc}"),
             )
 

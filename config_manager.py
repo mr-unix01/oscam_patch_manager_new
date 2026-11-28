@@ -200,6 +200,64 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
         return False
 
 # ===================== CONFIG =====================
+
+def detect_installation_paths(cfg):
+    home = os.path.expanduser("~")
+    project = os.path.dirname(os.path.abspath(__file__))
+    is_win = platform.system() == "Windows"
+
+    tools = {
+        "s3_custom_path": (
+            ("s3", "s3.exe"),
+            ("s3", "s3_releases", "s3_neu", "s3_speedy005"),
+        ),
+        "s4_custom_path": (
+            ("s4", "s4.exe", "simplebuild", "simplebuild.exe",
+             "simplebuild4", "simplebuild4.exe"),
+            ("simplebuild4", "s4"),
+        ),
+        "ncam_custom_path": (
+            ("s3", "s3.exe", "ncam", "ncam.exe"),
+            ("s3_ncam_bonecrew", "s3_ncam_bonecrew_test", "ncam"),
+        ),
+    }
+
+    changed = False
+
+    for key, (executables, folders) in tools.items():
+        def valid(directory):
+            return os.path.isdir(directory) and any(
+                os.path.isfile(os.path.join(directory, exe))
+                for exe in executables
+            )
+
+        saved = cfg.get(key, "")
+        current = os.path.expanduser(saved) if isinstance(saved, str) else ""
+
+        if current and valid(current):
+            continue
+
+        bases = [home, project]
+        bases += ["C:/opt", "C:/"] if is_win else ["/opt"]
+
+        if current:
+            bases.insert(0, current)
+
+        candidates = [
+            os.path.join(base, folder)
+            for base in bases
+            for folder in folders
+        ]
+
+        for directory in candidates:
+            if valid(directory):
+                cfg[key] = os.path.normpath(directory)
+                changed = True
+                break
+
+    return changed
+
+
 def load_config(gui_instance=None):
     """
     Lädt die Config, korrigiert Pfade für Windows/Linux, ergänzt fehlende Keys
@@ -237,6 +295,8 @@ def load_config(gui_instance=None):
         "work_dir": os.getcwd(),
         "s4_patch_path": os.path.normpath(base_patch_dir),
         "s3_custom_path": default_s3,
+        "s3_gorgone_path": "",
+        "s3_speedy005_path": "",
         "ncam_custom_path": default_ncam,
         "s4_custom_path": default_s4,
         "s3_repository_name": "S3 Standard (Original)",
@@ -250,14 +310,14 @@ def load_config(gui_instance=None):
         "allow_telemetry": True,
         "last_stream_commit": "",
         "previous_stream_commit": "",
-        "ncam_patch_path": r"C:\Users\chris\Downloads\oscam_patch_manager\oscam_patch_manager_new\s3_ncam_bonecrew\support\patches",
-        "s4_patch_path": r"C:\Users\chris\Downloads\oscam_patch_manager\oscam_patch_manager_new\s4\data\patches",
         "oscam_source": "speedy Oscan",
         "emu_repo_url": "https://github.com/speedy005/Oscam-emu.git",
         "weather_city": "Ratingen",
         "s3_repository_name": "S3 Simplebuild",
     }
 
+
+    detect_installation_paths(default_cfg)
 
     # --- Config-Datei erstellen, falls nicht vorhanden ---
     if not os.path.exists(CONFIG_FILE):
@@ -317,6 +377,9 @@ def load_config(gui_instance=None):
             if path_value != cleaned_path:
                 cfg[key] = cleaned_path
                 needs_save = True
+
+        if detect_installation_paths(cfg):
+            needs_save = True
 
         # --- Korrektur der EMUREPO URL ---
         current_repo = str(cfg.get("EMUREPO", "")).strip()

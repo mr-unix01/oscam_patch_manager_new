@@ -104,6 +104,7 @@ class PatchManagerInstallationMixin:
             project_name=repo_name,
         )
 
+        self.s3_install_worker.LANG = getattr(self, "LANG", "de")
         self.s3_install_worker.finished_signal.connect(
             self.on_s3_install_finished
         )
@@ -115,6 +116,26 @@ class PatchManagerInstallationMixin:
         self.s3_install_worker.start()
 
     def on_s3_install_finished(self, success, message):
+
+        if success:
+            worker = getattr(self, "s3_install_worker", None)
+            installed_path = getattr(worker, "installed_path", None)
+            if installed_path:
+                self.S3_PATH = os.path.normpath(installed_path)
+                repo_url = getattr(worker, "repo_url", "")
+                variant_key = (
+                    "s3_speedy005_path"
+                    if "speedy005" in repo_url.lower()
+                    else "s3_gorgone_path"
+                )
+                save_config(
+                    {
+                        "s3_custom_path": self.S3_PATH,
+                        variant_key: self.S3_PATH,
+                    },
+                    gui_instance=self,
+                    silent=True,
+                )
         if success:
             QMessageBox.information(
                 self,
@@ -685,7 +706,7 @@ class PatchManagerInstallationMixin:
         if is_win:
             candidates = ["C:\\s3", "C:\\opt\\s3", os.path.join(os.path.expanduser("~"), "s3")]
         else:
-            candidates = ["/opt/s3", "/usr/local/bin", "/usr/bin", os.path.expanduser("~/s3")]
+            candidates = ["/opt/s3", "/usr/local/bin", "/usr/bin", os.path.expanduser("~/s3"), os.path.expanduser("~/s3_releases"), os.path.expanduser("~/s3_speedy005")]
 
         for c in candidates:
             # 1. Pfad ist ein Ordner, der die Binary enthält
@@ -820,7 +841,7 @@ class PatchManagerInstallationMixin:
 
         chosen_dir = QFileDialog.getExistingDirectory(
             self, 
-            "Installationsordner wählen" if is_de else "Select Installation Folder",
+            "Seleziona la directory di installazione" if getattr(self, "LANG", "de") == "it" else "Installationsordner wählen" if is_de else "Select Installation Folder",
             start_path
         )
 
@@ -832,10 +853,11 @@ class PatchManagerInstallationMixin:
         try:
             os.makedirs(self.NCAM_PATH, exist_ok=True)
             self.btn_ncam.setEnabled(False)
-            self.btn_ncam.setText("⏳ ..." if is_de else "⏳ Busy...")
+            self.btn_ncam.setText("⏳ Installazione..." if getattr(self, "LANG", "de") == "it" else "⏳ ..." if is_de else "⏳ Busy...")
 
             # Nutzt den dedizierten NCam-Worker
             self.ncam_worker = NcamBonecrewInstallWorker(self.NCAM_PATH)
+            self.ncam_worker.LANG = getattr(self, "LANG", "de")
             self.ncam_worker.finished_signal.connect(self.on_ncam_finished)
             self.ncam_worker.start()
         except Exception as e:
@@ -877,7 +899,7 @@ class PatchManagerInstallationMixin:
                 }
                 """
             )
-            self.btn_ncam.setText("✅ Fertig" if is_de else "✅ Done")
+            self.btn_ncam.setText("✅ Completato" if getattr(self, "LANG", "de") == "it" else "✅ Fertig" if is_de else "✅ Done")
 
             # UI-Texte aktualisieren, falls die Funktion existiert
             if hasattr(self, "update_ui_texts"):
@@ -885,10 +907,10 @@ class PatchManagerInstallationMixin:
 
             QMessageBox.information(
                 self,
-                "NCam Installation" if is_de else "NCam Setup",
+                "Installazione NCam" if getattr(self, "LANG", "de") == "it" else "NCam Installation" if is_de else "NCam Setup",
                 f"{message}\n\nPfad: {self.NCAM_PATH}"
                 if is_de
-                else f"{message}\n\nPath: {self.NCAM_PATH}"
+                else (f"{message}\n\nPercorso: {self.NCAM_PATH}" if getattr(self, "LANG", "de") == "it" else f"{message}\n\nPath: {self.NCAM_PATH}")
             )
         else:
             # Fehler-Zustand: Roter Button
@@ -903,11 +925,11 @@ class PatchManagerInstallationMixin:
                 }
                 """
             )
-            self.btn_ncam.setText("❌ Fehler" if is_de else "❌ Error")
+            self.btn_ncam.setText("❌ Errore" if getattr(self, "LANG", "de") == "it" else "❌ Fehler" if is_de else "❌ Error")
 
             QMessageBox.critical(
                 self,
-                "NCam Installation" if is_de else "NCam Setup",
+                "Installazione NCam" if getattr(self, "LANG", "de") == "it" else "NCam Installation" if is_de else "NCam Setup",
                 message
             )
 
@@ -1015,7 +1037,7 @@ class PatchManagerInstallationMixin:
 
         chosen_dir = QFileDialog.getExistingDirectory(
             self,
-            "Wähle S4 Installationsordner" if is_de else "Select S4 Installation Folder",
+            "Seleziona la directory di installazione S4" if getattr(self, "LANG", "de") == "it" else "Wähle S4 Installationsordner" if is_de else "Select S4 Installation Folder",
             start_path,
         )
 
@@ -1041,7 +1063,7 @@ class PatchManagerInstallationMixin:
                 self, 
                 "Error", 
                 f"Keine Schreibrechte in diesem Ordner!\n{str(e)}" if is_de 
-                else f"No write permissions in this folder!\n{str(e)}"
+                else (f"Permessi di scrittura insufficienti in questa directory!\n{str(e)}" if getattr(self, "LANG", "de") == "it" else f"No write permissions in this folder!\n{str(e)}")
             )
             return
 
@@ -1051,7 +1073,7 @@ class PatchManagerInstallationMixin:
 
         # 2. UI Feedback mit korrekter deutscher Übersetzung
         self.btn_s4.setEnabled(False)
-        busy_text = "⏳ Installation läuft..." if is_de else "⏳ Installing..."
+        busy_text = "⏳ Installazione in corso..." if getattr(self, "LANG", "de") == "it" else "⏳ Installation läuft..." if is_de else "⏳ Installing..."
         self.btn_s4.setText(busy_text)
     
         if hasattr(self, "log"): # Falls deine GUI eine Log-Funktion hat
@@ -1059,6 +1081,7 @@ class PatchManagerInstallationMixin:
 
         # 3. Worker starten
         self.s4_worker = S4InstallWorker(self.S4_PATH)
+        self.s4_worker.LANG = getattr(self, "LANG", "de")
         self.s4_worker.finished_signal.connect(self.on_s4_finished)
         self.s4_worker.start()
 
@@ -1094,8 +1117,8 @@ class PatchManagerInstallationMixin:
 
             QMessageBox.information(
                 self, 
-                "S4 Installation" if is_de else "S4 Setup", 
-                f"{message}\n\nPfad: {self.S4_PATH}" if is_de else f"{message}\n\nPath: {self.S4_PATH}"
+                "Installazione S4" if getattr(self, "LANG", "de") == "it" else "S4 Installation" if is_de else "S4 Setup",
+                f"{message}\n\nPfad: {self.S4_PATH}" if is_de else (f"{message}\n\nPercorso: {self.S4_PATH}" if getattr(self, "LANG", "de") == "it" else f"{message}\n\nPath: {self.S4_PATH}")
             )
         else:
             # Fehler-Zustand: Wir updaten das UI, damit der Button orange bleibt (bereit für neuen Versuch)
@@ -1104,7 +1127,7 @@ class PatchManagerInstallationMixin:
                 
             QMessageBox.critical(
                 self, 
-                "SimpleBuild 4 Installation" if is_de else "SimpleBuild 4 Setup", 
+                "Installazione SimpleBuild 4" if getattr(self, "LANG", "de") == "it" else "SimpleBuild 4 Installation" if is_de else "SimpleBuild 4 Setup",
                 message
             )
 
@@ -1227,7 +1250,7 @@ class PatchManagerInstallationMixin:
 
         chosen_dir = QFileDialog.getExistingDirectory(
             self,
-            "Wähle S3 Installationsordner" if is_de else "Select S3 Installation Folder",
+            "Seleziona la directory di installazione S3" if getattr(self, "LANG", "de") == "it" else "Wähle S3 Installationsordner" if is_de else "Select S3 Installation Folder",
             start_path,
         )
 
@@ -1264,14 +1287,14 @@ class PatchManagerInstallationMixin:
                 self, 
                 "Error", 
                 f"Keine Schreibrechte in diesem Ordner!\n{str(e)}" if is_de 
-                else f"No write permissions in this folder!\n{str(e)}"
+                else (f"Permessi di scrittura insufficienti in questa directory!\n{str(e)}" if getattr(self, "LANG", "de") == "it" else f"No write permissions in this folder!\n{str(e)}")
             )
             return
 
         # 2. UI Feedback
         self.btn_s3.setEnabled(False)
         # Nutze ein Icon oder Text-Update
-        busy_text = "⏳ Installation läuft..." if is_de else "⏳ Installing..."
+        busy_text = "⏳ Installazione in corso..." if getattr(self, "LANG", "de") == "it" else "⏳ Installation läuft..." if is_de else "⏳ Installing..."
         self.btn_s3.setText(busy_text)
     
         if hasattr(self, "log"): # Falls deine GUI eine Log-Funktion hat
@@ -1284,8 +1307,8 @@ class PatchManagerInstallationMixin:
 
         selected_repo, ok = QInputDialog.getItem(
             self,
-            "S3 Installation",
-            "Welches S3-Repository möchtest du installieren?",
+            "Installazione S3" if getattr(self, "LANG", "de") == "it" else "S3 Installation",
+            "Quale repository S3 desideri installare?" if getattr(self, "LANG", "de") == "it" else "Welches S3-Repository möchtest du installieren?",
             repositories,
             0,
             False,
@@ -1329,6 +1352,7 @@ class PatchManagerInstallationMixin:
             parent=self,
         )
 
+        self.s3_worker.LANG = getattr(self, "LANG", "de")
         self.s3_worker.finished_signal.connect(self.on_s3_finished)
         # Falls der Worker Logmeldungen bereitstellt, dauerhaft in dieselbe
         # Datei schreiben. Nicht jeder Worker besitzt dieses Signal.
@@ -1337,6 +1361,26 @@ class PatchManagerInstallationMixin:
         self.s3_worker.start()
 
     def on_s3_finished(self, success, message):
+
+        if success:
+            worker = getattr(self, "s3_worker", None)
+            installed_path = getattr(worker, "installed_path", None)
+            if installed_path:
+                self.S3_PATH = os.path.normpath(installed_path)
+                repo_url = getattr(worker, "repo_url", "")
+                variant_key = (
+                    "s3_speedy005_path"
+                    if "speedy005" in repo_url.lower()
+                    else "s3_gorgone_path"
+                )
+                save_config(
+                    {
+                        "s3_custom_path": self.S3_PATH,
+                        variant_key: self.S3_PATH,
+                    },
+                    gui_instance=self,
+                    silent=True,
+                )
         """Nach Abschluss des Workers für S3."""
         from PyQt6.QtWidgets import QMessageBox
 
@@ -1359,13 +1403,13 @@ class PatchManagerInstallationMixin:
         if success:
             QMessageBox.information(
                 self, 
-                "S3 Installation" if is_de else "S3 Setup", 
+                "Installazione S3" if getattr(self, "LANG", "de") == "it" else "S3 Installation" if is_de else "S3 Setup",
                 message
             )
         else:
             QMessageBox.critical(
                 self, 
-                "S3 Installation" if is_de else "S3 Setup", 
+                "Installazione S3" if getattr(self, "LANG", "de") == "it" else "S3 Installation" if is_de else "S3 Setup",
                 message
             )
 
@@ -1726,11 +1770,36 @@ class PatchManagerInstallationMixin:
             return
 
         if selected is gorgone_btn:
-            s3_path = "/opt/s3_neu"
             variant_name = "S3 Gorgone"
+            folders = ("s3_releases", "s3_neu", "s3")
         else:
-            s3_path = "/opt/s3_speedy005"
             variant_name = "S3 Speedy005"
+            folders = ("s3_speedy005",)
+
+        candidates = [
+            os.path.join(base, folder)
+            for base in (os.path.expanduser("~"), "/opt")
+            for folder in folders
+        ]
+
+        variant_key = (
+            "s3_gorgone_path" if selected is gorgone_btn
+            else "s3_speedy005_path"
+        )
+
+        saved_path = getattr(self, "current_config", {}).get(variant_key)
+
+        if isinstance(saved_path, str) and saved_path.strip():
+            candidates.insert(0, os.path.expanduser(saved_path))
+
+        s3_path = next(
+            (
+                path for path in candidates
+                if os.path.isfile(os.path.join(path, "s3"))
+                and os.access(os.path.join(path, "s3"), os.X_OK)
+            ),
+            candidates[0]
+        )
 
         s3_exec = os.path.join(s3_path, "s3")
 
@@ -1746,7 +1815,10 @@ class PatchManagerInstallationMixin:
         old_path = getattr(self, "S3_PATH", "/opt/s3")
 
         success = save_config(
-            {"s3_custom_path": s3_path},
+            {
+                "s3_custom_path": s3_path,
+                variant_key: s3_path,
+            },
             gui_instance=None,
             silent=True
         )
@@ -1765,6 +1837,7 @@ class PatchManagerInstallationMixin:
             self.current_config = {}
 
         self.current_config["s3_custom_path"] = s3_path
+        self.current_config[variant_key] = s3_path
 
         if hasattr(self, "append_info"):
             self.append_info(f"{variant_name}: {s3_exec}")

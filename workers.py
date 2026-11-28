@@ -260,6 +260,40 @@ def _windows_prepare_or_reuse(tool, base_target_dir, log=None, repo_url=None):
 
 
 
+
+def _install_it(worker, message):
+    if getattr(worker, "LANG", "de") != "it":
+        return message
+
+    replacements = (
+        ("erfolgreich installiert!", "installato correttamente!"),
+        ("erfolgreich in", "installato correttamente in"),
+        ("' installiert!", "'!"),
+        ("Pfad:", "Percorso:"),
+        ("Projekt:", "Progetto:"),
+        ("Zielbasis:", "Directory di destinazione:"),
+        ("Git-Repository wird geklont ...", "Clonazione del repository Git..."),
+        ("Git Clone fehlgeschlagen:", "Clonazione Git non riuscita:"),
+        ("Repository erfolgreich geklont.", "Repository clonato correttamente."),
+        ("Dateien wurden kopiert.", "File copiati correttamente."),
+        ("Warnung: Dateirechte konnten nicht vollständig gesetzt werden.",
+         "Attenzione: impossibile impostare tutti i permessi dei file."),
+        ("Tipp: Wählen Sie einen anderen Installationsordner oder prüfen Sie die Dateiberechtigungen.",
+         "Suggerimento: scegliere un'altra directory o verificare i permessi dei file."),
+        ("Tipp: Wählen Sie einen anderen Installationsort oder prüfen Sie die Windows-Berechtigungen.",
+         "Suggerimento: scegliere un'altra directory o verificare i permessi di Windows."),
+        ("Tipp: Starten Sie das Programm als Admin oder wählen Sie einen anderen Installationsort.",
+         "Suggerimento: avviare il programma come amministratore o scegliere un'altra directory."),
+        ("Git-Fehler:", "Errore Git:"),
+        (" Fehler:", " - Errore:"),
+    )
+
+    for old, new in replacements:
+        message = message.replace(old, new)
+
+    return message
+
+
 class S3InstallWorker(QThread):
     """Installiert S3 aus einem auswählbaren Git-Repository."""
 
@@ -281,6 +315,12 @@ class S3InstallWorker(QThread):
         "S3 Simplebuild speeddy005": "s3_speedy005",
     }
 
+
+    def _emit_install_result(self, success, message):
+        self.finished_signal.emit(
+            success, _install_it(self, message)
+        )
+
     def __init__(
         self,
         base_target_dir,
@@ -301,6 +341,7 @@ class S3InstallWorker(QThread):
 
         self.project_name = project_name or self._get_project_name()
         self.sub_folder = sub_folder
+        self.installed_path = None
 
     def _get_project_name(self):
         for name, url in self.REPOSITORIES.items():
@@ -309,7 +350,7 @@ class S3InstallWorker(QThread):
         return "S3"
 
     def _log(self, message):
-        message = str(message)
+        message = _install_it(self, str(message))
         print(f"[S3] {message}")
         self.log_signal.emit(message)
 
@@ -331,7 +372,8 @@ class S3InstallWorker(QThread):
                     repo_url=self.repo_url,
                 )
 
-                self.finished_signal.emit(
+                self.installed_path = installed_path
+                self._emit_install_result(
                     True,
                     f"{self.project_name} erfolgreich installiert!\n"
                     f"Repository: {self.repo_url}\n"
@@ -348,6 +390,30 @@ class S3InstallWorker(QThread):
                 final_destination = self.base_target_dir
             else:
                 final_destination = os.path.join(self.base_target_dir, target_folder)
+
+            # Protezione delle installazioni S3 esistenti.
+            if os.path.isfile(os.path.join(self.base_target_dir, "s3")):
+                final_destination = os.path.join(
+                    os.path.dirname(self.base_target_dir),
+                    target_folder,
+                )
+
+            if os.path.lexists(final_destination) and (
+                os.path.islink(final_destination)
+                or not os.path.isdir(final_destination)
+                or os.listdir(final_destination)
+            ):
+                lang = getattr(self, "LANG", "de")
+                messages = {
+                    "it": "La destinazione esiste gia. Scegliere un'altra directory. Nessun file modificato.",
+                    "de": "Ziel existiert bereits. Anderen Ordner waehlen. Keine Dateien geaendert.",
+                    "en": "Destination already exists. Choose another folder. No files modified.",
+                }
+                message = messages.get(lang, messages["en"])
+                self.finished_signal.emit(
+                    False, message + "\n" + final_destination
+                )
+                return
 
             os.makedirs(self.base_target_dir, exist_ok=True)
 
@@ -422,7 +488,8 @@ class S3InstallWorker(QThread):
                         "gesetzt werden."
                     )
 
-            self.finished_signal.emit(
+            self.installed_path = final_destination
+            self._emit_install_result(
                 True,
                 f"{self.project_name} erfolgreich installiert!\n"
                 f"Repository: {self.repo_url}\n"
@@ -443,7 +510,7 @@ class S3InstallWorker(QThread):
                     "Dateiberechtigungen."
                 )
 
-            self.finished_signal.emit(
+            self._emit_install_result(
                 False,
                 f"{self.project_name} Fehler:\n{error_msg}",
             )
@@ -464,6 +531,12 @@ from PyQt6.QtCore import QThread, pyqtSignal
 class NcamBonecrewInstallWorker(QThread):
     finished_signal = pyqtSignal(bool, str)
 
+
+    def _emit_install_result(self, success, message):
+        self.finished_signal.emit(
+            success, _install_it(self, message)
+        )
+
     def __init__(self, base_target_dir):
         super().__init__()
         self.base_target_dir = os.path.normpath(base_target_dir)
@@ -476,14 +549,14 @@ class NcamBonecrewInstallWorker(QThread):
                 installed_path = _windows_prepare_or_reuse(
                     "ncam", self.base_target_dir, log=_windows_msys2_log_adapter(self)
                 )
-                self.finished_signal.emit(
+                self._emit_install_result(
                     True, f"NCam Bonecrew erfolgreich installiert!\nPfad: {installed_path}"
                 )
             except Exception as e:
                 error_msg = str(e)
                 if "Permission denied" in error_msg or "[Errno 13]" in error_msg:
                     error_msg += "\n\nTipp: Wählen Sie einen anderen Installationsort oder prüfen Sie die Windows-Berechtigungen."
-                self.finished_signal.emit(False, f"NCam Bonecrew Fehler:\n{error_msg}")
+                self._emit_install_result(False, f"NCam Bonecrew Fehler:\n{error_msg}")
             return
 
         temp_clone = None
@@ -549,14 +622,14 @@ class NcamBonecrewInstallWorker(QThread):
                 except:
                     pass
 
-            self.finished_signal.emit(True, f"{proj_name} erfolgreich in '{sub_folder}' installiert!")
+            self._emit_install_result(True, f"{proj_name} erfolgreich in '{sub_folder}' installiert!")
 
         except Exception as e:
             error_msg = str(e)
             if "Permission denied" in error_msg or "[Errno 13]" in error_msg:
                 error_msg += "\n\nTipp: Starten Sie das Programm als Admin oder wählen Sie einen anderen Installationsort."
             
-            self.finished_signal.emit(False, f"{proj_name} Fehler:\n{error_msg}")
+            self._emit_install_result(False, f"{proj_name} Fehler:\n{error_msg}")
 
         finally:
             if temp_clone and os.path.exists(temp_clone):
@@ -572,6 +645,12 @@ import os, shutil, platform, subprocess, tempfile, re
 class S4InstallWorker(QThread):
     finished_signal = pyqtSignal(bool, str)
 
+
+    def _emit_install_result(self, success, message):
+        self.finished_signal.emit(
+            success, _install_it(self, message)
+        )
+
     def __init__(self, base_target_dir):
         super().__init__()
         # Das ist der vom User gewählte Basis-Pfad (z.B. C:\opt oder /opt)
@@ -585,14 +664,14 @@ class S4InstallWorker(QThread):
                 installed_path = _windows_prepare_or_reuse(
                     "s4", self.base_target_dir, log=_windows_msys2_log_adapter(self)
                 )
-                self.finished_signal.emit(
+                self._emit_install_result(
                     True, f"SimpleBuild 4 erfolgreich installiert!\nPfad: {installed_path}"
                 )
             except Exception as e:
                 error_msg = str(e)
                 if "Permission denied" in error_msg or "[Errno 13]" in error_msg:
                     error_msg += "\n\nTipp: Wählen Sie einen anderen Installationsort oder prüfen Sie die Windows-Berechtigungen."
-                self.finished_signal.emit(False, f"SimpleBuild 4 Fehler:\n{error_msg}")
+                self._emit_install_result(False, f"SimpleBuild 4 Fehler:\n{error_msg}")
             return
 
         temp_clone = None
@@ -642,14 +721,14 @@ class S4InstallWorker(QThread):
                 except:
                     pass
 
-            self.finished_signal.emit(True, f"{proj_name} erfolgreich in '{sub_folder}' installiert!")
+            self._emit_install_result(True, f"{proj_name} erfolgreich in '{sub_folder}' installiert!")
 
         except Exception as e:
             error_msg = str(e)
             if "Permission denied" in error_msg or "[Errno 13]" in error_msg:
                 error_msg += "\n\nTipp: Starten Sie das Programm als Admin oder wählen Sie einen anderen Installationsort."
             
-            self.finished_signal.emit(False, f"{proj_name} Fehler: {error_msg}")
+            self._emit_install_result(False, f"{proj_name} Fehler: {error_msg}")
 
         finally:
             if temp_clone and os.path.exists(temp_clone):
