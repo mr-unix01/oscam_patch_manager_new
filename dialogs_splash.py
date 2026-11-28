@@ -150,49 +150,7 @@ if "TEXTS" not in globals():
     }
 
 
-if "load_github_config" not in globals():
-
-    def load_github_config():
-        path = _config_path()
-
-        if not path.exists():
-            return {}
-
-        try:
-            with path.open("r", encoding="utf-8") as file:
-                data = json.load(file)
-
-            return data if isinstance(data, dict) else {}
-
-        except (OSError, ValueError):
-            return {}
-
-
-if "save_github_config" not in globals():
-
-    def save_github_config(config):
-        """Speichert die Konfiguration atomar."""
-        path = _config_path()
-        temporary_path = path.with_suffix(".json.tmp")
-
-        try:
-            with temporary_path.open("w", encoding="utf-8") as file:
-                json.dump(
-                    config,
-                    file,
-                    ensure_ascii=False,
-                    indent=2,
-                )
-
-            os.replace(temporary_path, path)
-
-        finally:
-            try:
-                if temporary_path.exists():
-                    temporary_path.unlink()
-            except OSError:
-                pass
-
+from github_credentials import load_github_config, save_github_config
 
 # ============================================================
 # GITHUB-KONFIGURATIONSDIALOG
@@ -234,6 +192,7 @@ class GithubConfigDialog(QDialog):
         self.user_name = QLineEdit("speedy005")
         self.user_email = QLineEdit("patch@oscam.local")
 
+        self._credentials_loaded = False
         try:
             cfg = load_github_config() or {}
 
@@ -244,7 +203,7 @@ class GithubConfigDialog(QDialog):
             self.emu_branch.setText(cfg.get("emu_branch", "master"))
 
             self.username.setText(cfg.get("username", ""))
-            self.token.setText(cfg.get("token", ""))
+
 
             self.user_name.setText(
                 cfg.get("user_name", "speedy005")
@@ -253,8 +212,15 @@ class GithubConfigDialog(QDialog):
                 cfg.get("user_email", "patch@oscam.local")
             )
 
-        except Exception as exc:
-            print(f"Konfiguration konnte nicht geladen werden: {exc}")
+            secure = load_github_config(include_token=True)
+            self.token.setText(secure.get("token", ""))
+            self._credentials_loaded = True
+
+        except Exception:
+            self.token.setPlaceholderText(
+                "Portachiavi non disponibile" if self.lang == "it"
+                else "Keyring unavailable"
+            )
 
         fields = [
             ("patch_repo_label", "Patch-Repository:", self.patch_repo),
@@ -294,6 +260,16 @@ class GithubConfigDialog(QDialog):
         layout.addWidget(buttons)
 
     def save(self):
+        if not self._credentials_loaded:
+            QMessageBox.warning(
+                self,
+                "GitHub",
+                "Portachiavi non disponibile. Riapri la finestra."
+                if self.lang == "it" else
+                "Keyring unavailable. Reopen this dialog."
+            )
+            return
+
         config = {
             "repo_url": self.patch_repo.text().strip(),
             "branch": self.patch_branch.text().strip(),

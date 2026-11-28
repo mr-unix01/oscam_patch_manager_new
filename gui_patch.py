@@ -3118,7 +3118,7 @@ class PatchManagerPatchMixin:
             )
 
             code = run_bash(
-                f'git apply {patch_file}',
+                ["git", "apply", "--", str(patch_file)],
                 cwd=source_dir,
                 logger=logger,
                 lang=lang

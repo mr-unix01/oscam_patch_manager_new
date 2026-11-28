@@ -2142,7 +2142,7 @@ class PatchManagerGitMixin:
             worker.start()
 
     def check_emu_credentials(self):
-        cfg = load_github_config()
+        cfg = load_github_config(include_token=True)
         if not all([cfg.get("emu_repo_url"), cfg.get("username"), cfg.get("token")]):
             lang = getattr(self, "LANG", LANG)
             self.append_info(

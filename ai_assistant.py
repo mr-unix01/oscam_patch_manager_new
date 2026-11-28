@@ -18,48 +18,117 @@ API_KEY_CONFIG = {
 }
 
 
+API_KEY_SERVICE = "OSCamPatchManager-AI"
+
+
+def _secure_keyring():
+    import sys
+
+    if sys.platform.startswith("linux"):
+        from keyring.backends.SecretService import Keyring
+        return Keyring()
+
+    if sys.platform == "win32":
+        from keyring.backends.Windows import WinVaultKeyring
+        return WinVaultKeyring()
+
+    if sys.platform == "darwin":
+        from keyring.backends.macOS import Keyring
+        return Keyring()
+
+    raise ValueError("Unsupported secure keyring")
+
+
+def _read_api_config():
+    if not CONFIG_FILE.exists():
+        return {}
+
+    config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+
+    if not isinstance(config, dict):
+        raise ValueError("Invalid config.json")
+
+    return config
+
+
+def _remove_legacy_api_key(config_key):
+    import os
+    import tempfile
+
+    config = _read_api_config()
+
+    if config_key not in config:
+        return
+
+    config.pop(config_key)
+
+    fd, filename = tempfile.mkstemp(
+        prefix=".config-",
+        suffix=".tmp",
+        dir=CONFIG_FILE.parent
+    )
+
+    temporary = Path(filename)
+
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(config, handle, ensure_ascii=False, indent=4)
+            handle.write("\n")
+
+        temporary.replace(CONFIG_FILE)
+
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
 def _load_saved_api_key(provider="Google Gemini"):
     config_key = API_KEY_CONFIG.get(provider)
+
     if not config_key:
         return ""
+
     try:
-        config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-        if isinstance(config, dict):
-            return str(config.get(config_key, ""))
-    except (OSError, ValueError, TypeError):
-        pass
-    return ""
+        backend = _secure_keyring()
+        saved = backend.get_password(API_KEY_SERVICE, config_key)
+
+        if saved is not None:
+            return saved
+
+        return str(_read_api_config().get(config_key, "") or "")
+
+    except Exception:
+        raise ValueError("Secure credential storage unavailable") from None
 
 
 def _save_api_key(api_key, provider="Google Gemini"):
     config_key = API_KEY_CONFIG.get(provider)
-    if not config_key:
-        raise ValueError("Unbekannter KI-Anbieter: " + str(provider))
 
-    config = {}
-    if CONFIG_FILE.exists():
-        try:
-            config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise ValueError(
-                "config.json konnte nicht gelesen werden: " + str(exc)
-            )
-        if not isinstance(config, dict):
-            raise ValueError("config.json enthält kein JSON-Objekt.")
+    if not config_key:
+        raise ValueError("Unknown AI provider")
 
     key = api_key.strip()
-    if key:
-        config[config_key] = key
-    else:
-        config.pop(config_key, None)
 
-    temporary = CONFIG_FILE.with_suffix(".json.tmp")
-    temporary.write_text(
-        json.dumps(config, ensure_ascii=False, indent=4) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(CONFIG_FILE)
+    try:
+        backend = _secure_keyring()
 
+        if key:
+            backend.set_password(API_KEY_SERVICE, config_key, key)
+
+            if backend.get_password(API_KEY_SERVICE, config_key) != key:
+                raise ValueError("Keyring verification failed")
+
+        else:
+            if backend.get_password(API_KEY_SERVICE, config_key) is not None:
+                backend.delete_password(API_KEY_SERVICE, config_key)
+
+            if backend.get_password(API_KEY_SERVICE, config_key) is not None:
+                raise ValueError("Keyring deletion failed")
+
+        _remove_legacy_api_key(config_key)
+
+    except Exception:
+        raise ValueError("Secure credential storage failed") from None
 
 
 from PyQt6.QtCore import QThread, pyqtSignal, QSettings
@@ -306,14 +375,7 @@ class AIAssistantDialog(QDialog):
         self.api_key.setPlaceholderText(
             "Chiave API del provider selezionato" if self.is_it else "API-Key für den ausgewählten Anbieter"
         )
-        self.api_key.setText(
-            _load_saved_api_key(self.provider.currentText())
-        )
-        self.api_key.editingFinished.connect(
-            lambda: _save_api_key(
-                self.api_key.text(), self.provider.currentText()
-            )
-        )
+        self.api_key.editingFinished.connect(self._persist_edited_key)
         key_row.addWidget(self.api_key, 1)
         settings_layout.addLayout(key_row)
 
@@ -377,19 +439,61 @@ class AIAssistantDialog(QDialog):
         self.clear_button.clicked.connect(self.clear_chat)
         close_button.clicked.connect(self.close)
 
+    def _credential_warning(self):
+        if self.is_it:
+            title = "Portachiavi"
+            message = (
+                "Portachiavi non disponibile o errore di salvataggio. "
+                "Verifica che sia sbloccato."
+            )
+        elif self.is_de:
+            title = "Schlüsselbund"
+            message = "Schlüsselbund nicht verfügbar oder Speicherfehler."
+        else:
+            title = "Keyring"
+            message = "Keyring unavailable or credential storage failed."
+
+        QMessageBox.warning(self, title, message)
+
+    def _persist_edited_key(self):
+        if not self.api_key.isModified():
+            return True
+
+        provider = getattr(self, "_active_provider", None)
+
+        if provider not in PROVIDERS:
+            return False
+
+        try:
+            _save_api_key(self.api_key.text(), provider)
+            self.api_key.setModified(False)
+            return True
+        except (OSError, ValueError):
+            self._credential_warning()
+            return False
+
     def _provider_changed(self, provider, initial=False):
         if provider not in PROVIDERS:
             return
 
         previous = getattr(self, "_active_provider", None)
-        if not initial and previous in PROVIDERS:
-            try:
-                _save_api_key(self.api_key.text(), previous)
-            except (OSError, ValueError) as exc:
-                QMessageBox.warning(self, "Configurazione" if self.is_it else "Config", str(exc))
 
-        self.api_key.setText(_load_saved_api_key(provider))
+        if not initial and previous in PROVIDERS:
+            if not self._persist_edited_key():
+                blocked = self.provider.blockSignals(True)
+                self.provider.setCurrentText(previous)
+                self.provider.blockSignals(blocked)
+                return
+
         self._active_provider = provider
+
+        try:
+            self.api_key.setText(_load_saved_api_key(provider))
+        except (OSError, ValueError):
+            self.api_key.clear()
+            self._credential_warning()
+
+        self.api_key.setModified(False)
 
         default_model = PROVIDERS[provider]["model"]
         if initial:
@@ -421,7 +525,7 @@ class AIAssistantDialog(QDialog):
         try:
             _save_api_key(key, provider)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Configurazione" if self.is_it else "Config", str(exc))
+            self._credential_warning()
             return
 
         self.test_api_button.setEnabled(False)
@@ -480,7 +584,7 @@ class AIAssistantDialog(QDialog):
         try:
             _save_api_key(key, provider)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Configurazione" if self.is_it else "Config", str(exc))
+            self._credential_warning()
             return
 
         self.messages.append({"role": "user", "content": prompt})

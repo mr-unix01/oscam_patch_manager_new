@@ -188,7 +188,7 @@ def github_upload_oscam_emu_folder(
 
         progress(5, "⏳ GitHub-Upload wird vorbereitet...")
 
-        cfg = load_github_config()
+        cfg = load_github_config(include_token=True)
         if not isinstance(cfg, dict):
             raise RuntimeError("GitHub-Konfiguration ist ungültig.")
 

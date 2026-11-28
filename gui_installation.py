@@ -521,78 +521,92 @@ class PatchManagerInstallationMixin:
             pass
 
     def fix_all_tool_permissions(self, **kwargs):
-        """Setzt rekursiv Schreibrechte mit ProgressBar, Sound und Sprachprüfung."""
+        """Safely repair local startup permissions without elevation."""
         import os
-        from PyQt6.QtWidgets import QApplication
+        import stat
+        from pathlib import Path
 
-        # --- START SOUND & SPRACHE ---
-        if "safe_play" in globals():
-            safe_play("dialog-information.oga")
-
-        # Aktuelle Sprache live ermitteln
         lang = str(getattr(self, "LANG", "de")).lower()[:2]
-        is_de = lang == "de"
-        
-        base_path = os.path.dirname(os.path.realpath(__file__))
-        pbar = getattr(self, "progress_bar", None)
 
-        start_msg = f"<b>🔧 Starte Rechte-Reparatur in:</b> {base_path}" if is_de else f"<b>🔧 Starting permission fix in:</b> {base_path}"
-        if hasattr(self, "info_text"):
-            self.info_text.append(start_msg)
-        QApplication.processEvents()
+        def tr(it, de, en):
+            return it if lang == "it" else de if lang == "de" else en
 
-        # 1. Dateien zählen (mit Ausschluss von .git für Speed & Stabilität)
-        all_items = []
-        exclude_dirs = {".git", "__pycache__", ".github"}
-        
-        try:
-            for root, dirs, files in os.walk(base_path):
-                # Verzeichnisse im Set ausschließen
-                dirs[:] = [d for d in dirs if d not in exclude_dirs]
-                
-                for name in dirs + files:
-                    all_items.append(os.path.join(root, name))
-                
-                QApplication.processEvents() # Verhindert "Keine Rückmeldung"
-        except Exception as e:
+        def log(message):
             if hasattr(self, "info_text"):
-                self.info_text.append(f"<span style='color:red'>Error: {e}</span>")
+                self.info_text.append(message)
+                self.info_text.ensureCursorVisible()
 
-        total = len(all_items)
-        if total == 0:
-            if pbar: pbar.hide()
+        if os.name != "posix":
+            log(tr(
+                "Correzione permessi Linux non necessaria.",
+                "Linux-Rechtekorrektur nicht erforderlich.",
+                "Linux permission repair not required."
+            ))
             return
 
-        # 2. Rechte setzen
-        count = 0
-        for path in all_items:
-            try:
-                # 0o777 für Ordner, 0o666 für Dateien
-                os.chmod(path, 0o777 if os.path.isdir(path) else 0o666)
-                count += 1
-                
-                # Progress Update
-                if pbar and count % 2 == 0:
-                    val = int((count / total) * 100)
-                    pbar.setValue(val)
-                    msg = "Fixe Rechte..." if is_de else "Fixing perms..."
-                    pbar.setFormat(f"🔐 {msg} {val}%")
-                    QApplication.processEvents() 
-            except:
+        base = Path(__file__).resolve().parent
+        errors = 0
+
+        for name in ("start_linux.sh", "config.json"):
+            path = base / name
+
+            if not path.exists() and not path.is_symlink():
                 continue
 
-        # 3. ABSCHLUSS
+            try:
+                fd = os.open(
+                    path,
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                )
+
+                try:
+                    info = os.fstat(fd)
+
+                    if not stat.S_ISREG(info.st_mode):
+                        raise PermissionError("Not a regular file")
+
+                    if info.st_uid != os.getuid():
+                        raise PermissionError("Different owner")
+
+                    mode = stat.S_IMODE(info.st_mode)
+
+                    if name == "config.json":
+                        target = 0o600
+                    else:
+                        target = (mode | 0o500) & ~0o022
+
+                    if mode != target:
+                        os.fchmod(fd, target)
+
+                    log(f"OK: {name} ({target:04o})")
+
+                finally:
+                    os.close(fd)
+
+            except OSError:
+                errors += 1
+                log(tr(
+                    f"Impossibile correggere: {name}",
+                    f"Korrektur fehlgeschlagen: {name}",
+                    f"Repair failed: {name}"
+                ))
+
+        message = tr(
+            "Permessi verificati senza sudo.",
+            "Rechte ohne sudo geprüft.",
+            "Permissions checked without sudo."
+        ) if not errors else tr(
+            "Verifica completata con errori.",
+            "Prüfung mit Fehlern abgeschlossen.",
+            "Check completed with errors."
+        )
+
+        log(message)
+
+        pbar = getattr(self, "progress_bar", None)
         if pbar:
             pbar.setValue(100)
-            pbar.setFormat("✅ Rechte fixiert!" if is_de else "✅ Rights fixed!")
-        
-        if "safe_play" in globals():
-            safe_play("complete.oga")
-
-        final_msg = f"✅ Fertig! {count} Objekte angepasst." if is_de else f"✅ Done! {count} objects adjusted."
-        if hasattr(self, "info_text"):
-            self.info_text.append(f"<span style='color:#39FF14'><b>{final_msg}</b></span>")
-            self.info_text.ensureCursorVisible()
+            pbar.setFormat(message)
 
     def check_ncam_updates(self):
         """

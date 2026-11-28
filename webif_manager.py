@@ -9,7 +9,7 @@ import ipaddress
 from concurrent.futures import ThreadPoolExecutor
 
 from PyQt6.QtCore import Qt, QProcess, QSettings, QTimer, QUrl
-from PyQt6.QtGui import QDesktopServices, QFont
+from PyQt6.QtGui import QDesktopServices, QFont, QIntValidator
 from PyQt6.QtWidgets import (
     QDialog, QWidget, QVBoxLayout, QHBoxLayout,
     QFormLayout, QLabel, QPushButton, QLineEdit,
@@ -50,7 +50,10 @@ def webif_url(box):
     url = QUrl()
     url.setScheme(box["protocol"].lower())
     url.setHost(box["host"])
-    url.setPort(box["port"])
+    port = box.get("port")
+    if type(port) is not int or not 1 <= port <= 65535:
+        return QUrl()
+    url.setPort(port)
     url.setPath("/")
     return url
 
@@ -160,9 +163,8 @@ class ManageBoxesDialog(QDialog):
         self.protocol = QComboBox()
         self.protocol.addItems(["HTTP", "HTTPS"])
 
-        self.port = QSpinBox()
-        self.port.setRange(1, 65535)
-        self.port.setValue(8888)
+        self.port = QLineEdit()
+        self.port.setValidator(QIntValidator(1, 65535, self.port))
 
         form.addRow("Nome box", self.name)
         form.addRow("Host / IP", self.host)
@@ -229,7 +231,7 @@ class ManageBoxesDialog(QDialog):
                 self.name.setText(box["name"])
                 self.host.setText(box["host"])
                 self.protocol.setCurrentText(box["protocol"])
-                self.port.setValue(box["port"])
+                self.port.setText(str(box.get("port") or ""))
                 break
 
     def new_box(self):
@@ -238,7 +240,7 @@ class ManageBoxesDialog(QDialog):
         self.name.clear()
         self.host.clear()
         self.protocol.setCurrentText("HTTP")
-        self.port.setValue(8888)
+        self.port.clear()
         self.name.setFocus()
 
     def save_box(self):
@@ -260,12 +262,19 @@ class ManageBoxesDialog(QDialog):
             )
             return
 
+        if not self.port.hasAcceptableInput():
+            QMessageBox.warning(
+                self, "WebIF",
+                "Inserire una porta WebIF valida (1-65535)."
+            )
+            return
+
         box = {
             "id": self.current_id or uuid.uuid4().hex,
             "name": name,
             "host": host,
             "protocol": self.protocol.currentText(),
-            "port": self.port.value(),
+            "port": int(self.port.text()),
         }
 
         if not webif_url(box).isValid():
@@ -343,7 +352,7 @@ class ManageBoxesDialog(QDialog):
                 "name": profile["name"],
                 "host": host,
                 "protocol": "HTTP",
-                "port": 8888,
+                "port": None,
             })
 
             existing.add(host)
@@ -456,8 +465,9 @@ class WebIFManagerDialog(QDialog):
             url = webif_url(box)
 
             button = QPushButton(
-                box["name"] + "\n" + url.toString()
+                box["name"] + "\n" + (url.toString() if not url.isEmpty() else "Porta da configurare")
             )
+            button.setEnabled(not url.isEmpty())
             button.setMinimumHeight(65)
             button.setFont(
                 QFont("Segoe UI", 12, QFont.Weight.Bold)
@@ -495,7 +505,16 @@ class WebIFManagerDialog(QDialog):
     def check_all(self):
         for box in self.boxes:
             box_id = box["id"]
-            endpoint = (box["host"], box["port"])
+            port = box.get("port")
+
+            if type(port) is not int or not 1 <= port <= 65535:
+                label = self.status_labels.get(box_id)
+                if label:
+                    label.setText("Porta da configurare")
+                    label.setStyleSheet("color: #FFAA00;")
+                continue
+
+            endpoint = (box["host"], port)
 
             if box_id in self.pending:
                 continue

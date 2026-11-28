@@ -597,7 +597,7 @@ sys.stdout.write(value)
         # ========================================================
         # GitHub Config
         # ========================================================
-        cfg = load_github_config()
+        cfg = load_github_config(include_token=True)
 
         if not isinstance(cfg, dict):
             raise RuntimeError(

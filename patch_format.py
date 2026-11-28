@@ -395,29 +395,7 @@ def get_patch_header(
         f"{active_modifier} ({mod_date})"
     )
 
-def load_github_config():
-    if os.path.exists(GITHUB_CONF_FILE):
-        try:
-            cfg = json.load(open(GITHUB_CONF_FILE))
-            cfg.setdefault("repo_url", "")
-            cfg.setdefault("branch", "master")
-            cfg.setdefault("emu_repo_url", "")
-            cfg.setdefault("emu_branch", "master")
-            cfg.setdefault("username", "")
-            cfg.setdefault("token", "")
-            cfg.setdefault("user_name", "speedy005")
-            cfg.setdefault("user_email", "patch@oscam.local")
-            return cfg
-        except:
-            return {}
-    return {}
-
-
-def save_github_config(cfg):
-    try:
-        json.dump(cfg, open(GITHUB_CONF_FILE, "w"))
-    except:
-        pass
+from github_credentials import load_github_config, save_github_config
 
 # ===================== GITHUB UPLOAD =====================
 def _github_upload(
@@ -498,6 +476,8 @@ def _github_upload(
     # Lade GitHub Config (Annahme: global verfügbar)
     cfg = globals().get("load_github_config", lambda: {})()
     update_p(30, "Config prüfen..." if is_de else "Checking config...")
+
+    raise RuntimeError("Legacy GitHub upload disabled")
 
     # Git Init Vorbereitung
     git_dir = os.path.join(dir_path, ".git")
