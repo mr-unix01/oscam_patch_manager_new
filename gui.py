@@ -3801,7 +3801,7 @@ class PatchManagerGUI(
         self.telemetry_cb.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.telemetry_cb.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
         self.telemetry_cb.setChecked(
-            bool(get_setting("allow_telemetry", True))
+            bool(get_setting("allow_telemetry", False))
         )
         self.telemetry_cb.setCursor(Qt.CursorShape.PointingHandCursor)
         self.telemetry_cb.setToolTip(

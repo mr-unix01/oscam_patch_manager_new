@@ -461,19 +461,19 @@ class PatchManagerCoreMixin:
         info_dialog.setWindowTitle(
             t.get("info_title", "About OSCam Emu Toolkit")
         )
-        info_dialog.resize(450, 410)
-        info_dialog.setMinimumHeight(390)
-        info_dialog.setMaximumHeight(450)
+        info_dialog.resize(680, 580)
+        info_dialog.setMinimumSize(620, 540)
+        is_it = getattr(self, "LANG", "de") == "it"
 
         # --------------------------------------------------
         # Farben aus dem aktuellen Theme laden
         # --------------------------------------------------
         colors = globals().get("current_diff_colors", {})
 
-        bg_color = colors.get("bg", "#FFFFFF")
-        text_color = colors.get("text", "#000000")
+        bg_color = "#111620"
+        text_color = "#FFFFFF"
         border_col = colors.get("border", "#888888")
-        active_color = colors.get("active", "#e0e0e0")
+        active_color = colors.get("bg", "#37699C")
 
         info_dialog.setStyleSheet(
             f"""
@@ -502,10 +502,10 @@ class PatchManagerCoreMixin:
 
         title_label = QLabel("OSCam Emu Patch Manager")
         title_label.setFont(QFont("Arial", 14, QFont.Weight.Bold))
-        title_label.setStyleSheet("color: #0000FF;")
+        title_label.setStyleSheet("color: #FFFFFF; background: transparent;")
 
-        version_label = QLabel(f"Version {APP_VERSION}")
-        version_label.setStyleSheet("color: #666666;")
+        version_label = QLabel(f"Versione {APP_VERSION} IT" if is_it else f"Version {APP_VERSION} IT")
+        version_label.setStyleSheet("color: #B5C8DD;")
 
         title_vbox.addWidget(title_label)
         title_vbox.addWidget(version_label)
@@ -536,25 +536,33 @@ class PatchManagerCoreMixin:
         credits_layout = QFormLayout(credits_group)
 
         author_label = QLabel(
-            "Hauptautor:" if is_de else "Main Author:"
+            "Autore originale:" if is_it else "Hauptautor:" if is_de else "Main Author:"
         )
         author_val = QLabel("<b>speedy005</b>")
-        author_val.setStyleSheet("color: #008000;")
+        author_val.setStyleSheet("color: #4ADE80;")
 
         emu_label = QLabel(
             "Emu-Patch:" if is_de else "Emu Patch:"
         )
         emu_val = QLabel("OSCam-Emu Team")
-        emu_val.setStyleSheet("color: #0000FF;")
+        emu_val.setStyleSheet("color: #FFFFFF;")
 
-        license_label = QLabel("Lizenz:" if is_de else "License:")
-        lic_val = QLabel("MIT License")
-        lic_val.setStyleSheet("color: #FF0000;")
+        license_label = QLabel("Licenza:" if is_it else "Lizenz:" if is_de else "License:")
+        lic_val = QLabel("Licenza MIT" if is_it else "MIT License")
+        lic_val.setStyleSheet("color: #8AB4F8;")
 
         for label in (author_label, emu_label, license_label):
             label.setStyleSheet(f"color: {text_color};")
 
         credits_layout.addRow(author_label, author_val)
+
+        patched_label = QLabel(
+            "Versione italiana e modifiche:" if is_it else "Patched by:"
+        )
+        patched_val = QLabel("<b>mr-unix</b>")
+        patched_label.setStyleSheet("color: #FFFFFF;")
+        patched_val.setStyleSheet("color: #8AB4F8;")
+        credits_layout.addRow(patched_label, patched_val)
         credits_layout.addRow(emu_label, emu_val)
         credits_layout.addRow(license_label, lic_val)
 
@@ -564,7 +572,7 @@ class PatchManagerCoreMixin:
         # OSCam-Quellrepository
         # --------------------------------------------------
         source_title = (
-            "OSCam-Quellrepository"
+            "Repository OSCam" if is_it else "OSCam-Quellrepository"
             if is_de
             else "OSCam source repository"
         )
@@ -601,6 +609,15 @@ class PatchManagerCoreMixin:
         source_label.setStyleSheet(f"color: {text_color};")
 
         source_layout.addWidget(source_label)
+
+        for name, url in (
+            ("GitHub - speedy005", "https://github.com/speedy005/oscam_patch_manager_new"),
+            ("GitHub - mr-unix01", "https://github.com/mr-unix01/oscam_patch_manager_new"),
+        ):
+            link = QLabel(f'<a style="color:#8AB4F8;" href="{url}">{name}</a>')
+            link.setOpenExternalLinks(True)
+            link.setStyleSheet("background: transparent;")
+            source_layout.addWidget(link)
         layout.addWidget(source_group)
 
         # --------------------------------------------------
@@ -609,7 +626,7 @@ class PatchManagerCoreMixin:
         copy_label = QLabel(
             "© 2026 speedy005 - Alle Rechte vorbehalten."
             if is_de
-            else "© 2026 speedy005 - All rights reserved."
+            else "© 2026 speedy005 - Tutti i diritti riservati." if is_it else "© 2026 speedy005 - All rights reserved."
         )
         copy_label.setFont(QFont("Arial", 8))
         copy_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -621,7 +638,7 @@ class PatchManagerCoreMixin:
         # Schließen-Button
         # --------------------------------------------------
         close_btn = QPushButton(t.get("close", "Schließen" if is_de else "Close"))
-        close_btn.setMinimumHeight(40)
+        close_btn.setFixedSize(220, 44)
 
         button_radius = getattr(self, "BUTTON_RADIUS", 8)
 
@@ -630,19 +647,19 @@ class PatchManagerCoreMixin:
             QPushButton {{
                 border-radius: {button_radius}px;
                 background-color: {active_color};
-                color: #0000FF;
+                color: #FFFFFF;
                 font-weight: bold;
                 border: 1px solid {border_col};
                 padding: 6px;
             }}
             QPushButton:hover {{
-                border: 1px solid #0000FF;
+                border: 1px solid #FFFFFF;
             }}
             """
         )
 
         close_btn.clicked.connect(info_dialog.accept)
-        layout.addWidget(close_btn)
+        layout.addWidget(close_btn, 0, Qt.AlignmentFlag.AlignHCenter)
 
         # Dialog modal anzeigen
         info_dialog.exec()

@@ -177,16 +177,19 @@ class PatchManagerActionsMixin:
             checked = bool(checked)
             save_setting("allow_telemetry", checked)
             is_de = str(getattr(self, "LANG", "de")).lower().startswith("de")
+            is_it = str(getattr(self, "LANG", "de")).lower().startswith("it")
             status = ("aktiviert" if checked else "deaktiviert") if is_de else ("enabled" if checked else "disabled")
+            if is_it:
+                status = "attivate" if checked else "disattivate"
             if hasattr(self, "info_text") and self.info_text is not None:
-                message = f"Stats: {status}"
+                message = f"Statistiche: {status}" if is_it else f"Stats: {status}"
                 if hasattr(self, "append_info"):
                     self.append_info(self.info_text, message, "success")
                 else:
                     self.info_text.append(message)
             print(f"Stats {status}; allow_telemetry={checked}")
             # Die Status-Infobox wird bei jeder Änderung angezeigt.
-            title = "Stats-Einstellung" if is_de else "Stats Settings"
+            title = "Impostazioni statistiche" if is_it else "Stats-Einstellung" if is_de else "Stats Settings"
             detail = (
                 f"Anonyme Nutzungsstatistik ist jetzt {status}.\n\n"
                 "Die Einstellung wird gespeichert und beim nächsten Start beibehalten."
@@ -194,11 +197,16 @@ class PatchManagerActionsMixin:
                 f"Anonymous usage statistics are now {status}.\n\n"
                 "This setting is saved and kept for the next launch."
             )
+            if is_it:
+                detail = (
+                    f"Le statistiche anonime di utilizzo sono ora {status}.\n\n"
+                    "L'impostazione viene salvata e mantenuta al prossimo avvio."
+                )
             QMessageBox.information(self, title, detail)
         except Exception as exc:
             print(f"Stats-Einstellung konnte nicht gespeichert werden: {exc}")
             try:
-                QMessageBox.warning(self, "Stats", str(exc))
+                QMessageBox.warning(self, "Statistiche" if getattr(self, "LANG", "de") == "it" else "Stats", str(exc))
             except Exception:
                 pass
 

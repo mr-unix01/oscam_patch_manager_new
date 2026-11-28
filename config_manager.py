@@ -307,7 +307,7 @@ def load_config(gui_instance=None):
         "led_enabled": True,
 
         # Weitere dauerhaft gespeicherte Einstellungen
-        "allow_telemetry": True,
+        "allow_telemetry": False,
         "last_stream_commit": "",
         "previous_stream_commit": "",
         "oscam_source": "speedy Oscan",
