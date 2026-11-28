@@ -20,7 +20,8 @@ class SmartNotificationsDialog(QDialog):
 
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
-        self.is_de = str(language).lower().startswith("de")
+        self.language = str(language).lower()[:2]
+        self.is_de = self.language == "de"
         self.colors = colors or {}
         self.root = Path(__file__).resolve().parent
         self.log_dir = self.root / "build_logs"
@@ -39,6 +40,9 @@ class SmartNotificationsDialog(QDialog):
         self.refresh_notifications()
 
     def tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.is_de else en
 
     def _load_events(self):
@@ -64,7 +68,7 @@ class SmartNotificationsDialog(QDialog):
         except OSError as exc:
             self.status_label.setText(
                 self.tr(f"Speichern fehlgeschlagen: {exc}",
-                        f"Could not save notifications: {exc}")
+                        ((f"Impossibile salvare le notifiche: {exc}") if self.language == "it" else (f"Could not save notifications: {exc}")))
             )
 
     def _add_event(self, category, severity, title, details, fingerprint,
@@ -126,14 +130,14 @@ class SmartNotificationsDialog(QDialog):
             title = self.tr(
                 f"Build fehlgeschlagen: {path.name}" if failed
                 else f"Build unvollständig: {path.name}",
-                f"Build failed: {path.name}" if failed
-                else f"Build incomplete: {path.name}",
+                ((f"Compilazione fallita: {path.name}" if failed else f"Compilazione incompleta: {path.name}") if self.language == "it" else (f"Build failed: {path.name}" if failed
+                else f"Build incomplete: {path.name}")),
             )
             details = self.tr(
                 f"Build-Log: {path}\nErgebnis: "
                 f"{'Fehler' if failed else 'Kein eindeutiger Abschlussmarker'}",
-                f"Build log: {path}\nResult: "
-                f"{'Failed' if failed else 'No conclusive finish marker'}",
+                ((f"Log compilazione: {path}\nRisultato: {'Fallita' if failed else 'Indicatore di completamento assente'}") if self.language == "it" else (f"Build log: {path}\nResult: "
+                f"{'Failed' if failed else 'No conclusive finish marker'}")),
             )
             fingerprint = (
                 f"build|{path.name}|{status}|{stat.st_size}|{stat.st_mtime_ns}"
@@ -169,21 +173,21 @@ class SmartNotificationsDialog(QDialog):
                 severity = "info"
                 result = self.tr(
                     f"ZIP lesbar, {entry_count} Einträge",
-                    f"ZIP readable, {entry_count} entries",
+                    ((f"ZIP leggibile, {entry_count} elementi") if self.language == "it" else (f"ZIP readable, {entry_count} entries")),
                 )
                 title = self.tr(
                     f"Update-Sicherung vorhanden: {filename}",
-                    f"Update backup available: {filename}",
+                    ((f"Backup aggiornamento disponibile: {filename}") if self.language == "it" else (f"Update backup available: {filename}")),
                 )
             except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
                 severity = "error"
                 result = self.tr(
                     f"Archiv kann nicht gelesen werden: {exc}",
-                    f"Archive cannot be read: {exc}",
+                    ((f"Impossibile leggere l’archivio: {exc}") if self.language == "it" else (f"Archive cannot be read: {exc}")),
                 )
                 title = self.tr(
                     f"Problem mit Sicherung: {filename}",
-                    f"Backup problem: {filename}",
+                    ((f"Problema con il backup: {filename}") if self.language == "it" else (f"Backup problem: {filename}")),
                 )
 
             fingerprint = (
@@ -221,7 +225,7 @@ class SmartNotificationsDialog(QDialog):
         self._render()
         self.status_label.setText(self.tr(
             f"{len(self.events)} Meldungen gespeichert",
-            f"{len(self.events)} notifications stored",
+            ((f"{len(self.events)} notifiche memorizzate") if self.language == "it" else (f"{len(self.events)} notifications stored")),
         ))
 
     def _build_ui(self):

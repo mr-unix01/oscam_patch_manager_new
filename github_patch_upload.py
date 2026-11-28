@@ -211,7 +211,8 @@ def github_upload_patch_file(
                 pass
 
         # Windows-Fallback
-        if sys.platform == "win32":
+        from sound_utils import sound_effects_enabled
+        if sys.platform == "win32" and sound_effects_enabled():
             try:
                 import winsound
 
@@ -561,7 +562,8 @@ sys.stdout.write(value)
                 pass
 
         # Windows-Fallback
-        if sys.platform == "win32":
+        from sound_utils import sound_effects_enabled
+        if sys.platform == "win32" and sound_effects_enabled():
             try:
                 import winsound
                 winsound.MessageBeep(

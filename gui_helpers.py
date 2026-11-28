@@ -247,6 +247,9 @@ class ResponsiveGridReflow(QObject):
                     )
 
 
+from sound_utils import sound_effects_enabled
+
+
 class ButtonClickSoundFilter(QObject):
     """Spielt beim Mausklick auf einen Button den Klickton ab."""
 
@@ -262,6 +265,7 @@ class ButtonClickSoundFilter(QObject):
                 and obj.isEnabled()
                 and self.sound_manager
                 and self.sound_manager.enabled
+                and sound_effects_enabled()
             ):
                 sound = getattr(self.sound_manager, "click_sound", None)
                 if sound is not None:
@@ -393,6 +397,11 @@ class SystemSoundManager(QObject):
 
     def play(self, name):
         """Spielt einen benannten Sound; unbekannte Namen werden ignoriert."""
+        from sound_utils import sound_effects_enabled
+
+        if not sound_effects_enabled():
+            return False
+
         if not self.enabled or self._closed:
             return False
         effect = self._effects.get(str(name).lower())

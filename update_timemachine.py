@@ -27,7 +27,7 @@ class UpdateTimeMachineDialog(QDialog):
         self.archives = {}
 
         self.setWindowTitle(
-            "Update-Zeitmaschine" if self.is_de else "Update Time Machine"
+            self.tr("Update-Zeitmaschine", "Update Time Machine")
         )
         self.resize(1050, 700)
         self.setMinimumSize(760, 500)
@@ -37,6 +37,9 @@ class UpdateTimeMachineDialog(QDialog):
         self.refresh_archives()
 
     def tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.is_de else en
 
     def _build_ui(self):
@@ -291,7 +294,7 @@ class UpdateTimeMachineDialog(QDialog):
         self.status_label.setText(
             self.tr(
                 f"{len(data['entries'])} Dateien geladen.",
-                f"{len(data['entries'])} files loaded."
+                ((f"{len(data['entries'])} file caricati.") if self.language == "it" else (f"{len(data['entries'])} files loaded."))
             )
         )
 
@@ -309,7 +312,7 @@ class UpdateTimeMachineDialog(QDialog):
         self.status_label.setText(
             self.tr(
                 f"{visible} Dateien angezeigt.",
-                f"{visible} files displayed."
+                ((f"{visible} file visualizzati.") if self.language == "it" else (f"{visible} files displayed."))
             )
         )
 
@@ -461,8 +464,8 @@ class UpdateTimeMachineDialog(QDialog):
                     question += self.tr(
                         f"\n\n{len(existing)} vorhandene Datei(en) werden "
                         "nach deiner Bestätigung überschrieben.",
-                        f"\n\n{len(existing)} existing file(s) will be "
-                        "overwritten after your confirmation."
+                        ((f"\n\n{len(existing)} file esistenti verranno sovrascritti dopo la conferma.") if self.language == "it" else (f"\n\n{len(existing)} existing file(s) will be "
+                        "overwritten after your confirmation."))
                     )
 
                 question += self.tr(
@@ -581,7 +584,7 @@ class UpdateTimeMachineDialog(QDialog):
                     self.tr("Wiederherstellung abgeschlossen", "Restore complete"),
                     self.tr(
                         f"{len(jobs)} Datei(en) wurden wiederhergestellt.",
-                        f"{len(jobs)} file(s) were restored."
+                        ((f"{len(jobs)} file ripristinati.") if self.language == "it" else (f"{len(jobs)} file(s) were restored."))
                     ) + (
                         f"\n\nSicherheitskopie:\n{safety_path}"
                         if safety_path else ""

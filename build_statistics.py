@@ -19,7 +19,8 @@ class BuildStatisticsDialog(QDialog):
 
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
-        self.is_de = str(language).lower().startswith("de")
+        self.language = str(language).lower()[:2]
+        self.is_de = self.language == "de"
         self.colors = colors or {}
         self.log_dir = Path(__file__).resolve().parent / "build_logs"
         self.records = []
@@ -33,6 +34,9 @@ class BuildStatisticsDialog(QDialog):
         self.refresh_statistics()
 
     def tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.is_de else en
 
     def _build_ui(self):
@@ -339,6 +343,6 @@ class BuildStatisticsDialog(QDialog):
         self.status_label.setText(self.tr(
             f"{len(records)} Logdateien | Laufzeit = Log-Sitzungsdauer, "
             "nicht zwingend reine Build-Zeit",
-            f"{len(records)} log files | Duration = log session time, "
-            "not necessarily pure build time"
+            ((f"{len(records)} file di log | Durata = durata della sessione, non necessariamente tempo effettivo di compilazione") if self.language == "it" else (f"{len(records)} log files | Duration = log session time, "
+            "not necessarily pure build time"))
         ))

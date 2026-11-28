@@ -20,11 +20,11 @@ class PatchRadarDialog(QDialog):
 
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
-        self.language = "de" if str(language).lower().startswith("de") else "en"
+        self.language = str(language).lower()[:2]
         self.colors = colors if isinstance(colors, dict) else {}
         self.root = Path(__file__).resolve().parent
 
-        self.setWindowTitle("OSCam Patch Radar")
+        self.setWindowTitle(self.tr_text("OSCam Patch Radar", "OSCam Patch Radar"))
         self.resize(900, 650)
         self.setMinimumSize(740, 520)
 
@@ -39,7 +39,7 @@ class PatchRadarDialog(QDialog):
 
         layout = QVBoxLayout(self)
 
-        title = QLabel("PATCH RADAR")
+        title = QLabel(self.tr_text("PATCH RADAR", "PATCH RADAR"))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet("font-size: 24px; font-weight: bold;")
         layout.addWidget(title)
@@ -102,6 +102,9 @@ class PatchRadarDialog(QDialog):
         super().closeEvent(event)
 
     def tr_text(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.language == "de" else en
 
     def refresh_scan(self):
@@ -116,8 +119,8 @@ class PatchRadarDialog(QDialog):
             folder = self.root / relative
 
             if not folder.is_dir():
-                lines.append(f"[FEHLT] {variant}: {folder}")
-                errors.append(f"{variant}: directory missing")
+                lines.append(f"[{self.tr_text('FEHLT', 'FEHLT')}] {variant}: {folder}")
+                errors.append(f"{variant}: {self.tr_text('directory missing', 'directory missing')}")
                 continue
 
             try:
@@ -126,11 +129,11 @@ class PatchRadarDialog(QDialog):
                     if p.is_file() and p.suffix.lower() in (".patch", ".diff")
                 )
             except OSError as exc:
-                lines.append(f"[ERROR] {variant}: {exc}")
+                lines.append(f"[{self.tr_text('ERROR', 'ERROR')}] {variant}: {exc}")
                 errors.append(str(exc))
                 continue
 
-            lines.append(f"[OK] {variant}: {len(files)} patch file(s)")
+            lines.append(f"[OK] {variant}: {len(files)} file patch" if self.language == "it" else f"[OK] {variant}: {len(files)} patch file(s)")
 
             for path in files:
                 total += 1
@@ -213,21 +216,23 @@ class PatchRadarDialog(QDialog):
             f"Dateien: {total} | Konflikte: {conflicts} | "
             f"Doppelte Änderungen: {duplicates} | Fehler: {len(errors)}"
             if self.language == "de"
+            else f"File: {total} | Conflitti: {conflicts} | Duplicati: {duplicates} | Errori: {len(errors)}"
+            if self.language == "it"
             else f"Files: {total} | Conflicts: {conflicts} | "
                  f"Duplicates: {duplicates} | Errors: {len(errors)}"
         )
 
         for kind, pair, path, count in findings:
-            label = "Treffer" if self.language == "de" else "findings"
+            label = self.tr_text("Treffer", "findings")
             lines.extend([
                 "",
-                f"[{kind}] {path} ({count} {label})",
+                f"[{self.tr_text(kind, kind)}] {path} ({count} {label})",
                 f"  {pair[0]} <-> {pair[1]}",
             ])
 
         if errors:
-            lines.extend(["", "SCAN ERRORS:"])
-            lines.extend(f"[ERROR] {e}" for e in errors)
+            lines.extend(["", self.tr_text("SCAN ERRORS:", "SCAN ERRORS:")])
+            lines.extend(f"[{self.tr_text('ERROR', 'ERROR')}] {e}" for e in errors)
 
         if not findings and not errors:
             lines.append(self.tr_text(

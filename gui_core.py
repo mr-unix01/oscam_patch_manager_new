@@ -331,10 +331,10 @@ class PatchManagerCoreMixin:
             )
             if hasattr(self, "header_widget"):
                 self.header_widget.setStyleSheet(
-                    "background-color: #E0E0E0; border: 1px solid #BBB; border-radius: 10px;"
+                    "background-color: #000000; border: 1px solid #BBB; border-radius: 10px;"
                 )
             self.btn_theme.setStyleSheet(
-                "background-color: #DDD; color: #222; border: 1px solid #BBB; border-radius: 4px; font-size: 10px;"
+                "background-color: #DDD; color: #222; border: 1px solid #BBB; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
             self.btn_theme.setText("☀️ Light Mode")
 
@@ -353,10 +353,10 @@ class PatchManagerCoreMixin:
             )
             if hasattr(self, "header_widget"):
                 self.header_widget.setStyleSheet(
-                    "background-color: #2F2F2F; border: 1px solid #444; border-radius: 10px;"
+                    "background-color: #000000; border: 1px solid #444; border-radius: 10px;"
                 )
             self.btn_theme.setStyleSheet(
-                "background-color: #3D3D3D; color: #EEE; border: 1px solid #555; border-radius: 4px; font-size: 10px;"
+                "background-color: #3D3D3D; color: #EEE; border: 1px solid #555; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
             self.btn_theme.setText("🌓 Dark Mode")
 
@@ -385,7 +385,7 @@ class PatchManagerCoreMixin:
                     "background-color: #000000; border: 1px solid #00FF00; border-radius: 10px;"
                 )
             self.btn_theme.setStyleSheet(
-                "background-color: #000000; color: #00FF00; border: 1px solid #00FF00; border-radius: 4px; font-size: 10px;"
+                "background-color: #000000; color: #00FF00; border: 1px solid #00FF00; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
             self.btn_theme.setText("📟 Matrix Mode")
 

@@ -3263,7 +3263,7 @@ class PatchManagerGUI(
         header_widget.setStyleSheet(
             """
             QFrame {
-                background-color: #2F2F2F;
+                background-color: #000000;
                 border: 1px solid #444;
                 border-radius: 10px;
             }
@@ -3300,16 +3300,20 @@ class PatchManagerGUI(
         # =========================================================
 
         left_header_container = QWidget()
+        left_header_container.setObjectName("left_header_container")
+        left_header_container.setStyleSheet(
+            "QWidget#left_header_container { background: transparent; border: none; }"
+        )
         left_header_layout = QHBoxLayout(left_header_container)
         self.left_header_layout = left_header_layout
-        left_header_layout.setContentsMargins(4, 0, 0, 0)
+        left_header_layout.setContentsMargins(10, 4, 10, 4)
         left_header_layout.setSpacing(8)
         left_header_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
 
         # --- INFO BUTTON ---
         self.info_button = QPushButton()
-        self.info_button.setMinimumSize(30, 30) if hd_mode else self.info_button.setMinimumSize(36, 36)
+        self.info_button.setMinimumSize(36, 36) if hd_mode else self.info_button.setMinimumSize(50, 50)
         self.info_button.setSizePolicy(
             QSizePolicy.Policy.Minimum,
             QSizePolicy.Policy.Fixed
@@ -3338,9 +3342,13 @@ class PatchManagerGUI(
         # =========================================================
 
         time_date_container = QWidget()
+        time_date_container.setObjectName("time_date_container")
+        time_date_container.setStyleSheet(
+            "QWidget#time_date_container { background: transparent; border: none; }"
+        )
         time_date_layout = QVBoxLayout(time_date_container)
-        time_date_layout.setContentsMargins(0, 0, 0, 0)
-        time_date_layout.setSpacing(1)
+        time_date_layout.setContentsMargins(6, 4, 6, 4)
+        time_date_layout.setSpacing(5)
         time_date_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
         bold_font_time = QFont("Segoe UI", 8, QFont.Weight.Bold)
@@ -3365,6 +3373,10 @@ class PatchManagerGUI(
         # =========================================================
 
         btn_card = QWidget()
+        btn_card.setObjectName("btn_card")
+        btn_card.setStyleSheet(
+            "QWidget#btn_card { background: transparent; border: none; }"
+        )
         btn_card_layout = QVBoxLayout(btn_card)
         btn_card_layout.setContentsMargins(0, 0, 0, 0)
         btn_card_layout.setSpacing(6)
@@ -3384,12 +3396,15 @@ class PatchManagerGUI(
 
         s3_s4_h_layout.addWidget(self.btn_s3)
         s3_s4_h_layout.addWidget(self.btn_s4)
-        btn_card_layout.addLayout(s3_s4_h_layout)
-
-        btn_card_layout.addWidget(
-            self.btn_ncam,
-            alignment=Qt.AlignmentFlag.AlignCenter,
-        )
+        if screen and screen.availableGeometry().width() >= 1800 and not hd_mode:
+            s3_s4_h_layout.addWidget(self.btn_ncam)
+            btn_card_layout.addLayout(s3_s4_h_layout)
+        else:
+            btn_card_layout.addLayout(s3_s4_h_layout)
+            btn_card_layout.addWidget(
+                self.btn_ncam,
+                alignment=Qt.AlignmentFlag.AlignCenter,
+            )
 
         # ---------------------------------------------------------
         # S3 GIT-REPOSITORY AUSWÄHLEN
@@ -4000,6 +4015,27 @@ class PatchManagerGUI(
 
         # Zum Haupt-Header hinzufügen
         header_layout.addWidget(right_header_container, 0)
+
+        for panel in (
+            left_header_container,
+            time_date_container,
+            btn_card,
+            right_header_container,
+            install_path_container,
+            path_button_column,
+            patch_button_column,
+            header_actions_container,
+            version_text_container,
+        ):
+            panel.setObjectName("blackHeaderPanel")
+            panel.setStyleSheet(
+                "QWidget#blackHeaderPanel { background-color: #000000; border: none; }"
+            )
+
+        self.logo_label.setStyleSheet(
+            self.logo_label.styleSheet() +
+            " background-color: #000000; border: none;"
+        )
 
         main_layout.addWidget(header_widget)
         QTimer.singleShot(0, self._fit_header_controls)

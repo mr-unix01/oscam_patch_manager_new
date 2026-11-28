@@ -30,7 +30,8 @@ class BackupExplorerDialog(QDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
 
-        self.is_de = str(language).lower().startswith("de")
+        self.language = str(language).lower()[:2]
+        self.is_de = self.language == "de"
         self.colors = colors or {}
         self.root = Path(__file__).resolve().parent
         self.records = []
@@ -44,6 +45,9 @@ class BackupExplorerDialog(QDialog):
         self.refresh_backups()
 
     def tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.is_de else en
 
     def _build_ui(self):
@@ -298,7 +302,7 @@ class BackupExplorerDialog(QDialog):
 
         self.status_label.setText(self.tr(
             f"{len(records)} von {len(self.records)} Einträgen angezeigt",
-            f"Showing {len(records)} of {len(self.records)} entries"
+            ((f"Visualizzati {len(records)} di {len(self.records)} elementi") if self.language == "it" else (f"Showing {len(records)} of {len(self.records)} entries"))
         ))
         self.preview.clear()
 
@@ -330,7 +334,7 @@ class BackupExplorerDialog(QDialog):
             if record["size"] > self.MAX_PREVIEW_BYTES:
                 self.preview.setPlainText(self.tr(
                     f"Datei ist zu groß für eine Textvorschau ({self._format_size(record['size'])}).",
-                    f"File is too large for text preview ({self._format_size(record['size'])})."
+                    ((f"File troppo grande per l’anteprima testuale ({self._format_size(record['size'])}).") if self.language == "it" else (f"File is too large for text preview ({self._format_size(record['size'])})."))
                 ))
                 return
 
@@ -342,14 +346,14 @@ class BackupExplorerDialog(QDialog):
         except OSError as exc:
             self.preview.setPlainText(self.tr(
                 f"Fehler: {exc}",
-                f"Error: {exc}"
+                ((f"Errore: {exc}") if self.language == "it" else (f"Error: {exc}"))
             ))
 
     def _preview_archive(self, path, archive_type):
         lines = [
             self.tr(
                 f"Archiv: {path.name}",
-                f"Archive: {path.name}"
+                ((f"Archivio: {path.name}") if self.language == "it" else (f"Archive: {path.name}"))
             ),
             self.tr(
                 "Inhalt – nur gelesen, nichts entpackt:",
@@ -381,13 +385,13 @@ class BackupExplorerDialog(QDialog):
             if len(members) > 500:
                 lines.append(self.tr(
                     f"... weitere {len(members) - 500} Einträge nicht angezeigt.",
-                    f"... {len(members) - 500} more entries not shown."
+                    ((f"... altri {len(members) - 500} elementi non visualizzati.") if self.language == "it" else (f"... {len(members) - 500} more entries not shown."))
                 ))
 
         except (OSError, zipfile.BadZipFile, tarfile.TarError) as exc:
             lines.append(self.tr(
                 f"Archiv konnte nicht gelesen werden: {exc}",
-                f"Could not read archive: {exc}"
+                ((f"Impossibile leggere l’archivio: {exc}") if self.language == "it" else (f"Could not read archive: {exc}"))
             ))
 
         self.preview.setPlainText("\n".join(lines))

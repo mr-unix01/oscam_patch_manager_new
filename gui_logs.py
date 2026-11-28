@@ -17,7 +17,8 @@ class PatchManagerLogsMixin:
         from PyQt6.QtCore import QTimer
 
         # --- 1. ORIGINAL SOUND BEIM STARTEN (Klick) ---
-        for player in ["paplay", "pw-play", "aplay"]:
+        from sound_utils import sound_effects_enabled
+        for player in (["paplay", "pw-play", "aplay"] if sound_effects_enabled() else []):
             if shutil.which(player):
                 start_sound = (
                     "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga"
@@ -86,7 +87,8 @@ class PatchManagerLogsMixin:
                     )
 
                 # --- 4. ORIGINAL SOUND BEIM ERFOLG ---
-                for player in ["paplay", "pw-play", "aplay"]:
+                from sound_utils import sound_effects_enabled
+                for player in (["paplay", "pw-play", "aplay"] if sound_effects_enabled() else []):
                     if shutil.which(player):
                         success_sound = (
                             "/usr/share/sounds/freedesktop/stereo/complete.oga"

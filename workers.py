@@ -123,6 +123,11 @@ HAS_PAPLAY = shutil.which("paplay") is not None
 
 
 def safe_play(sound_name):
+    from sound_utils import sound_effects_enabled
+
+    if not sound_effects_enabled():
+        return
+
     if platform.system() != "Linux" or pwd is None:
         return
 

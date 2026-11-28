@@ -2,7 +2,7 @@
 
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QFrame,
-    QLabel, QPushButton, QMessageBox
+    QLabel, QPushButton, QMessageBox, QScrollArea, QWidget
 )
 from PyQt6.QtCore import Qt, QSize, QSettings, QTimer
 from pathlib import Path
@@ -37,24 +37,32 @@ class CyberCenterDialog(QDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
 
-        self.language = "de" if str(language).lower().startswith("de") else "en"
+        self.language = str(language).lower()[:2]
         self.colors = colors if isinstance(colors, dict) else {}
 
-        self.setWindowTitle("OSCam Control Center")
-        self.setMinimumSize(900, 680)
-        self.resize(1120, 820)
+        self.setWindowTitle(self._tr("OSCam Control Center", "OSCam Control Center"))
+        self.setMinimumSize(760, 540)
 
         # Restore the last OSCam Control Center window size.
         self.settings = QSettings(
             "OSCamPatchManager", "OSCamPatchManager"
         )
-        saved_size = self.settings.value("cyber_center/window_size")
-        if isinstance(saved_size, QSize) and saved_size.isValid():
-            if saved_size.width() >= 760 and saved_size.height() >= 540:
-                self.resize(saved_size)
+        saved_size = self.settings.value("cyber_center/window_size_v2")
+
 
         self._build_ui()
         self._apply_theme()
+
+        from dialog_utils import resize_dialog
+        resize_dialog(self, 0.75, 0.85, 1650, 1150)
+
+        screen = self.screen()
+        if screen and isinstance(saved_size, QSize) and saved_size.isValid():
+            area = screen.availableGeometry()
+            self.resize(
+                min(max(saved_size.width(), 760), area.width() - 40),
+                min(max(saved_size.height(), 540), area.height() - 60)
+            )
 
         self._system_timer = QTimer(self)
         self._system_timer.timeout.connect(self._refresh_system_tile)
@@ -67,11 +75,65 @@ class CyberCenterDialog(QDialog):
         self._refresh_system_tile()
         self._refresh_scan_tiles()
 
-    def _tr(self, german, english):
+    IT_TEXTS = {'09 MODULE': '09 MODULI',
+     'ANALYTICS': 'STATISTICHE',
+     'Animated startup and system check': 'Animazione, effetti sonori e controllo sistema',
+     'Animated system messages and status': 'Messaggi e stato del sistema',
+     'Automatically scan patch variants for conflicts': 'Rilevamento automatico dei conflitti',
+     'BACKUP & RESTORE': 'BACKUP E RIPRISTINO',
+     'Backup explorer': 'Gestione backup',
+     'Browse and restore backups': 'Visualizza e ripristina i backup',
+     'Build statistics': 'Statistiche compilazioni',
+     'CLOSE': 'CHIUDI',
+     'CPU, RAM, disk and network': 'CPU, RAM, disco e rete',
+     'CYBER OPERATIONS  •  YOUR CENTRAL COMMAND CENTER': 'GESTIONE CENTRALIZZATA DELLE FUNZIONI OSCam',
+     'Check patches for duplicate changes and conflicts': 'Verifica modifiche duplicate e conflitti',
+     'Close OSCam Control Center': 'Chiudi Centro controllo OSCam',
+     'Cyber terminal': 'Terminale di sistema',
+     'Latest build: failed': 'Ultima compilazione: fallita',
+     'Latest build: incomplete': 'Ultima compilazione: incompleta',
+     'Latest build: success': 'Ultima compilazione: riuscita',
+     'Live system dashboard': 'Monitor di sistema',
+     'Live utilization': 'Utilizzo in tempo reale',
+     'Loading data …': 'Caricamento dati…',
+     'MODULES & FEATURES': 'MODULI E FUNZIONI',
+     'No builds': 'Nessuna compilazione',
+     'Notices about updates and new commits': 'Avvisi su aggiornamenti e nuovi commit',
+     'OPEN MODULE  →': 'APRI MODULO  →',
+     'OSCAM CONTROL CENTER': 'CENTRO CONTROLLO OSCam',
+     'OSCAM MODULE': 'MODULO OSCam',
+     'OSCam Control Center': 'Centro controllo OSCam',
+     'OSCam Patch Manager  •  All nine modules in one place': 'OSCam Patch Manager  •  Tutti i nove '
+                                                              'moduli',
+     'PATCH MANAGEMENT': 'GESTIONE PATCH',
+     'Patch Compatibility Scanner': 'Compatibilità patch',
+     'Patch Radar – Traffic Lights': 'Radar patch',
+     'Premium startup animation': 'Impostazioni di avvio',
+     'SYSTEM OVERVIEW': 'STATO DEL SISTEMA',
+     'Select a module to open': 'Seleziona un modulo',
+     'Smart notifications': 'Notifiche intelligenti',
+     'Successes, errors and build times': 'Risultati, errori e tempi di compilazione',
+     'Update history and restore': 'Cronologia e ripristino degli aggiornamenti',
+     'Update time machine': 'Cronologia aggiornamenti'}
+
+    def _tr(self, german, english, italian=None):
+        if self.language == "it":
+            return italian if italian is not None else self.IT_TEXTS.get(english, english)
         return german if self.language == "de" else english
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+        content = QWidget()
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
+
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(26, 22, 26, 22)
         layout.setSpacing(16)
 
@@ -82,7 +144,7 @@ class CyberCenterDialog(QDialog):
         brand = QVBoxLayout()
         brand.setSpacing(4)
 
-        title = QLabel("OSCAM CONTROL CENTER")
+        title = QLabel(self._tr("OSCAM CONTROL CENTER", "OSCAM CONTROL CENTER"))
         title.setObjectName("mainTitle")
         title.setStyleSheet("font-size: 32px; font-weight: 900; letter-spacing: 2px;")
 
@@ -97,7 +159,7 @@ class CyberCenterDialog(QDialog):
         header.addLayout(brand)
         header.addStretch(1)
 
-        module_count = QLabel("09 MODULE")
+        module_count = QLabel(self._tr("09 MODULE", "09 MODULE"))
         module_count.setObjectName("moduleCount")
         module_count.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header.addWidget(module_count)
@@ -187,10 +249,11 @@ class CyberCenterDialog(QDialog):
 
             card = QFrame()
             card.setObjectName("cyberCard")
-            card.setMinimumHeight(158)
+            card.setMinimumHeight(180)
             card.setToolTip(self._tr(
                 f"{de_title}\n{de_desc}",
-                f"{en_title}\n{en_desc}"
+                f"{en_title}\n{en_desc}",
+                f"{self._tr(de_title, en_title)}\n{self._tr(de_desc, en_desc)}"
             ))
 
             card_layout = QVBoxLayout(card)
@@ -222,10 +285,11 @@ class CyberCenterDialog(QDialog):
                 "OPEN MODULE  →"
             ))
             button.setObjectName("moduleButton")
-            button.setMinimumHeight(36)
+            button.setMinimumHeight(46)
             button.setToolTip(self._tr(
                 f"{de_title} öffnen – {de_desc}",
-                f"Open {en_title} – {en_desc}"
+                f"Open {en_title} – {en_desc}",
+                f"Apri {self._tr(de_title, en_title)} – {self._tr(de_desc, en_desc)}"
             ))
             button.clicked.connect(
                 lambda checked=False, module_key=key:
@@ -253,7 +317,7 @@ class CyberCenterDialog(QDialog):
 
         close_button = QPushButton(self._tr("SCHLIESSEN", "CLOSE"))
         close_button.setObjectName("closeButton")
-        close_button.setMinimumSize(130, 38)
+        close_button.setMinimumSize(160, 46)
         close_button.setToolTip(self._tr(
             "OSCam Control Center schließen",
             "Close OSCam Control Center"
@@ -291,8 +355,8 @@ class CyberCenterDialog(QDialog):
             }}
 
             QLabel#subtitle {{
-                color: #8DA69A;
-                font-size: 10px;
+                color: #E3ECE8;
+                font-size: 14px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }}
@@ -303,7 +367,7 @@ class CyberCenterDialog(QDialog):
                 border: 1px solid {hover};
                 border-radius: 8px;
                 padding: 11px 16px;
-                font-size: 12px;
+                font-size: 16px;
                 font-weight: bold;
             }}
 
@@ -325,38 +389,38 @@ class CyberCenterDialog(QDialog):
             }}
 
             QLabel#infoNumber {{
-                color: {hover};
-                font-size: 10px;
+                color: {fg};
+                font-size: 13px;
                 font-weight: bold;
             }}
 
             QLabel#infoHeading {{
                 color: {fg};
-                font-size: 11px;
+                font-size: 15px;
                 font-weight: 900;
             }}
 
             QLabel#infoValue {{
-                color: {hover};
-                font-size: 21px;
+                color: {fg};
+                font-size: 24px;
                 font-weight: 900;
             }}
 
             QLabel#infoDescription {{
-                color: #9CB0A4;
-                font-size: 10px;
+                color: #E3ECE8;
+                font-size: 14px;
             }}
 
             QLabel#sectionTitle {{
                 color: {fg};
-                font-size: 14px;
+                font-size: 18px;
                 font-weight: 900;
                 letter-spacing: 1px;
             }}
 
             QLabel#sectionHint {{
-                color: #81968A;
-                font-size: 10px;
+                color: #E3ECE8;
+                font-size: 14px;
             }}
 
             QFrame#cyberCard {{
@@ -371,27 +435,27 @@ class CyberCenterDialog(QDialog):
             }}
 
             QLabel#cardNumber {{
-                color: {hover};
-                font-size: 19px;
+                color: {fg};
+                font-size: 22px;
                 font-weight: 900;
             }}
 
             QLabel#cardCategory {{
-                color: #81968A;
-                font-size: 9px;
+                color: {fg};
+                font-size: 12px;
                 font-weight: bold;
                 letter-spacing: 1px;
             }}
 
             QLabel#cardHeading {{
                 color: {fg};
-                font-size: 14px;
+                font-size: 18px;
                 font-weight: 900;
             }}
 
             QLabel#cardDescription {{
-                color: #A7B8AE;
-                font-size: 10px;
+                color: #E3ECE8;
+                font-size: 15px;
             }}
 
             QPushButton {{
@@ -400,7 +464,7 @@ class CyberCenterDialog(QDialog):
                 border: 1px solid #526B5B;
                 border-radius: 7px;
                 padding: 7px 11px;
-                font-size: 10px;
+                font-size: 18px;
                 font-weight: bold;
             }}
 
@@ -427,8 +491,8 @@ class CyberCenterDialog(QDialog):
             }}
 
             QLabel#footerLabel {{
-                color: #81968A;
-                font-size: 10px;
+                color: #E3ECE8;
+                font-size: 14px;
             }}
 
             QToolTip {{
@@ -515,16 +579,17 @@ class CyberCenterDialog(QDialog):
                                     conflicts += 1
 
             self.overview_values["patches"].setText(
-                self._tr(f"{patch_total} Dateien", f"{patch_total} files")
+                self._tr(f"{patch_total} Dateien", f"{patch_total} files", f"{patch_total} file")
             )
             detail = self._tr(
                 f"{conflicts} Konflikte · {duplicates} Duplikate",
-                f"{conflicts} conflicts · {duplicates} duplicates"
+                f"{conflicts} conflicts · {duplicates} duplicates",
+                f"{conflicts} conflitti · {duplicates} duplicati"
             )
             if patch_errors:
                 detail += self._tr(
                     f" · {patch_errors} Scanfehler",
-                    f" · {patch_errors} scan errors"
+                    f" · {patch_errors} scan errors", f" · {patch_errors} errori scansione"
                 )
             self.overview_details["patches"].setText(detail)
         except Exception as exc:
@@ -559,10 +624,10 @@ class CyberCenterDialog(QDialog):
 
             size_mb = backup_bytes / (1024 * 1024)
             self.overview_values["backups"].setText(
-                self._tr(f"{backup_count} Dateien", f"{backup_count} files")
+                self._tr(f"{backup_count} Dateien", f"{backup_count} files", f"{backup_count} file")
             )
             self.overview_details["backups"].setText(
-                self._tr(f"{size_mb:.1f} MB belegt", f"{size_mb:.1f} MB used")
+                self._tr(f"{size_mb:.1f} MB belegt", f"{size_mb:.1f} MB used", f"{size_mb:.1f} MB occupati")
             )
         except Exception as exc:
             self.overview_values["backups"].setText("—")
@@ -601,7 +666,7 @@ class CyberCenterDialog(QDialog):
                     )
 
             self.overview_values["builds"].setText(
-                self._tr(f"{len(logs)} Build-Logs", f"{len(logs)} build logs")
+                self._tr(f"{len(logs)} Build-Logs", f"{len(logs)} build logs", f"{len(logs)} log compilazione")
             )
             self.overview_details["builds"].setText(latest_status)
         except Exception as exc:
@@ -610,7 +675,7 @@ class CyberCenterDialog(QDialog):
 
     def closeEvent(self, event):
         # Save the current window size for the next launch.
-        self.settings.setValue("cyber_center/window_size", self.size())
+        self.settings.setValue("cyber_center/window_size_v2", self.size())
         self.settings.sync()
         super().closeEvent(event)
 

@@ -652,7 +652,8 @@ def main():
             if hasattr(main_window, "update_ui_texts"):
                 QTimer.singleShot(100, main_window.update_ui_texts)
 
-            if system == "Windows":
+            from sound_utils import sound_effects_enabled
+            if system == "Windows" and sound_effects_enabled():
                 try:
                     import winsound
                     winsound.Beep(1500, 100)
@@ -702,7 +703,8 @@ def main():
             except (TypeError, ValueError):
                 splash_duration = 22000
             splash_sound_enabled = bool(
-                splash_config.get("splash_sound_enabled", True)
+                splash_config.get("sound_effects_enabled", False)
+                and splash_config.get("splash_sound_enabled", False)
             )
             try:
                 splash_volume = max(0, min(100, int(

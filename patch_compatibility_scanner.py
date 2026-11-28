@@ -88,7 +88,7 @@ class PatchCompatibilityDialog(QDialog):
 
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
-        self.language = "de" if str(language).lower().startswith("de") else "en"
+        self.language = str(language).lower()[:2]
         self.colors = colors if isinstance(colors, dict) else {}
         self.patch_paths = []
 
@@ -172,6 +172,9 @@ class PatchCompatibilityDialog(QDialog):
         """)
 
     def _tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.language == "de" else en
 
     def add_files(self):
@@ -273,7 +276,7 @@ class PatchCompatibilityDialog(QDialog):
         if findings:
             result = self._tr(
                 f"{len(findings)} Auffälligkeit(en) gefunden:\n\n",
-                f"{len(findings)} finding(s) detected:\n\n"
+                ((f"{len(findings)} risultati rilevati:\n\n") if self.language == "it" else (f"{len(findings)} finding(s) detected:\n\n"))
             ) + "\n\n------------------------------\n\n".join(findings)
         else:
             result = self._tr(
@@ -287,8 +290,8 @@ class PatchCompatibilityDialog(QDialog):
             f"\n\nGeprüfte Patch-Dateien: {len(parsed)}"
             f"\nVerglichene Hunk-Paare: {compared}"
             f"\n\nHinweis: Die Originaldateien wurden nicht verändert.",
-            f"\n\nPatch files checked: {len(parsed)}"
+            ((f"\n\nFile patch verificati: {len(parsed)}\nCoppie di blocchi confrontate: {compared}\n\nNota: i file originali non sono stati modificati.") if self.language == "it" else (f"\n\nPatch files checked: {len(parsed)}"
             f"\nHunk pairs compared: {compared}"
-            f"\n\nNote: Original files were not modified."
+            f"\n\nNote: Original files were not modified."))
         )
         self.results.setPlainText(result + summary)

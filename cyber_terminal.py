@@ -17,7 +17,7 @@ class CyberTerminalDialog(QDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
 
-        self.language = "de" if str(language).lower().startswith("de") else "en"
+        self.language = str(language).lower()[:2]
         self.colors = colors if isinstance(colors, dict) else {}
         self.running = True
         self.message_index = 0
@@ -40,6 +40,8 @@ class CyberTerminalDialog(QDialog):
 
         self.build_ui()
         self.apply_theme()
+        from dialog_utils import resize_dialog
+        resize_dialog(self)
 
         self.timer = QTimer(self)
         self.timer.setInterval(1100)
@@ -49,6 +51,9 @@ class CyberTerminalDialog(QDialog):
         self.add_line("BOOT", "Cyber Terminal gestartet", "Cyber Terminal started")
 
     def tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.language == "de" else en
 
     def build_ui(self):
@@ -67,7 +72,7 @@ class CyberTerminalDialog(QDialog):
         self.output.setReadOnly(True)
         self.output.setLineWrapMode(QTextEdit.LineWrapMode.NoWrap)
         self.output.setFontFamily("Consolas")
-        self.output.setStyleSheet("font-size: 12px;")
+        self.output.setStyleSheet("font-size: 18px;")
         root.addWidget(self.output, 1)
 
         buttons = QHBoxLayout()
@@ -80,6 +85,10 @@ class CyberTerminalDialog(QDialog):
 
         close_button = QPushButton(self.tr("SCHLIESSEN", "CLOSE"))
         close_button.clicked.connect(self.close)
+
+        for button in (self.pause_button, clear_button, close_button):
+            button.setMinimumSize(140, 46)
+            button.setStyleSheet("font-size: 18px; font-weight: bold;")
 
         buttons.addWidget(self.pause_button)
         buttons.addWidget(clear_button)
@@ -133,14 +142,17 @@ class CyberTerminalDialog(QDialog):
         )
 
     def add_line(self, category, german, english):
-        message = german if self.language == "de" else english
+        message = self.tr(german, english)
+        if self.language == "it":
+            from ui_it import translate_it
+            category = translate_it(category)
         timestamp = datetime.now().strftime("%H:%M:%S")
 
         cursor = self.output.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
 
         category_format = QTextCharFormat()
-        category_format.setForeground(QColor(self.terminal_hover))
+        category_format.setForeground(QColor(self.terminal_fg))
         category_format.setFontWeight(700)
 
         message_format = QTextCharFormat()

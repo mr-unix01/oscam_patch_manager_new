@@ -24,7 +24,7 @@ from config_manager import save_config
 class StartupSettingsDialog(QDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
-        self.language = "de" if str(language).lower().startswith("de") else "en"
+        self.language = str(language).lower()[:2]
         self.colors = colors if isinstance(colors, dict) else {}
         self._preview_window = None
 
@@ -63,7 +63,10 @@ class StartupSettingsDialog(QDialog):
         self._build_ui()
         self._apply_theme()
 
-    def _tr(self, de, en):
+    def _tr(self, de, en, it=None):
+        if self.language == "it":
+            from ui_it import translate_it
+            return it if it is not None else translate_it(en)
         return de if self.language == "de" else en
 
     def _config_int(self, key, default, minimum, maximum):
@@ -109,11 +112,25 @@ class StartupSettingsDialog(QDialog):
         self.mode.setCurrentIndex(index if index >= 0 else 0)
         form.addRow(self._tr("Startbildschirm:", "Startup screen:"), self.mode)
 
+        self.effects = QCheckBox(self._tr(
+            "Programmeffekte aktivieren",
+            "Enable program sound effects",
+            "Attiva effetti sonori del programma"
+        ))
+        self.effects.setChecked(
+            bool(self.config.get("sound_effects_enabled", False))
+        )
+        form.addRow(
+            self._tr("Soundeffekte:", "Sound effects:", "Effetti sonori:"),
+            self.effects
+        )
+
         self.sound = QCheckBox(self._tr(
             "Startsound und Musik abspielen",
-            "Play startup sound and music"
+            "Play startup sound and music",
+            "Riproduci audio animazione di avvio"
         ))
-        self.sound.setChecked(bool(self.config.get("splash_sound_enabled", True)))
+        self.sound.setChecked(bool(self.config.get("splash_sound_enabled", False)))
         form.addRow(self._tr("Audio:", "Audio:"), self.sound)
 
         self.volume = QSlider(Qt.Orientation.Horizontal)
@@ -232,7 +249,7 @@ class StartupSettingsDialog(QDialog):
             "The splash screen closes only after the checks finish."
         ))
         note.setWordWrap(True)
-        note.setStyleSheet("font-size: 11px;")
+        note.setStyleSheet("font-size: 15px;")
         layout.addWidget(note)
 
         buttons = QHBoxLayout()
@@ -249,6 +266,10 @@ class StartupSettingsDialog(QDialog):
         close_button = QPushButton(self._tr("Schließen", "Close"))
         close_button.clicked.connect(self.close)
         buttons.addWidget(close_button)
+
+        for button in (self.preview_button, save_button, close_button):
+            button.setMinimumHeight(46)
+            button.setStyleSheet("font-size: 18px; font-weight: bold;")
 
         layout.addLayout(buttons)
         self.mode.currentIndexChanged.connect(self._update_preview_button)
@@ -397,6 +418,7 @@ class StartupSettingsDialog(QDialog):
         self.sound_profiles[self.mode.currentData()] = self._current_sound_profile()
         updates = {
             "splash_mode": self.mode.currentData(),
+            "sound_effects_enabled": self.effects.isChecked(),
             "splash_sound_enabled": self.sound.isChecked(),
             "splash_volume": self.volume.value(),
             "splash_duration": self.duration.value() * 1000,

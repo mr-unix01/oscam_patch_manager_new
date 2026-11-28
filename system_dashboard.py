@@ -15,7 +15,7 @@ class SystemDashboardDialog(QDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
 
-        self.language = "de" if str(language).lower().startswith("de") else "en"
+        self.language = str(language).lower()[:2]
         self.colors = colors if isinstance(colors, dict) else {}
         self.last_net = psutil.net_io_counters()
 
@@ -33,6 +33,9 @@ class SystemDashboardDialog(QDialog):
         self.timer.start()
 
     def tr(self, de, en):
+        if self.language == "it":
+            from ui_it import translate_it
+            return translate_it(en)
         return de if self.language == "de" else en
 
     def build_ui(self):
@@ -149,7 +152,7 @@ class SystemDashboardDialog(QDialog):
             ))
         except (OSError, RuntimeError) as exc:
             self.status.setText(
-                self.tr(f"Fehler: {exc}", f"Error: {exc}")
+                self.tr(f"Fehler: {exc}", ((f"Errore: {exc}") if self.language == "it" else (f"Error: {exc}")))
             )
 
     def apply_theme(self):

@@ -4549,6 +4549,11 @@ def create_patch(
 
 def play_cross_platform_sound(sound_type="success"):
     """Play a notification sound on Windows or Linux, best-effort."""
+    from sound_utils import sound_effects_enabled
+
+    if not sound_effects_enabled():
+        return
+
     import os
     import sys
     import shutil

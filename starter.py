@@ -217,7 +217,8 @@ def main():
             if hasattr(main_window, "update_ui_texts"):
                 QTimer.singleShot(100, main_window.update_ui_texts)
 
-            if platform.system() == "Windows":
+            from sound_utils import sound_effects_enabled
+            if platform.system() == "Windows" and sound_effects_enabled():
                 try:
                     import winsound
                     winsound.Beep(1500, 100)
