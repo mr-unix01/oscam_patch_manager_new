@@ -17,13 +17,17 @@ class PatchDiffViewer(QDialog):
 
     def __init__(self, parent=None, language="de"):
         super().__init__(parent)
-        self.lang = "en" if str(language).lower().startswith("en") else "de"
+        self.lang = "it" if str(language).lower().startswith("it") else "en" if str(language).lower().startswith("en") else "de"
         self.report = ""
         self.setMinimumSize(1000, 700)
+        from dialog_utils import resize_dialog
+        resize_dialog(self)
         self.build_ui()
         self.translate_ui()
 
-    def t(self, de, en):
+    def t(self, de, en, it=None):
+        if self.lang == "it":
+            return it if it is not None else en
         return en if self.lang == "en" else de
 
     def build_ui(self):
@@ -60,8 +64,8 @@ class PatchDiffViewer(QDialog):
         self.commit_b = QLineEdit()
 
         git_form.addRow("Repository:", self.repo_row())
-        git_form.addRow("Commit / Branch A:", self.commit_a)
-        git_form.addRow("Commit / Branch B:", self.commit_b)
+        git_form.addRow(self.t("Commit / Branch A:", "Commit / Branch A:", "Commit / Ramo A:"), self.commit_a)
+        git_form.addRow(self.t("Commit / Branch B:", "Commit / Branch B:", "Commit / Ramo B:"), self.commit_b)
 
         git_layout.addLayout(git_form)
 
@@ -121,16 +125,16 @@ class PatchDiffViewer(QDialog):
     def choose_file(self, edit):
         path, _ = QFileDialog.getOpenFileName(
             self,
-            self.t("Patch-Datei auswählen", "Select patch file"),
+            self.t("Patch-Datei auswählen", "Select patch file", "Seleziona file patch"),
             edit.text(),
-            "Patch (*.patch *.diff);;All files (*)"
+            self.t("Patch (*.patch *.diff);;Alle Dateien (*)", "Patch (*.patch *.diff);;All files (*)", "Patch (*.patch *.diff);;Tutti i file (*)")
         )
         if path:
             edit.setText(path)
 
     def choose_repo(self):
         path = QFileDialog.getExistingDirectory(
-            self, self.t("Git-Repository auswählen", "Select Git repository"),
+            self, self.t("Git-Repository auswählen", "Select Git repository", "Seleziona repository Git"),
             self.repo.text() or os.getcwd()
         )
         if path:
@@ -143,7 +147,7 @@ class PatchDiffViewer(QDialog):
         if not os.path.isfile(a) or not os.path.isfile(b):
             self.error(self.t(
                 "Bitte zwei vorhandene Patch-Dateien auswählen.",
-                "Please select two existing patch files."
+                "Please select two existing patch files.", "Seleziona due file patch esistenti."
             ))
             return
 
@@ -188,7 +192,7 @@ class PatchDiffViewer(QDialog):
         if not os.path.isdir(repo) or not a or not b:
             self.error(self.t(
                 "Repository und beide Commits/Branches angeben.",
-                "Enter the repository and both commits/branches."
+                "Enter the repository and both commits/branches.", "Indica il repository e entrambi i commit o rami."
             ))
             return
 
@@ -222,7 +226,7 @@ class PatchDiffViewer(QDialog):
         except Exception as exc:
             self.error(
                 self.t("Git-Vergleich fehlgeschlagen:\n",
-                       "Git comparison failed:\n") + str(exc)
+                       "Git comparison failed:\n", "Confronto Git non riuscito:\n") + str(exc)
             )
 
     def show_diff(self, lines, files, added, removed):
@@ -245,7 +249,7 @@ class PatchDiffViewer(QDialog):
         if not output:
             output.append(self.t(
                 "Keine Unterschiede gefunden.",
-                "No differences found."
+                "No differences found.", "Nessuna differenza rilevata."
             ))
 
         self.report = """
@@ -264,19 +268,19 @@ class PatchDiffViewer(QDialog):
 
         self.status.setText(self.t(
             f"Dateien: {files} | Hinzugefügt: {added} | Entfernt: {removed}",
-            f"Files: {files} | Added: {added} | Removed: {removed}"
+            f"Files: {files} | Added: {added} | Removed: {removed}", f"File: {files} | Aggiunte: {added} | Rimosse: {removed}"
         ))
 
     def export_html(self):
         if not self.report:
             self.error(self.t(
                 "Bitte zuerst einen Vergleich ausführen.",
-                "Please run a comparison first."
+                "Please run a comparison first.", "Esegui prima un confronto."
             ))
             return
 
         path, _ = QFileDialog.getSaveFileName(
-            self, self.t("HTML-Bericht speichern", "Save HTML report"),
+            self, self.t("HTML-Bericht speichern", "Save HTML report", "Salva report HTML"),
             "patch_diff_report.html", "HTML (*.html)"
         )
 
@@ -285,39 +289,52 @@ class PatchDiffViewer(QDialog):
                 with open(path, "w", encoding="utf-8") as f:
                     f.write(self.report)
                 self.status.setText(
-                    self.t("Gespeichert: ", "Saved: ") + path
+                    self.t("Gespeichert: ", "Saved: ", "Salvato: ") + path
                 )
             except Exception as exc:
                 self.error(str(exc))
 
     def error(self, message):
         QMessageBox.warning(
-            self, self.t("Patch vergleichen", "Compare patches"), message
+            self, self.t("Patch vergleichen", "Compare patches", "Confronta patch"), message
         )
 
     def translate_ui(self):
-        de = self.lang == "de"
-
-        self.setWindowTitle(
-            "OSCam Patch-Diff-Viewer" if de else "OSCam Patch Diff Viewer"
-        )
-        self.tabs.setTabText(
-            0, "Patch-Dateien vergleichen" if de else "Compare patch files"
-        )
-        self.tabs.setTabText(
-            1, "Git-Commits vergleichen" if de else "Compare Git commits"
-        )
-        self.patch_button.setText(
-            "PATCHES VERGLEICHEN" if de else "COMPARE PATCHES"
-        )
-        self.git_button.setText(
-            "COMMITS VERGLEICHEN" if de else "COMPARE COMMITS"
-        )
-        self.export_button.setText(
-            "HTML-BERICHT EXPORTIEREN" if de else "EXPORT HTML REPORT"
-        )
-        self.close_button.setText("SCHLIESSEN" if de else "CLOSE")
-        self.status.setText(
-            "Zwei Patch-Dateien oder Git-Commits vergleichen."
-            if de else "Compare two patch files or Git commits."
-        )
+        self.setWindowTitle(self.t(
+            "OSCam Patch-Diff-Viewer",
+            "OSCam Patch Diff Viewer",
+            "Confronto patch OSCam"
+        ))
+        self.tabs.setTabText(0, self.t(
+            "Patch-Dateien vergleichen",
+            "Compare patch files",
+            "Confronta file patch"
+        ))
+        self.tabs.setTabText(1, self.t(
+            "Git-Commits vergleichen",
+            "Compare Git commits",
+            "Confronta commit Git"
+        ))
+        self.patch_button.setText(self.t(
+            "PATCHES VERGLEICHEN",
+            "COMPARE PATCHES",
+            "CONFRONTA PATCH"
+        ))
+        self.git_button.setText(self.t(
+            "COMMITS VERGLEICHEN",
+            "COMPARE COMMITS",
+            "CONFRONTA COMMIT"
+        ))
+        self.export_button.setText(self.t(
+            "HTML-BERICHT EXPORTIEREN",
+            "EXPORT HTML REPORT",
+            "ESPORTA REPORT HTML"
+        ))
+        self.close_button.setText(self.t(
+            "SCHLIESSEN", "CLOSE", "CHIUDI"
+        ))
+        self.status.setText(self.t(
+            "Zwei Patch-Dateien oder Git-Commits vergleichen.",
+            "Compare two patch files or Git commits.",
+            "Confronta due file patch o commit Git."
+        ))

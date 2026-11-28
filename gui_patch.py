@@ -1015,6 +1015,11 @@ class PatchManagerPatchMixin:
         from pathlib import Path
         from PyQt6.QtWidgets import QMessageBox
 
+        is_it = str(getattr(self, "LANG", "de")).lower().startswith("it")
+
+        def t(de, it):
+            return it if is_it else de
+
         project_dir = Path(__file__).resolve().parent.resolve()
         backup_dir = project_dir / "backup"
         backup_zip = backup_dir / "backup_git.zip"
@@ -1095,10 +1100,11 @@ class PatchManagerPatchMixin:
 
             if not isinstance(config, dict):
                 raise ValueError(
-                    "config.json enthält kein JSON-Objekt."
+                    t("config.json enthält kein JSON-Objekt.", "config.json non contiene un oggetto JSON valido.")
                 )
 
             custom_paths = []
+            configured_paths = set()
 
             for key in (
                 "s3_custom_path",
@@ -1108,42 +1114,37 @@ class PatchManagerPatchMixin:
                 value = config.get(key)
 
                 if not isinstance(value, str) or not value.strip():
-                    raise ValueError(
-                        f"Der Konfigurationswert '{key}' fehlt "
-                        "oder ist ungültig."
-                    )
+                    raise ValueError(t(
+                        f"Der Konfigurationswert '{key}' fehlt oder ist ungültig.",
+                        f"Il percorso '{key}' manca o non è valido."
+                    ))
 
-                custom_path = Path(
-                    value.strip()
-                ).expanduser()
+                custom_path = Path(value.strip()).expanduser()
 
                 if not custom_path.is_absolute():
                     custom_path = project_dir / custom_path
 
                 custom_path = custom_path.resolve()
 
+                if is_inside(project_dir, custom_path):
+                    raise ValueError(t(
+                        f"Ungültiger Projektpfad: {custom_path}",
+                        f"Il percorso coincide con il progetto o lo contiene: {custom_path}"
+                    ))
+
+                configured_paths.add(norm(custom_path))
+
+                # External folders are outside the backup scope.
                 if not is_inside(custom_path, project_dir):
-                    raise ValueError(
-                        "Der konfigurierte Pfad liegt außerhalb "
-                        f"des Projekts: {custom_path}"
-                    )
+                    continue
 
-                if norm(custom_path) == norm(project_dir):
-                    raise ValueError(
-                        f"'{key}' verweist auf das gesamte "
-                        "Projektverzeichnis."
-                    )
+                custom_paths.append(custom_path)
 
-                if norm(custom_path) not in {
-                    norm(path) for path in custom_paths
-                }:
-                    custom_paths.append(custom_path)
-
-            if len(custom_paths) != 3:
-                raise ValueError(
-                    "Die drei konfigurierten Ordner müssen "
-                    "eindeutig sein."
-                )
+            if len(configured_paths) != 3:
+                raise ValueError(t(
+                    "Die drei konfigurierten Ordner müssen eindeutig sein.",
+                    "I tre percorsi configurati devono essere distinti."
+                ))
 
             # --------------------------------------------------
             # 2. Eindeutiges temporäres Archiv erstellen
@@ -1262,14 +1263,14 @@ class PatchManagerPatchMixin:
 
                 if bad_file is not None:
                     raise RuntimeError(
-                        f"ZIP-Prüfung fehlgeschlagen: {bad_file}"
+                        t(f"ZIP-Prüfung fehlgeschlagen: {bad_file}", f"Verifica ZIP non riuscita: {bad_file}")
                     )
 
                 for info in archive.infolist():
                     # Alle Einträge müssen Unix-Modi enthalten.
                     if info.create_system != 3:
                         raise RuntimeError(
-                            "Unix-Dateimetadaten fehlen: "
+                            t("Unix-Dateimetadaten fehlen: ", "Metadati Unix mancanti: ") +
                             f"{info.filename}"
                         )
 
@@ -1277,7 +1278,7 @@ class PatchManagerPatchMixin:
 
                     if not mode:
                         raise RuntimeError(
-                            "Dateirechte fehlen: "
+                            t("Dateirechte fehlen: ", "Permessi file mancanti: ") +
                             f"{info.filename}"
                         )
 
@@ -1289,13 +1290,21 @@ class PatchManagerPatchMixin:
 
             QMessageBox.information(
                 self,
-                "Backup erfolgreich",
-                f"Das Backup wurde erstellt und geprüft:\n"
-                f"{backup_zip}\n\n"
-                f"Dateien: {file_count}\n"
-                f"Verzeichnisse: {dir_count}\n"
-                "Linux-Dateirechte: gespeichert\n"
-                "Symlinks: übersprungen",
+                t("Backup erfolgreich", "Backup completato"),
+                t(
+                    f"Das Backup wurde erstellt und geprüft:\n"
+                    f"{backup_zip}\n\n"
+                    f"Dateien: {file_count}\n"
+                    f"Verzeichnisse: {dir_count}\n"
+                    "Linux-Dateirechte: gespeichert\n"
+                    "Symlinks: übersprungen",
+                    f"Backup creato e verificato correttamente:\n"
+                    f"{backup_zip}\n\n"
+                    f"File: {file_count}\n"
+                    f"Cartelle: {dir_count}\n"
+                    "Permessi Linux: conservati\n"
+                    "Collegamenti simbolici: esclusi"
+                ),
             )
 
             if hasattr(self, "log_message"):
@@ -1317,15 +1326,19 @@ class PatchManagerPatchMixin:
 
             QMessageBox.critical(
                 self,
-                "Backup fehlgeschlagen",
-                "Das Backup konnte nicht sicher erstellt werden:\n"
-                f"{exc}\n\n"
-                "Das bisherige Backup wurde nicht absichtlich "
-                "ersetzt.",
+                t("Backup fehlgeschlagen", "Backup non riuscito"),
+                t(
+                    "Das Backup konnte nicht sicher erstellt werden:\n"
+                    f"{exc}\n\n"
+                    "Das bisherige Backup wurde nicht absichtlich ersetzt.",
+                    "Impossibile completare il backup in sicurezza:\n"
+                    f"{exc}\n\n"
+                    "Non è stata effettuata intenzionalmente alcuna sostituzione del backup precedente."
+                ),
             )
 
             if hasattr(self, "log_message"):
-                self.log_message(f"Backup-Fehler: {exc}")
+                self.log_message(t(f"Backup-Fehler: {exc}", f"Errore backup: {exc}"))
 
             return False
 

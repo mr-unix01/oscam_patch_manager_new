@@ -130,39 +130,39 @@ class PatchManagerCoreMixin:
             ),
             "btn_open_work": (
                 "Öffnet den Arbeitsordner."
-                if is_de else "Opens the working folder."
+                if is_de else "Apre la cartella di lavoro." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Opens the working folder."
             ),
             "btn_open_temp": (
                 "Öffnet den lokalen temporären Git-Clone."
-                if is_de else "Opens the local temporary Git clone."
+                if is_de else "Apre il repository Git temporaneo locale." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Opens the local temporary Git clone."
             ),
             "btn_open_emu": (
                 "Öffnet das OSCam-Emu-Repository."
-                if is_de else "Opens the OSCam-Emu repository."
+                if is_de else "Apre il repository OSCam-Emu." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Opens the OSCam-Emu repository."
             ),
             "btn_check_tools": (
                 "Prüft Compiler und benötigte Abhängigkeiten."
-                if is_de else "Checks compilers and required dependencies."
+                if is_de else "Verifica i compilatori e le dipendenze necessarie." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Checks compilers and required dependencies."
             ),
             "btn_check_commit": (
                 "Prüft den aktuellen Git-Commit."
-                if is_de else "Checks the current Git commit."
+                if is_de else "Verifica il commit Git corrente." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Checks the current Git commit."
             ),
             "header_btn_s3_ncam": (
                 "Wählt den Patch-Ordner für S3/NCam aus."
-                if is_de else "Selects the S3/NCam patch folder."
+                if is_de else "Seleziona la cartella delle patch S3/NCam." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Selects the S3/NCam patch folder."
             ),
             "header_btn_s4": (
                 "Wählt den S4-Patch-Ordner aus."
-                if is_de else "Selects the S4 patch folder."
+                if is_de else "Seleziona la cartella delle patch S4." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Selects the S4 patch folder."
             ),
             "header_btn_patch_ncam": (
                 "Kopiert den Patch in den konfigurierten S3/NCam-Ordner."
-                if is_de else "Copies the patch to the configured S3/NCam folder."
+                if is_de else "Copia la patch nella cartella S3/NCam configurata." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Copies the patch to the configured S3/NCam folder."
             ),
             "header_btn_patch_s4": (
                 "Kopiert den Patch in den konfigurierten S4-Ordner."
-                if is_de else "Copies the patch to the configured S4 folder."
+                if is_de else "Copia la patch nella cartella S4 configurata." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Copies the patch to the configured S4 folder."
             ),
             "btn_s3": (
                 "Linksklick: S3 öffnen/starten. Rechtsklick: Installationspfad ändern."

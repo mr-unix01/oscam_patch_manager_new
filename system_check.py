@@ -60,6 +60,45 @@ class SystemCheckWorker(QObject):
         self.TOOL_TIMEOUT = 1.5
 
     def tr(self, de, en):
+        if self.lang == "it":
+            translations = {
+                "Language": "Lingua",
+                "English": "Italiano",
+                "System Kernel": "Kernel di sistema",
+                "free": "liberi",
+                "not available": "non disponibile",
+                "CPU Temperature": "Temperatura CPU",
+                "Network": "Rete",
+                "MISSING": "ASSENTE",
+                "Checking tool": "Verifica strumento",
+                "Checking repository": "Verifica repository",
+                "Testing network connection": "Verifica connessione di rete",
+                "Loading GitHub statistics": "Caricamento statistiche GitHub",
+                "Finalizing system check": "Completamento controllo sistema",
+                "System check completed ✔": "Controllo sistema completato ✔",
+                "All rights reserved.": "Tutti i diritti riservati.",
+                "Regards, speedy005": "Cordiali saluti, mr-unix",
+                "System Monitor": "Monitor di sistema",
+                "Author": "Autore",
+                "Version": "Versione",
+                "System": "Sistema",
+                "Uptime": "Tempo di attività",
+                "cores": "core",
+                "on": "Attivo",
+                "off": "Assente",
+                "Ping Test": "Test ping",
+                "GitHub API Server": "Server API GitHub",
+                "OSCam Emu Patch Generator": "Generatore patch OSCam Emu",
+                "STATISTICS": "STATISTICHE",
+                "Local:": "Locale:",
+                "Total:": "Totale:",
+                "System Check OK.": "Controllo sistema completato.",
+                "Ready.": "Pronto.",
+                "System information read": "Informazioni di sistema acquisite",
+                "📋 Loading program header": "📋 Caricamento intestazione",
+                "⚙️ Initializing system check": "⚙️ Avvio controllo sistema",
+            }
+            return translations.get(en, en)
         return de if self.is_de else en
 
     def row(
@@ -155,7 +194,7 @@ class SystemCheckWorker(QObject):
                     "CPU Temperature",
                 ),
                 "network": self.tr("Netzwerk", "Network"),
-                "ping": "Ping Test",
+                "ping": self.tr("Ping Test", "Ping Test"),
                 "online": "Online",
                 "offline": "Offline",
                 "ok": "OK",
@@ -247,7 +286,7 @@ class SystemCheckWorker(QObject):
                     font-weight:bold;
                     color:{C_ORANGE};
                 ">
-                    🚀 OSCam Emu Patch Generator
+                    🚀 {self.tr("OSCam Emu Patch Generator", "OSCam Emu Patch Generator")}
                 </div>
 
                 <div style="
@@ -277,7 +316,7 @@ class SystemCheckWorker(QObject):
                         speedy005
                     </span>
                     <span style="color:#FFFFFF;"> | </span>
-                    <span style="color:{C_ORANGE};">Version:</span>
+                    <span style="color:{C_ORANGE};">{self.tr("Version", "Version")}:</span>
                     <span style="color:{C_BLUE};">{app_ver}</span>
                 </div>
             </div>
@@ -325,7 +364,7 @@ class SystemCheckWorker(QObject):
             system_html = ""
 
             system_html += self.row(
-                "🇩🇪" if self.is_de else "🇬🇧",
+                "🇮🇹" if self.lang == "it" else "🇩🇪" if self.is_de else "🇬🇧",
                 T["lang_label"],
                 T["lang_name"],
                 C_GREEN,
@@ -342,7 +381,7 @@ class SystemCheckWorker(QObject):
 
             system_html += self.row(
                 os_icon,
-                "System",
+                self.tr("System", "System"),
                 os_name,
                 C_GREEN,
                 C_BLUE,
@@ -354,7 +393,7 @@ class SystemCheckWorker(QObject):
             system_html += self.row(
                 "📟",
                 "CPU",
-                f"{cpu_arch} ({cpu_count} {'Kerne' if self.is_de else 'cores'})",
+                f"{cpu_arch} ({cpu_count} {self.tr('Kerne', 'cores')})",
                 C_GREEN,
                 C_BLUE,
             )
@@ -378,6 +417,8 @@ class SystemCheckWorker(QObject):
             # ============================================================
 
             for part in psutil.disk_partitions(all=False):
+                if part.device.startswith("/dev/loop"):
+                    continue
                 try:
                     usage = psutil.disk_usage(part.mountpoint)
 
@@ -473,7 +514,7 @@ class SystemCheckWorker(QObject):
 
             system_html += self.row(
                 "⏱️",
-                "Uptime",
+                self.tr("Laufzeit", "Uptime"),
                 uptime_str,
                 C_GREEN,
                 C_BLUE,
@@ -512,6 +553,12 @@ class SystemCheckWorker(QObject):
 
             tool_html = ""
 
+            if not shutil.which("pacman"):
+                tool_list = [
+                    name for name in tool_list
+                    if name not in ("pacman", "yay")
+                ]
+
             total_tools = len(tool_list)
 
             for i, tool_name in enumerate(tool_list):
@@ -537,7 +584,7 @@ class SystemCheckWorker(QObject):
                     info = (
                         "aktiv"
                         if self.is_de
-                        else "on"
+                        else self.tr("aktiv", "on")
                     )
 
                     try:
@@ -578,7 +625,7 @@ class SystemCheckWorker(QObject):
                         info = (
                             "aktiv"
                             if self.is_de
-                            else "on"
+                            else self.tr("aktiv", "on")
                         )
 
                     tool_html += self.row(
@@ -592,7 +639,7 @@ class SystemCheckWorker(QObject):
                 else:
                     if tool_name in ("pacman", "yay"):
                         # Pacman bei fehlender Installation klar zentrieren.
-                        status = "nicht verfügbar" if self.is_de else "off"
+                        status = "nicht verfügbar" if self.is_de else self.tr("nicht verfügbar", "off")
                         tool_html += (
                             '<div style="width:100%; display:block; '
                             'text-align:center; margin:2px 0; '
@@ -609,7 +656,7 @@ class SystemCheckWorker(QObject):
                             (
                                 "nicht verfügbar"
                                 if self.is_de
-                                else "off"
+                                else self.tr("nicht verfügbar", "off")
                             ),
                             C_RED,
                             C_RED,
@@ -807,7 +854,7 @@ class SystemCheckWorker(QObject):
 
                 repo_html += self.row(
                     icon,
-                    r_name,
+                    self.tr(r_name, r_name),
                     T["online"]
                     if online
                     else T["offline"],
@@ -830,7 +877,7 @@ class SystemCheckWorker(QObject):
 
                 self.progress.emit(
                     progress,
-                    f"📡 {T['repo']}: {r_name}",
+                    f"📡 {T['repo']}: {self.tr(r_name, r_name)}",
                 )
 
             # ============================================================

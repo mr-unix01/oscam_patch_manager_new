@@ -4864,10 +4864,18 @@ def backup_old_patch(
             path=str(message)
         )
 
+        is_it = str(getattr(self, "LANG", "de")).lower().startswith("it")
+
+        widget = getattr(self, "info_text", None)
+        if widget is not None:
+            try:
+                self.append_info(widget, str(message), "error")
+            except Exception:
+                widget.append(str(message))
+
         finalize_pbar(
-            "❌ Fehler!"
-            if is_de
-            else "❌ Error!"
+            "❌ Errore!" if is_it else
+            "❌ Fehler!" if is_de else "❌ Error!"
         )
 
         # ---------------------------------------------------------
@@ -4936,8 +4944,17 @@ def backup_old_patch(
     # ---------------------------------------------------------
     if not os.path.isfile(new_patch):
         return fail(
-            f"Der aktuelle Patch wurde nicht gefunden:\n"
-            f"{new_patch}"
+            (
+                "Nessuna patch disponibile. Crea o carica una patch "
+                "prima di procedere con Backup/Rinnova S3.\n"
+                f"File mancante: {new_patch}"
+            )
+            if str(getattr(self, "LANG", "de")).lower().startswith("it")
+            else (
+                f"Der aktuelle Patch wurde nicht gefunden:\n{new_patch}"
+                if is_de else
+                f"Current patch not found:\n{new_patch}"
+            )
         )
 
     try:

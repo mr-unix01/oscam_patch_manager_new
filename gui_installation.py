@@ -2621,6 +2621,16 @@ class PatchManagerInstallationMixin:
                     if is_de else
                     (
                         f"🖥️ [{QTime.currentTime().toString('HH:mm:ss')}] "
+                        f"{proj_name}: terminale aperto. Cartella di lavoro: "
+                        f"{os.path.dirname(s3_path) if s3_path else os.getcwd()}. "
+                        "Il risultato della compilazione e il codice di uscita "
+                        "verranno visualizzati nel terminale esterno. "
+                        + (f"Log: {build_log_path}. " if build_log_path else "")
+                        + "Questo stato conferma soltanto l'avvio del terminale."
+                    )
+                    if str(getattr(self, "LANG", "de")).lower().startswith("it") else
+                    (
+                        f"🖥️ [{QTime.currentTime().toString('HH:mm:ss')}] "
                         f"{proj_name}: terminal opened. Working directory: "
                         f"{os.path.dirname(s3_path) if s3_path else os.getcwd()}. "
                         f"Build output and exit code appear in the external terminal. "
@@ -2634,7 +2644,7 @@ class PatchManagerInstallationMixin:
             if "safe_play" in globals():
                 safe_play("dialog-error.oga")
             if pbar:
-                pbar.setFormat("❌ Error!")
+                pbar.setFormat("❌ Errore!" if str(getattr(self, "LANG", "de")).lower().startswith("it") else "❌ Fehler!" if is_de else "❌ Error!")
             if hasattr(self, "append_info"):
                 self.append_info(
                     self.info_text,
@@ -2698,6 +2708,31 @@ class PatchManagerInstallationMixin:
         no_btn = msg.addButton(
             lang_pack.get("no", "Nein"), QMessageBox.ButtonRole.NoRole
         )
+
+        # Miglioramento grafico conferma riavvio
+        from PyQt6.QtWidgets import QLabel, QDialogButtonBox
+
+        msg.setMinimumWidth(520)
+
+        label = msg.findChild(QLabel, "qt_msgbox_label")
+        if label is not None:
+            label.setMinimumWidth(400)
+            label.setMinimumHeight(65)
+            label.setWordWrap(True)
+            label.setStyleSheet("font-size: 18px;")
+
+        for button in (yes_btn, no_btn):
+            button.setFixedSize(140, 46)
+            button.setStyleSheet(
+                "font-size: 18px; font-weight: bold;"
+            )
+
+        button_box = msg.findChild(QDialogButtonBox)
+        if button_box is not None:
+            button_box.setCenterButtons(True)
+
+        msg.layout().setContentsMargins(20, 20, 20, 20)
+        msg.layout().setSpacing(12)
 
         msg.exec()
 

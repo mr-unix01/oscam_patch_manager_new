@@ -20,8 +20,10 @@ ACHIEVEMENTS = [
         "id": "first_patch",
         "title_de": "Erster Patch",
         "title_en": "First Patch",
+        "title_it": "Prima patch",
         "description_de": "Erstelle deinen ersten Patch.",
         "description_en": "Create your first patch.",
+        "description_it": "Crea la tua prima patch.",
         "event": "patch_created",
         "target": 1,
         "icon": "🏆",
@@ -30,8 +32,10 @@ ACHIEVEMENTS = [
         "id": "patches_10",
         "title_de": "Patch-Sammler",
         "title_en": "Patch Collector",
+        "title_it": "Collezionista di patch",
         "description_de": "Erstelle 10 Patches.",
         "description_en": "Create 10 patches.",
+        "description_it": "Crea 10 patch.",
         "event": "patch_created",
         "target": 10,
         "icon": "🧩",
@@ -40,8 +44,10 @@ ACHIEVEMENTS = [
         "id": "patches_50",
         "title_de": "Patch-Profi",
         "title_en": "Patch Expert",
+        "title_it": "Esperto di patch",
         "description_de": "Erstelle 50 Patches.",
         "description_en": "Create 50 patches.",
+        "description_it": "Crea 50 patch.",
         "event": "patch_created",
         "target": 50,
         "icon": "💎",
@@ -50,8 +56,10 @@ ACHIEVEMENTS = [
         "id": "first_build",
         "title_de": "Build erfolgreich",
         "title_en": "Successful Build",
+        "title_it": "Prima compilazione riuscita",
         "description_de": "Schließe deinen ersten Build erfolgreich ab.",
         "description_en": "Complete your first successful build.",
+        "description_it": "Completa la tua prima compilazione.",
         "event": "build_success",
         "target": 1,
         "icon": "🔨",
@@ -60,8 +68,10 @@ ACHIEVEMENTS = [
         "id": "builds_10",
         "title_de": "Build-Meister",
         "title_en": "Build Master",
+        "title_it": "Maestro di compilazione",
         "description_de": "Schließe 10 Builds erfolgreich ab.",
         "description_en": "Complete 10 successful builds.",
+        "description_it": "Completa 10 compilazioni con successo.",
         "event": "build_success",
         "target": 10,
         "icon": "🚀",
@@ -143,32 +153,34 @@ def get_progress():
 class AchievementDialog(QDialog):
     def __init__(self, parent=None, language="de"):
         super().__init__(parent)
-        self.language = language
-        is_de = language == "de"
+        self.language = str(language).lower()[:2]
+        is_de = self.language == "de"
+        is_it = self.language == "it"
 
-        self.setWindowTitle("OSCam Achievement-System")
-        self.resize(620, 600)
-        self.setMinimumSize(480, 400)
+        self.setWindowTitle("Traguardi OSCam" if is_it else "OSCam Achievement-System")
+        self.resize(800, 750)
+        self.setMinimumSize(680, 650)
 
         # Gespeicherte Größe und Position des Erfolgsfensters wiederherstellen.
         self._geometry_settings = QSettings(
             "speedy005", "OSCamPatchManager"
         )
         saved_geometry = self._geometry_settings.value(
-            "achievement/geometry"
+            "achievement/geometry_v2"
         )
         if saved_geometry:
             self.restoreGeometry(saved_geometry)
 
         layout = QVBoxLayout(self)
 
-        title = QLabel("🏆 OSCam Achievement-System")
+        title = QLabel("🏆 Traguardi OSCam" if is_it else "🏆 OSCam Achievement-System")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet("font-size: 20px; font-weight: bold; padding: 12px;")
         layout.addWidget(title)
 
         self.summary = QLabel()
         self.summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.summary.setStyleSheet("font-size: 16px; font-weight: bold; border: none;")
         layout.addWidget(self.summary)
 
         scroll = QScrollArea()
@@ -181,18 +193,22 @@ class AchievementDialog(QDialog):
 
         buttons = QHBoxLayout()
         buttons.addStretch(1)
-        close_button = QPushButton("Schließen" if is_de else "Close")
+        close_button = QPushButton("Chiudi" if is_it else "Schließen" if is_de else "Close")
+        close_button.setFixedSize(200, 42)
         close_button.clicked.connect(self.accept)
         buttons.addWidget(close_button)
+        buttons.addStretch(1)
         layout.addLayout(buttons)
 
         self.refresh()
+        from dialog_utils import resize_dialog
+        resize_dialog(self, 0.50, 0.85, 900, 900)
 
     def _save_dialog_geometry(self):
         """Speichert Größe und Position des Erfolgsfensters."""
         try:
             self._geometry_settings.setValue(
-                "achievement/geometry", self.saveGeometry()
+                "achievement/geometry_v2", self.saveGeometry()
             )
             self._geometry_settings.sync()
         except Exception as exc:
@@ -210,10 +226,12 @@ class AchievementDialog(QDialog):
 
     def refresh(self):
         is_de = self.language == "de"
+        is_it = self.language == "it"
         progress = get_progress()
         unlocked_count = sum(1 for item in progress if item["unlocked"])
 
         self.summary.setText(
+            f"{unlocked_count} / {len(progress)} traguardi sbloccati" if is_it else
             f"{unlocked_count} / {len(progress)} Erfolge freigeschaltet"
             if is_de else
             f"{unlocked_count} / {len(progress)} achievements unlocked"
@@ -227,37 +245,42 @@ class AchievementDialog(QDialog):
 
         for item in progress:
             card = QWidget()
+            card.setObjectName("achievementCard")
             card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(12, 10, 12, 10)
+            card_layout.setContentsMargins(14, 8, 14, 8)
+            card_layout.setSpacing(4)
 
-            title_text = item["title_de"] if is_de else item["title_en"]
-            description = item["description_de"] if is_de else item["description_en"]
-            status = "FREIGESCHALTET" if is_de else "UNLOCKED"
-            locked = "Noch gesperrt" if is_de else "Locked"
+            title_text = item["title_it"] if is_it else item["title_de"] if is_de else item["title_en"]
+            description = item["description_it"] if is_it else item["description_de"] if is_de else item["description_en"]
+            status = "SBLOCCATO" if is_it else "FREIGESCHALTET" if is_de else "UNLOCKED"
+            locked = "Non ancora sbloccato" if is_it else "Noch gesperrt" if is_de else "Locked"
 
             heading = QLabel(f'{item["icon"]}  {title_text}  {"✓" if item["unlocked"] else "🔒"}')
-            heading.setStyleSheet("font-weight: bold; font-size: 14px;")
+            heading.setStyleSheet("font-weight: bold; font-size: 17px; border: none;")
             card_layout.addWidget(heading)
 
-            card_layout.addWidget(QLabel(description))
+            description_label = QLabel(description)
+            description_label.setStyleSheet("font-size: 15px; border: none;")
+            card_layout.addWidget(description_label)
 
             target = item["target"]
             current = min(item["current"], target)
             bar = QProgressBar()
             bar.setRange(0, target)
             bar.setValue(current)
+            bar.setMinimumHeight(22)
             bar.setFormat(f"{current} / {target}")
             card_layout.addWidget(bar)
 
             state = QLabel(status if item["unlocked"] else locked)
             state.setStyleSheet(
-                "color: #2e9d55; font-weight: bold;"
-                if item["unlocked"] else "color: gray;"
+                "color: #4ade80; font-weight: bold; border: none;"
+                if item["unlocked"] else "color: #9ca3af; border: none;"
             )
             card_layout.addWidget(state)
 
             card.setStyleSheet(
-                "QWidget { border: 1px solid palette(mid); border-radius: 8px; }"
+                "QWidget#achievementCard { border: 1px solid palette(mid); border-radius: 8px; }"
             )
             self.items_layout.addWidget(card)
 

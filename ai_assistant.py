@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import urllib.request
 import urllib.error
+import urllib.parse
 
 
 CONFIG_FILE = Path(__file__).resolve().parent / "config.json"
@@ -159,16 +160,19 @@ class APITestWorker(QThread):
     result_ready = pyqtSignal(str)
     failed = pyqtSignal(str)
 
-    def __init__(self, provider, model, api_key):
+    def __init__(self, provider, model, api_key, language="de"):
         super().__init__()
         self.provider = provider
         self.model = model
         self.api_key = api_key
+        self.language = str(language).lower()[:2]
+
+    def t(self, de, en, it):
+        return it if self.language == "it" else de if self.language == "de" else en
 
     def run(self):
         try:
             if self.provider == "Google Gemini":
-                import urllib.parse
                 url = (
                     PROVIDERS[self.provider]["endpoint"]
                     + self.model
@@ -177,7 +181,7 @@ class APITestWorker(QThread):
                 )
                 payload = {
                     "contents": [{
-                        "parts": [{"text": "Hallo! Antworte kurz auf Deutsch."}]
+                        "parts": [{"text": self.t("Hallo! Antworte kurz auf Deutsch.", "Hello! Reply briefly in English.", "Ciao! Rispondi brevemente in italiano.")}]
                     }],
                     "generationConfig": {"maxOutputTokens": 128},
                 }
@@ -188,7 +192,7 @@ class APITestWorker(QThread):
                     "model": self.model,
                     "messages": [{
                         "role": "user",
-                        "content": "Hallo! Antworte kurz auf Deutsch."
+                        "content": self.t("Hallo! Antworte kurz auf Deutsch.", "Hello! Reply briefly in English.", "Ciao! Rispondi brevemente in italiano.")
                     }],
                     "temperature": 0.2,
                     "max_tokens": 128,
@@ -216,33 +220,36 @@ class APITestWorker(QThread):
                 answer = data["choices"][0]["message"]["content"]
 
             self.result_ready.emit(
-                "HTTP 200 – Verbindung erfolgreich!\\n\\n" + str(answer).strip()
+                self.t("HTTP 200 – Verbindung erfolgreich!", "HTTP 200 – Connection successful!", "HTTP 200 – Connessione riuscita!") + "\n\n" + str(answer).strip()
             )
         except urllib.error.HTTPError as exc:
             try:
                 detail = exc.read().decode("utf-8", errors="replace")
             except Exception:
-                detail = "Keine Fehlerdetails verfügbar."
+                detail = self.t("Keine Fehlerdetails verfügbar.", "No error details available.", "Nessun dettaglio dell’errore disponibile.")
             self.failed.emit(f"HTTP {exc.code}\\n\\n{detail[:2000]}")
         except Exception as exc:
-            self.failed.emit(f"Verbindungsfehler:\\n{exc}")
+            self.failed.emit(self.t("Verbindungsfehler:", "Connection error:", "Errore di connessione:") + "\n" + str(exc).replace(self.api_key, "[REDACTED]"))
 
 
 class AIAssistantDialog(QDialog):
     def __init__(self, parent=None, language="de"):
         super().__init__(parent)
         self.is_de = str(language).lower().startswith("de")
+        self.is_it = str(language).lower().startswith("it")
         self.settings = QSettings("speedy005", "OSCamPatchManager")
         self.messages = []
         self.worker = None
 
-        self.setWindowTitle("OSCam AI Assistant")
-        self.resize(850, 680)
-        self.setMinimumSize(650, 500)
+        self.setWindowTitle("Assistente IA OSCam" if self.is_it else "OSCam AI Assistant")
+        self.resize(1100, 850)
+        self.setMinimumSize(750, 580)
+        from dialog_utils import resize_dialog
+        resize_dialog(self)
 
         layout = QVBoxLayout(self)
 
-        heading = QLabel("🤖 OSCam AI Assistant")
+        heading = QLabel("🤖 Assistente IA OSCam" if self.is_it else "🤖 OSCam AI Assistant")
         heading.setStyleSheet("font-size: 20px; font-weight: bold;")
         layout.addWidget(heading)
 
@@ -253,6 +260,11 @@ class AIAssistantDialog(QDialog):
             "Notice: Your prompts are sent to the selected AI provider. "
             "Do not send passwords or confidential credentials."
         )
+        if self.is_it:
+            privacy.setText(
+                "Attenzione: le richieste vengono inviate al provider IA selezionato. "
+                "Non inviare password o credenziali riservate."
+            )
         privacy.setWordWrap(True)
         privacy.setStyleSheet(
             "padding: 9px; background: #59451d; color: white; border-radius: 5px;"
@@ -260,7 +272,7 @@ class AIAssistantDialog(QDialog):
         layout.addWidget(privacy)
 
         settings_box = QGroupBox(
-            "KI-Anbieter und API" if self.is_de else "AI provider and API"
+            "Provider IA e API" if self.is_it else "KI-Anbieter und API" if self.is_de else "AI provider and API"
         )
         settings_layout = QVBoxLayout(settings_box)
 
@@ -273,7 +285,6 @@ class AIAssistantDialog(QDialog):
         self.provider.setCurrentIndex(max(0, index))
         provider_row.addWidget(self.provider, 2)
 
-        provider_row.addWidget(QLabel("Model:"))
         self.model = QComboBox()
         self.model.setEditable(True)
         self.model.addItems([
@@ -284,15 +295,16 @@ class AIAssistantDialog(QDialog):
         settings_layout.addLayout(provider_row)
 
         model_row = QHBoxLayout()
+        model_row.addWidget(QLabel("Modello:" if self.is_it else "Model:"))
         model_row.addWidget(self.model, 1)
         settings_layout.addLayout(model_row)
 
         key_row = QHBoxLayout()
-        key_row.addWidget(QLabel("API Key:"))
+        key_row.addWidget(QLabel("Chiave API:" if self.is_it else "API Key:"))
         self.api_key = QLineEdit()
         self.api_key.setEchoMode(QLineEdit.EchoMode.Password)
         self.api_key.setPlaceholderText(
-            "API-Key für den ausgewählten Anbieter"
+            "Chiave API del provider selezionato" if self.is_it else "API-Key für den ausgewählten Anbieter"
         )
         self.api_key.setText(
             _load_saved_api_key(self.provider.currentText())
@@ -316,30 +328,43 @@ class AIAssistantDialog(QDialog):
             "Dein KI-Chat erscheint hier ..." if self.is_de
             else "Your AI conversation appears here ..."
         )
+        if self.is_it:
+            self.output.setPlaceholderText("La conversazione con l'IA apparirà qui...")
+        self.output.setStyleSheet("font-size: 18px;")
         layout.addWidget(self.output, 1)
 
         self.prompt = QTextEdit()
-        self.prompt.setMaximumHeight(100)
+        self.prompt.setMinimumHeight(100)
+        self.prompt.setMaximumHeight(160)
+        self.prompt.setStyleSheet("font-size: 18px;")
         self.prompt.setPlaceholderText(
             "Frage zur Patch-Analyse oder Fehlersuche ..."
             if self.is_de else
             "Ask about patch analysis or troubleshooting ..."
         )
+        if self.is_it:
+            self.prompt.setPlaceholderText(
+                "Scrivi una domanda sull'analisi delle patch o sulla risoluzione dei problemi..."
+            )
         layout.addWidget(self.prompt)
 
         buttons = QHBoxLayout()
         self.send_button = QPushButton(
-            "➤ Senden" if self.is_de else "➤ Send"
+            "➤ Invia" if self.is_it else "➤ Senden" if self.is_de else "➤ Send"
         )
         self.test_api_button = QPushButton(
-            "🔑 API testen" if self.is_de else "🔑 Test API"
+            "🔑 Test API" if self.is_it else "🔑 API testen" if self.is_de else "🔑 Test API"
         )
         self.clear_button = QPushButton(
-            "Chat leeren" if self.is_de else "Clear chat"
+            "Svuota chat" if self.is_it else "Chat leeren" if self.is_de else "Clear chat"
         )
         close_button = QPushButton(
-            "Schließen" if self.is_de else "Close"
+            "Chiudi" if self.is_it else "Schließen" if self.is_de else "Close"
         )
+        for button in (self.send_button, self.test_api_button,
+                       self.clear_button, close_button):
+            button.setMinimumSize(150, 46)
+            button.setStyleSheet("font-size: 18px; font-weight: bold;")
         buttons.addWidget(self.send_button)
         buttons.addWidget(self.test_api_button)
         buttons.addWidget(self.clear_button)
@@ -361,7 +386,7 @@ class AIAssistantDialog(QDialog):
             try:
                 _save_api_key(self.api_key.text(), previous)
             except (OSError, ValueError) as exc:
-                QMessageBox.warning(self, "Config", str(exc))
+                QMessageBox.warning(self, "Configurazione" if self.is_it else "Config", str(exc))
 
         self.api_key.setText(_load_saved_api_key(provider))
         self._active_provider = provider
@@ -386,6 +411,7 @@ class AIAssistantDialog(QDialog):
         if not key or not model:
             QMessageBox.warning(
                 self, "API",
+                "Inserisci la chiave API e il modello." if self.is_it else
                 "Bitte API-Key und Modell eingeben."
                 if self.is_de else
                 "Please enter an API key and model."
@@ -395,18 +421,19 @@ class AIAssistantDialog(QDialog):
         try:
             _save_api_key(key, provider)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Config", str(exc))
+            QMessageBox.warning(self, "Configurazione" if self.is_it else "Config", str(exc))
             return
 
         self.test_api_button.setEnabled(False)
         self.test_api_button.setText(
-            "Teste ..." if self.is_de else "Testing ..."
+            "Verifica in corso..." if self.is_it else "Teste ..." if self.is_de else "Testing ..."
         )
         self.output.append(
+            f"<b>Test API: {provider} – {model}</b><br>Verifica della connessione..." if self.is_it else
             f"<b>API-Test: {provider} – {model}</b><br>Verbindung wird geprüft ..."
         )
 
-        self.test_worker = APITestWorker(provider, model, key)
+        self.test_worker = APITestWorker(provider, model, key, "it" if self.is_it else "de" if self.is_de else "en")
         self.test_worker.result_ready.connect(self._on_test_result)
         self.test_worker.failed.connect(self._on_test_error)
         self.test_worker.finished.connect(self._on_test_finished)
@@ -423,7 +450,7 @@ class AIAssistantDialog(QDialog):
     def _on_test_finished(self):
         self.test_api_button.setEnabled(True)
         self.test_api_button.setText(
-            "🔑 API testen" if self.is_de else "🔑 Test API"
+            "🔑 Test API" if self.is_it else "🔑 API testen" if self.is_de else "🔑 Test API"
         )
         self.test_worker = None
 
@@ -439,6 +466,7 @@ class AIAssistantDialog(QDialog):
             QMessageBox.warning(
                 self,
                 "API",
+                "Inserisci la chiave API e il modello." if self.is_it else
                 "Bitte API-Key und Modell eingeben."
                 if self.is_de else
                 "Please enter an API key and model."
@@ -452,15 +480,16 @@ class AIAssistantDialog(QDialog):
         try:
             _save_api_key(key, provider)
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Config", str(exc))
+            QMessageBox.warning(self, "Configurazione" if self.is_it else "Config", str(exc))
             return
 
         self.messages.append({"role": "user", "content": prompt})
-        self.output.append(f"<b>You:</b> {prompt}")
+        label = "Tu" if self.is_it else "You"
+        self.output.append(f"<b>{label}:</b> {prompt}")
         self.prompt.clear()
         self.send_button.setEnabled(False)
         self.send_button.setText(
-            "KI antwortet ..." if self.is_de else "AI is responding ..."
+            "IA sta rispondendo..." if self.is_it else "KI antwortet ..." if self.is_de else "AI is responding ..."
         )
 
         self.worker = AIWorker(provider, model, key, list(self.messages))
@@ -471,17 +500,19 @@ class AIAssistantDialog(QDialog):
 
     def _on_result(self, answer):
         self.messages.append({"role": "assistant", "content": answer})
-        self.output.append(f"<b>🤖 AI:</b><br>{answer}")
+        label = "IA" if self.is_it else "AI"
+        self.output.append(f"<b>🤖 {label}:</b><br>{answer}")
         self.output.append("")
 
     def _on_error(self, error):
-        self.output.append(f"<b>API error:</b><br>{error}")
+        label = "Errore API" if self.is_it else "API error"
+        self.output.append(f"<b>{label}:</b><br>{error}")
         self.output.append("")
 
     def _on_finished(self):
         self.send_button.setEnabled(True)
         self.send_button.setText(
-            "➤ Senden" if self.is_de else "➤ Send"
+            "➤ Invia" if self.is_it else "➤ Senden" if self.is_de else "➤ Send"
         )
         self.worker = None
 

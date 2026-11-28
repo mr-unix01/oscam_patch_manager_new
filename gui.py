@@ -388,6 +388,9 @@ class PatchManagerGUI(
         QApplication.instance().installEventFilter(
             self.button_click_sound_filter
         )
+
+        from dialog_utils import install_message_box_style
+        install_message_box_style()
         # --- TIMER-SEKTION ---
         # 3. INFOSCREEN & REDIRECTOR FIX
         self.current_rev = getattr(
@@ -494,6 +497,8 @@ class PatchManagerGUI(
 
         stored_lang = str(self.current_config.get("language", "de")).lower()
         self.LANG = stored_lang if stored_lang in ("de", "en", "it", "pl", "tr", "gr") else "de"
+        from dialog_utils import set_qt_language
+        set_qt_language(self.LANG)
 
         # TEXT muss VOR init_ui() verfügbar sein.
         # init_ui() erzeugt bereits Buttons/Labels und verwendet dafür
@@ -1071,6 +1076,8 @@ class PatchManagerGUI(
                 if selected_code in ("de", "en", "it", "pl", "tr", "gr")
                 else "en"
             )
+            from dialog_utils import set_qt_language
+            set_qt_language(self.LANG)
             # Persist language immediately so it survives a normal restart.
             # Keep both config aliases in sync for older code paths.
             try:
@@ -2745,7 +2752,7 @@ class PatchManagerGUI(
 
     def change_emu_repo(self):
         """Wählt das OSCam-Emu-Git-Repository für die nächste Patch-Erstellung."""
-        from PyQt6.QtWidgets import QInputDialog, QApplication, QMessageBox
+        from PyQt6.QtWidgets import QInputDialog, QApplication, QMessageBox, QLabel, QComboBox, QPushButton, QDialogButtonBox
         from PyQt6.QtCore import QTimer
         import re
 
@@ -2758,14 +2765,44 @@ class PatchManagerGUI(
             presets.insert(0,current)
 
         is_de=str(getattr(self,"LANG","de")).lower()[:2]=="de"
+        is_it = str(getattr(self, "LANG", "de")).lower()[:2] == "it"
+
+        def t(de, en, it):
+            return it if is_it else de if is_de else en
+
         dialog=QInputDialog(self)
-        dialog.setWindowTitle("OSCam-Emu Git auswählen" if is_de else "Select OSCam-Emu Git")
-        dialog.setLabelText("Repository-URL auswählen oder eigene Git-URL eingeben:" if is_de else "Select a repository URL or enter your own Git URL:")
+        dialog.setWindowTitle(t("OSCam-Emu Git auswählen", "Select OSCam-Emu Git", "Seleziona OSCam-Emu Git"))
+        dialog.setLabelText(t("Repository-URL auswählen oder eigene Git-URL eingeben:", "Select a repository URL or enter your own Git URL:", "Seleziona un repository oppure inserisci un URL Git:"))
         dialog.setComboBoxItems(presets)
         dialog.setComboBoxEditable(True)
         dialog.setTextValue(current or presets[0])
-        dialog.setOkButtonText("Übernehmen" if is_de else "Apply")
-        dialog.setCancelButtonText("Abbrechen" if is_de else "Cancel")
+        dialog.setOkButtonText(t("Übernehmen", "Apply", "Applica"))
+        dialog.setCancelButtonText(t("Abbrechen", "Cancel", "Annulla"))
+
+        screen = self.screen() or QApplication.primaryScreen()
+        width = min(850, screen.availableGeometry().width() - 60) if screen else 850
+
+        dialog.setMinimumWidth(min(650, width))
+        dialog.resize(width, 230)
+
+        for label in dialog.findChildren(QLabel):
+            label.setWordWrap(True)
+            label.setStyleSheet("font-size: 18px;")
+
+        for combo in dialog.findChildren(QComboBox):
+            combo.setMinimumHeight(44)
+            combo.setStyleSheet("font-size: 18px;")
+
+        for button in dialog.findChildren(QPushButton):
+            button.setMinimumSize(140, 46)
+            button.setStyleSheet("font-size: 18px; font-weight: bold;")
+
+        button_box = dialog.findChild(QDialogButtonBox)
+        if button_box is not None:
+            button_box.setCenterButtons(True)
+
+        dialog.layout().setContentsMargins(20, 20, 20, 20)
+        dialog.layout().setSpacing(14)
 
         if not dialog.exec():
             return False
@@ -2774,7 +2811,7 @@ class PatchManagerGUI(
         if not valid:
             QMessageBox.warning(self,"OSCam-Emu Git",
                 "Bitte eine gültige Git-Repository-URL eingeben." if is_de else
-                "Please enter a valid Git repository URL.")
+                "Inserisci un URL Git valido." if is_it else "Please enter a valid Git repository URL.")
             return False
 
         # Die Auswahl sofort als aktive Patch-Quelle merken.
@@ -2808,7 +2845,7 @@ class PatchManagerGUI(
         pbar=getattr(self,"progress_bar",None)
         if pbar:
             pbar.setValue(100)
-            pbar.setFormat(("✅ OSCam-Emu Git gesetzt: %p%" if is_de else "✅ OSCam-Emu Git selected: %p%"))
+            pbar.setFormat(("✅ OSCam-Emu Git gesetzt: %p%" if is_de else "✅ Repository OSCam-Emu Git selezionato: %p%" if is_it else "✅ OSCam-Emu Git selected: %p%"))
             pbar.show()
             QTimer.singleShot(2500,getattr(self,"pbar_idle",lambda:pbar.setValue(0)))
         # Nach einem Repo-Wechsel die Revision-Anzeige sofort auf den
@@ -2824,9 +2861,11 @@ class PatchManagerGUI(
             )
             
             self.info_text.append(
-                "<b>ℹ️ OSCam-Emu Revision:</b> "
-                "<b>Auswahl zurückgesetzt – beim nächsten Create Patch "
-                "wird der aktuelle Branch-Stand dieses Repositories verwendet.</b>"
+                t(
+                    "<b>ℹ️ OSCam-Emu Revision:</b> Auswahl zurückgesetzt – beim nächsten Create Patch wird der aktuelle Branch-Stand dieses Repositories verwendet.",
+                    "<b>ℹ️ OSCam-Emu revision:</b> Selection reset. The next patch will use the current repository branch.",
+                    "<b>ℹ️ Revisione OSCam-Emu:</b> Selezione azzerata. La prossima patch utilizzerà la revisione corrente del ramo del repository."
+                )
             )
 
             self.info_text.ensureCursorVisible()
