@@ -1,13 +1,14 @@
 """Integrated OSCam WebIF manager."""
 
 import json
+import shutil
 import socket
 import uuid
 import ipaddress
 
 from concurrent.futures import ThreadPoolExecutor
 
-from PyQt6.QtCore import Qt, QSettings, QTimer, QUrl
+from PyQt6.QtCore import Qt, QProcess, QSettings, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices, QFont
 from PyQt6.QtWidgets import (
     QDialog, QWidget, QVBoxLayout, QHBoxLayout,
@@ -52,6 +53,23 @@ def webif_url(box):
     url.setPort(box["port"])
     url.setPath("/")
     return url
+
+
+def open_in_browser(url):
+    """Open url in a new Firefox window, else in the default browser."""
+    for name in ("firefox", "firefox-esr"):
+        program = shutil.which(name)
+
+        if program:
+            # Detached: Firefox stays open when the manager is closed.
+            started, _pid = QProcess.startDetached(
+                program, ["--new-tab", url.toString()]
+            )
+
+            if started:
+                return True
+
+    return QDesktopServices.openUrl(url)
 
 
 def check_port(host, port):
@@ -408,7 +426,18 @@ class WebIFManagerDialog(QDialog):
         self.refresh_timer.timeout.connect(self.check_all)
         self.refresh_timer.start(30000)
 
+        # finished covers Esc too, which does not send closeEvent.
+        self.finished.connect(self.stop_checks)
+
         self.rebuild()
+
+    def open_box(self, url):
+        if not open_in_browser(url):
+            QMessageBox.warning(
+                self, "WebIF",
+                "Impossibile aprire il browser. Indirizzo:\n"
+                f"{url.toString()}"
+            )
 
     def rebuild(self):
         container = QWidget()
@@ -435,7 +464,7 @@ class WebIFManagerDialog(QDialog):
             )
             button.clicked.connect(
                 lambda checked=False, u=url:
-                    QDesktopServices.openUrl(u)
+                    self.open_box(u)
             )
 
             status = QLabel("● In attesa")
@@ -520,10 +549,9 @@ class WebIFManagerDialog(QDialog):
                     "color: #FF5050; font-weight: bold;"
                 )
 
-    def closeEvent(self, event):
+    def stop_checks(self, _result=0):
         self.refresh_timer.stop()
         self.poll_timer.stop()
         self.executor.shutdown(
             wait=False, cancel_futures=True
         )
-        super().closeEvent(event)
