@@ -16,6 +16,39 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from weather import open_weather_window
 
 
+def _open_webif_manager(gui):
+    from webif_manager import WebIFManagerDialog
+
+    existing = getattr(gui, "_webif_dialog", None)
+
+    if existing is not None and existing.isVisible():
+        if existing.isMinimized():
+            existing.showNormal()
+        existing.raise_()
+        existing.activateWindow()
+        return
+
+    colors = getattr(gui, "current_diff_colors", None)
+
+    if not isinstance(colors, dict):
+        colors = globals().get("current_diff_colors", {})
+
+    dialog = WebIFManagerDialog(gui, colors=colors)
+
+    dialog.setWindowFlag(Qt.WindowType.Window, True)
+    dialog.setWindowFlag(
+        Qt.WindowType.WindowMinMaxButtonsHint, True
+    )
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setModal(False)
+
+    gui._webif_dialog = dialog
+
+    dialog.show()
+    dialog.raise_()
+    dialog.activateWindow()
+
+
 def _open_ftp_client(gui):
     from ftp_client import FTPClientDialog
 
@@ -3803,7 +3836,20 @@ class PatchManagerGUI(
         self.oscam_source_button.clicked.connect(self.choose_oscam_source)
 
         # --- OBERE REIHE ---
-        header_actions_layout.addWidget(self.log_button, 0, 0, 1, 2) 
+        header_actions_layout.addWidget(self.log_button, 0, 0, 1, 2)
+
+        self.webif_button = QPushButton("🌐 WebIF OSCam")
+        self.webif_button.setFixedSize(240, 50)
+        self.webif_button.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+        self.webif_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.webif_button.setStyleSheet(action_button_style)
+        self.webif_button.setToolTip("Gestione WebIF dei box OSCam")
+
+        self.webif_button.clicked.connect(
+            lambda checked=False: _open_webif_manager(self)
+        )
+
+        header_actions_layout.addWidget(self.webif_button, 1, 0, 1, 2)
 
         # Musikbutton direkt unter "Log speichern".
         self.music_button.hide()
