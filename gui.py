@@ -981,7 +981,7 @@ class PatchManagerGUI(
                     self.final_label.setText(
                         lang_dict.get(
                             "final_label",
-                            "🛠️ Was bauen wir heute?" if is_de else "🛠️ What are we building today?",
+                            "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
                         )
                     )
                     self.final_label.hide()
@@ -995,7 +995,7 @@ class PatchManagerGUI(
                         current_lang = str(getattr(self, "LANG", "de")).lower()[:2]
                         current_dict = TEXTS.get(current_lang, TEXTS.get("en", {}))
                         current_text = current_dict.get(
-                            "final_label", "🛠️ What are we building today?"
+                            "final_label", "🛠️ Cosa compiliamo oggi?"
                         )
                         final_geom = pbar.geometry() if pbar is not None else QRect(20, 20, 400, 40)
                         final_label = getattr(self, "final_label", None)
@@ -1004,7 +1004,7 @@ class PatchManagerGUI(
                             final_label = QLabel(
                                 lang_dict.get(
                                     "final_label",
-                                    "🛠️ Was bauen wir heute?" if is_de else "🛠️ What are we building today?",
+                                    "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
                                 ),
                                 self,
                             )
@@ -1411,7 +1411,7 @@ class PatchManagerGUI(
             )
 
             pbar.setFormat(
-                "🚀 Initialisiere System...   %p%"
+                "🚀 Inizializzazione del sistema...   %p%"
             )
             pbar.show()
 
@@ -1601,11 +1601,11 @@ class PatchManagerGUI(
         lang = str(getattr(self, "LANG", "de")).lower()[:2]
         text = {
             "de": "🛠️ Was bauen wir heute?",
-            "it": "🛠️ Cosa costruiamo oggi?",
+            "it": "🛠️ Cosa compiliamo oggi?",
             "pl": "🛠️ Co dzisiaj tworzymy?",
             "tr": "🛠️ Bugün ne oluşturuyoruz?",
             "gr": "🛠️ Τι θα δημιουργήσουμε σήμερα?",
-        }.get(lang, "🛠️ What are we building today?")
+        }.get(lang, "🛠️ Cosa compiliamo oggi?")
 
         label = getattr(self, "final_label", None)
         if label is None:

@@ -204,7 +204,7 @@ class PatchManagerPatchMixin:
             pbar.setValue(0)
             pbar.setFormat(
                 "🔍 " +
-                _("patch_dl_wait", "Prüfe verfügbare Patches...")
+                _("patch_dl_wait", "Verifica delle patch disponibili...")
             )
             pbar.show()
             pbar.repaint()
@@ -1564,7 +1564,7 @@ class PatchManagerPatchMixin:
         if not os.path.exists(p_file):
             if pbar:
                 pbar.setStyleSheet(STYLE_NEON.format(text_color="#FF0000", chunk_color="#800"))
-                pbar.setFormat("❌ Datei fehlt!" if is_de else "❌ File missing!")
+                pbar.setFormat("❌ File mancante!" if is_de else "❌ File mancante!")
                 pbar.setValue(100)
             if "safe_play" in globals():
                 safe_play("dialog-error.oga")
@@ -1767,7 +1767,7 @@ class PatchManagerPatchMixin:
                     if error:
 
                         pbar.setFormat(
-                            "❌ Patch Fehler"
+                            "❌ Errore patch"
                         )
 
                     elif text:
@@ -2528,7 +2528,7 @@ class PatchManagerPatchMixin:
                 try:
 
                     pbar.setFormat(
-                        "❌ Patch Fehler"
+                        "❌ Errore patch"
                     )
 
                 except Exception:
@@ -2569,7 +2569,7 @@ class PatchManagerPatchMixin:
                 try:
 
                     pbar.setFormat(
-                        "❌ Patch Fehler"
+                        "❌ Errore patch"
                     )
 
                 except Exception:
@@ -2973,7 +2973,7 @@ class PatchManagerPatchMixin:
             if pbar:
                 try:
                     pbar.setFormat(
-                        "❌ Datei fehlt"
+                        "❌ File mancante"
                     )
                 except Exception:
                     pass
@@ -3154,7 +3154,7 @@ class PatchManagerPatchMixin:
                 if pbar:
                     try:
                         pbar.setFormat(
-                            "✅ Patch angewendet"
+                            "✅ Patch applicata"
                         )
                     except Exception:
                         pass
@@ -3204,7 +3204,7 @@ class PatchManagerPatchMixin:
             if pbar:
                 try:
                     pbar.setFormat(
-                        "❌ Fehler beim Patchen"
+                        "❌ Errore durante l'applicazione della patch"
                     )
                 except Exception:
                     pass
@@ -3238,7 +3238,7 @@ class PatchManagerPatchMixin:
             if pbar:
                 try:
                     pbar.setFormat(
-                        "❌ Fehler beim Patchen"
+                        "❌ Errore durante l'applicazione della patch"
                     )
                 except Exception:
                     pass

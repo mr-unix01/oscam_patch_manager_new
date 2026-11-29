@@ -55,14 +55,14 @@ class PatchManagerLogsMixin:
                 QProgressBar::chunk {{ background: {rainbow}; border-radius: 6px; }}
             """
             )
-            pbar.setFormat("📝 " + ("Speichere Log..." if is_de else "Saving Log..."))
+            pbar.setFormat("📝 " + ("Speichere Log..." if is_de else "Salvataggio log in corso..."))
             pbar.setValue(30)
             pbar.show()
             QApplication.processEvents()
 
         # 3. DATEI-DIALOG
-        t_title = "Log speichern" if is_de else "Save Log"
-        t_filter = "Textdateien (*.txt)" if is_de else "Text Files (*.txt)"
+        t_title = "Log speichern" if is_de else "Salva log"
+        t_filter = "Textdateien (*.txt)" if is_de else "File di testo (*.txt)"
         filename = (
             f"oscam_patch_manager_log_{datetime.now().strftime('%Y%m%d_%H%M')}.txt"
         )
@@ -81,7 +81,7 @@ class PatchManagerLogsMixin:
                         (
                             f"✅ Log gespeichert: {file_path}"
                             if is_de
-                            else f"✅ Log saved: {file_path}"
+                            else f"✅ Log salvato: {file_path}"
                         ),
                         "success",
                     )
@@ -103,23 +103,42 @@ class PatchManagerLogsMixin:
 
                 if pbar:
                     pbar.setValue(100)
-                    pbar.setFormat("✅ " + ("Gespeichert!" if is_de else "Saved!"))
+                    pbar.setFormat("✅ " + ("Gespeichert!" if is_de else "Log salvato correttamente!"))
 
             except Exception as e:
+                if pbar:
+                    pbar.setFormat("Errore durante il salvataggio")
                 if hasattr(self, "append_info"):
                     self.append_info(
                         self.info_text,
-                        f"❌ {'Fehler' if is_de else 'Error'}: {e}",
+                        f"❌ {'Fehler' if is_de else 'Errore'}: {e}",
                         "error",
                     )
         else:
             # Abgebrochen
             if pbar:
                 pbar.setValue(0)
+                pbar.setFormat("Salvataggio annullato")
 
         # 5. AUTO-RESET ZU DEINEM GOLD-BLINKEN (pbar_idle)
-        if hasattr(self, "pbar_idle"):
-            QTimer.singleShot(2500, self.pbar_idle)
+        if pbar:
+            expected_format = pbar.format()
+            expected_value = pbar.value()
+
+            def reset_log_progress():
+                try:
+                    if pbar.format() != expected_format:
+                        return
+                    if pbar.value() != expected_value:
+                        return
+                    pbar.setValue(0)
+                    pbar.setFormat("Pronto")
+                    if hasattr(self, "pbar_idle"):
+                        self.pbar_idle()
+                except RuntimeError:
+                    pass
+
+            QTimer.singleShot(2500, reset_log_progress)
 
     def copy_to_clipboard(self):
         """Kopiert den Log in die Zwischenablage."""

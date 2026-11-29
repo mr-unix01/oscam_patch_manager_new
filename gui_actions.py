@@ -561,7 +561,7 @@ class PatchManagerActionsMixin:
                         final_text = (
                             "🛠️ Was bauen wir heute?"
                             if is_de
-                            else "🛠️ What are we building today?"
+                            else "🛠️ Cosa compiliamo oggi?"
                         )
 
                         # Label sicher erstellen und über dem Fortschrittsbalken anzeigen
@@ -1377,7 +1377,7 @@ class PatchManagerActionsMixin:
 
             update_progress(
                 100,
-                "Update erfolgreich" if is_de else "Update successful",
+                "Update erfolgreich" if is_de else "Aggiornamento riuscito",
             )
 
             timestamp = QTime.currentTime().toString("HH:mm:ss")
@@ -1390,7 +1390,7 @@ class PatchManagerActionsMixin:
                     + (
                         "Update erfolgreich abgeschlossen."
                         if is_de
-                        else "Update completed successfully."
+                        else "Aggiornamento completato correttamente."
                     ),
                     "success",
                 )
@@ -1398,7 +1398,7 @@ class PatchManagerActionsMixin:
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Question)
             msg_box.setWindowTitle(
-                "Update erfolgreich" if is_de else "Update successful"
+                "Update erfolgreich" if is_de else "Aggiornamento riuscito"
             )
             msg_box.setText(
                 (
@@ -1408,9 +1408,9 @@ class PatchManagerActionsMixin:
                 )
                 if is_de else
                 (
-                    "The project has been updated.\n\n"
-                    "Local configurations and protected folders were preserved.\n\n"
-                    "Restart the application now?"
+                    "Il programma è stato aggiornato.\n\n"
+                    "Le configurazioni locali e le cartelle protette sono state conservate.\n\n"
+                    "Vuoi riavviare il programma ora?"
                 )
             )
 
@@ -1418,12 +1418,13 @@ class PatchManagerActionsMixin:
                 "Ja" if is_de else "Yes",
                 QMessageBox.ButtonRole.YesRole,
             )
-            msg_box.addButton(
-                "Nein" if is_de else "No",
+            no_btn = msg_box.addButton(
+                "No",
                 QMessageBox.ButtonRole.NoRole,
             )
 
-            msg_box.setDefaultButton(yes_btn)
+            msg_box.setDefaultButton(no_btn)
+            msg_box.setEscapeButton(no_btn)
             msg_box.exec()
 
             should_restart = msg_box.clickedButton() == yes_btn
@@ -1610,7 +1611,7 @@ class PatchManagerActionsMixin:
                     f"QProgressBar {{ text-align: center; font-weight: 900; color: black; background: #111; border: 2px solid #222; }} "
                     f"QProgressBar::chunk {{ background: {rainbow}; }}"
                 )
-                pbar.setFormat("🚀 Starte..." if is_de else "🚀 Starting...")
+                pbar.setFormat("🚀 Avvio in corso..." if is_de else "🚀 Avvio in corso...")
                 pbar.setValue(5)
                 pbar.show()
                 QApplication.processEvents()
@@ -2073,7 +2074,7 @@ class PatchManagerActionsMixin:
 
                 if pbar:
                     pbar.setValue(80)
-                    msg_up = "Update verfügbar!" if is_de else "Update available!"
+                    msg_up = "Update verfügbar!" if is_de else "Aggiornamento disponibile!"
                     pbar.setFormat(f"✨ {msg_up} (v{latest_str})")
 
                 lang_dict = globals().get("TEXTS", {}).get(lang_key, {})
@@ -2087,11 +2088,11 @@ class PatchManagerActionsMixin:
                 msg_box.setText(msg_body)
 
                 # Buttons manuell setzen um "Yes/No" (Systemsprache) zu umgehen
-                yes_text, no_text = ("Ja", "Nein") if is_de else ("Yes", "No")
+                yes_text, no_text = "Sì", "No"
                 yes_button = msg_box.addButton(yes_text, QMessageBox.ButtonRole.YesRole)
                 no_button = msg_box.addButton(no_text, QMessageBox.ButtonRole.NoRole)
 
-                msg_box.setDefaultButton(yes_button)
+                msg_box.setDefaultButton(no_button)
                 msg_box.setEscapeButton(no_button)
 
                 msg_box.exec()
@@ -2107,9 +2108,9 @@ class PatchManagerActionsMixin:
                 # Aktuell
                 if pbar:
                     pbar.setFormat(
-                        f"✅ v{current_str} aktuell 100%"
+                        f"✅ v{current_str} aggiornato 100%"
                         if is_de
-                        else f"✅ v{current_str} up-to-date 100%"
+                        else f"✅ v{current_str} aggiornato 100%"
                     )
                     pbar.setValue(100)
                 log("update_no_update", "success")
@@ -2213,11 +2214,11 @@ class PatchManagerActionsMixin:
                     f'</b></div>'
                 )
 
-                upd_ok_msg = txt.get("upd_ok", "Plugin ist aktuell")
+                upd_ok_msg = "OSCam Patch Manager aggiornato"
                 output.append(
                     f'<div style="font-family:{F_FAMILY}; font-size:{SZ_NORM}; '
                     f'color:{C_BLUE}; text-align:left;"><b>'
-                    f'✅ {upd_ok_msg} (Version: {current_v})'
+                    f'✅ {upd_ok_msg} (Versione: {current_v})'
                     f'</b></div>'
                 )
 

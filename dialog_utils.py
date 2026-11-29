@@ -76,6 +76,32 @@ class MessageBoxStyleFilter(QObject):
                 )
                 self.set_font(label)
 
+        # Conferme uniformi per l'edizione italiana
+        from PyQt6.QtCore import Qt
+
+        yes_buttons = [
+            b for b in msg.buttons()
+            if msg.buttonRole(b) == QMessageBox.ButtonRole.YesRole
+        ]
+        no_buttons = [
+            b for b in msg.buttons()
+            if msg.buttonRole(b) == QMessageBox.ButtonRole.NoRole
+        ]
+
+        if len(yes_buttons) == 1 and len(no_buttons) == 1:
+            yes_btn = yes_buttons[0]
+            no_btn = no_buttons[0]
+            yes_btn.setText("Sì")
+            no_btn.setText("No")
+
+            box = msg.findChild(QDialogButtonBox)
+            if box is not None:
+                box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+                box.setStyleSheet(
+                    box.styleSheet() +
+                    "\nQDialogButtonBox { button-layout: 0; }"
+                )
+
         for button in msg.buttons():
             button.setMinimumHeight(
                 max(button.minimumHeight(), 46)

@@ -308,7 +308,7 @@ class PatchManagerInstallationMixin:
             )
 
             pbar.setFormat(
-                "🚀 Initialisiere System...   %p%"
+                "🚀 Inizializzazione del sistema...   %p%"
             )
             pbar.show()
 
@@ -460,7 +460,7 @@ class PatchManagerInstallationMixin:
 
             pbar.setFormat(
                 (
-                    "✅ System Check abgeschlossen ✔   %p%"
+                    "✅ Controllo del sistema completato ✔   %p%"
                     if is_de
                     else
                     "✅ System check completed ✔   %p%"
@@ -2340,7 +2340,7 @@ class PatchManagerInstallationMixin:
                     self.append_info(self.info_text, f"❌ {raise_msg}", "error")
                 if pbar:
                     pbar.setValue(0)
-                    pbar.setFormat("❌ " + ("Pfadfehler" if is_de else "Path error"))
+                    pbar.setFormat("❌ " + ("Errore nel percorso" if is_de else "Errore nel percorso"))
                 return
             if not os.path.isfile(s3_path):
                 raise_msg = (
@@ -2351,7 +2351,7 @@ class PatchManagerInstallationMixin:
                     self.append_info(self.info_text, f"❌ {raise_msg}", "error")
                 if pbar:
                     pbar.setValue(0)
-                    pbar.setFormat("❌ " + ("Datei fehlt" if is_de else "File missing"))
+                    pbar.setFormat("❌ " + ("File mancante" if is_de else "File mancante"))
                 return
             if not os.access(s3_path, os.X_OK):
                 raise_msg = (
@@ -2362,7 +2362,7 @@ class PatchManagerInstallationMixin:
                     self.append_info(self.info_text, f"❌ {raise_msg}", "error")
                 if pbar:
                     pbar.setValue(0)
-                    pbar.setFormat("❌ " + ("Keine Ausführungsrechte" if is_de else "Not executable"))
+                    pbar.setFormat("❌ " + ("File non eseguibile" if is_de else "File non eseguibile"))
                 return
 
         if "safe_play" in globals():
@@ -2748,6 +2748,8 @@ class PatchManagerInstallationMixin:
         msg.layout().setContentsMargins(20, 20, 20, 20)
         msg.layout().setSpacing(12)
 
+        msg.setDefaultButton(no_btn)
+        msg.setEscapeButton(no_btn)
         msg.exec()
 
         if msg.clickedButton() == yes_btn:
@@ -2873,7 +2875,7 @@ class PatchManagerInstallationMixin:
                 (
                     "Das Tool läuft bereits mit Administratorrechten."
                     if is_de
-                    else "The application is already running with administrator privileges."
+                    else "Il programma è già in esecuzione con privilegi di amministratore."
                 ),
             )
             return True
@@ -2882,13 +2884,30 @@ class PatchManagerInstallationMixin:
         if not perform_update:
             msg_box = QMessageBox(self)
             msg_box.setWindowTitle(
-                "Administratorrechte" if is_de else "Administrator privileges"
+                "Administratorrechte" if is_de else "Privilegi di amministratore"
             )
+            from PyQt6.QtWidgets import QLabel, QSpacerItem, QSizePolicy
+
+            msg_box.setIcon(QMessageBox.Icon.Question)
+            msg_box.setMinimumWidth(560)
             msg_box.setText(
-                "Das Tool mit erhöhten Rechten neu starten?"
-                if is_de
-                else "Restart the application with elevated privileges?"
+                "Vuoi riavviare il programma?\n"
+                "Con privilegi di amministratore."
             )
+
+            label = msg_box.findChild(QLabel, "qt_msgbox_label")
+            if label is not None:
+                label.setWordWrap(True)
+                label.setMinimumWidth(420)
+                label.setMinimumHeight(65)
+
+            layout = msg_box.layout()
+            layout.addItem(
+                QSpacerItem(520, 0, QSizePolicy.Policy.Minimum,
+                            QSizePolicy.Policy.Fixed),
+                layout.rowCount(), 0, 1, layout.columnCount()
+            )
+
 
             yes_button = msg_box.addButton(
                 "Ja" if is_de else "Yes",

@@ -340,7 +340,7 @@ TEXTS = {
         "temp_repo_already_deleted": "Temporary repository not found (already clean): {path}",
         # Labels
         "language_label": "Language:",
-        "final_label": "🛠️ What are we building today?",
+        "final_label": "🛠️ Cosa compiliamo oggi?",
         "color_label": "Color",
         "commit_count_label": "Last Commits",
         "info_tooltip": "Info / Help",
@@ -1306,7 +1306,7 @@ _EMU_GIT_BUTTON_TRANSLATIONS = {
         "music_off": '🎵 Disattiva musica',
         "music_toggle_tooltip": 'Attiva o disattiva la musica di sottofondo dalla cartella sounds.',
         'github_configuration_title': 'Configurazione GitHub',
-        'final_label': '🛠️ Cosa costruiamo oggi?',
+        'final_label': '🛠️ Cosa compiliamo oggi?',
         'oscam_uptodate': 'OSCam Git è aggiornato.',
         "patch_repo_label": "Repository patch:",
         "patch_branch_label": "Branch patch:",
@@ -1571,10 +1571,10 @@ for _emu_lang, _emu_values in _EMU_GIT_BUTTON_TRANSLATIONS.items():
 del _EMU_GIT_BUTTON_TRANSLATIONS, _emu_lang, _emu_values
 
 
-TEXTS["it"]["final_label"] = "🛠️ Cosa costruiamo oggi?"
+TEXTS["it"]["final_label"] = "🛠️ Cosa compiliamo oggi?"
 
 
-TEXTS["it"]["final_label"] = "🛠️ Cosa costruiamo oggi?"
+TEXTS["it"]["final_label"] = "🛠️ Cosa compiliamo oggi?"
 
 
 # OSCam source selection dialog translations

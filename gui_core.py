@@ -271,7 +271,7 @@ class PatchManagerCoreMixin:
                 pbar.setStyleSheet(
                     "QProgressBar { text-align: center; border: 1px solid #BBB; border-radius: 5px; background-color: #EEE; color: #222; }"
                 )
-                pbar.setFormat("Helles Design" if lang == "de" else "Light Mode")
+                pbar.setFormat("Tema chiaro" if lang == "de" else "Tema chiaro")
 
         elif new_mode == "dark":
             # --- DARK MODE ---
@@ -299,7 +299,7 @@ class PatchManagerCoreMixin:
                     f"QProgressBar {{ text-align: center; border: 2px solid #222; border-radius: 6px; background-color: #111; color: black; font-weight: bold; }}"
                     f"QProgressBar::chunk {{ background: {rainbow}; border-radius: 4px; }}"
                 )
-                pbar.setFormat("Dunkles Design" if lang == "de" else "Dark Mode")
+                pbar.setFormat("Tema scuro" if lang == "de" else "Tema scuro")
 
         elif new_mode == "matrix":
             # --- MATRIX MODE ---
@@ -323,7 +323,7 @@ class PatchManagerCoreMixin:
                     "QProgressBar { text-align: center; border: 1px solid #00FF00; border-radius: 5px; background-color: #000; color: #00FF00; }"
                     "QProgressBar::chunk { background-color: #008800; }"
                 )
-                pbar.setFormat("SYSTEM MATRIX..." if lang == "de" else "MATRIX ACTIVE")
+                pbar.setFormat("MATRIX ATTIVO" if lang == "de" else "MATRIX ATTIVO")
 
         # 4. SPEICHERN IN DATEI (Persistenz)
         try:

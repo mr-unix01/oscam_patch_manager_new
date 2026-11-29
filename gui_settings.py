@@ -207,7 +207,7 @@ class PatchManagerSettingsMixin:
                     self.final_label.setText(
                         lang_dict.get(
                             "final_label",
-                            "🛠️ Was bauen wir heute?" if is_de else "🛠️ What are we building today?",
+                            "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
                         )
                     )
                     self.final_label.hide()
@@ -228,7 +228,7 @@ class PatchManagerSettingsMixin:
                             final_label = QLabel(
                                 lang_dict.get(
                                     "final_label",
-                                    "🛠️ Was bauen wir heute?" if is_de else "🛠️ What are we building today?",
+                                    "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
                                 ),
                                 self,
                             )
