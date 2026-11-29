@@ -1305,7 +1305,7 @@ class PatchManagerSettingsMixin:
                 else getattr(self, "current_color", "")
             ),
             # Sprache (Wichtig: "language" muss klein geschrieben sein wie in load_config!)
-            "language": str(getattr(self, "LANG", "DE")).upper(),
+            "language": "it",
             # Pfad
             "s3_patch_path": getattr(self, "OLD_PATCH_DIR", OLD_PATCH_DIR),
         }

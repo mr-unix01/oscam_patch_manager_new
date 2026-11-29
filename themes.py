@@ -586,7 +586,7 @@ DIFF_COLORS = {
     },
 }
 
-current_diff_colors = DIFF_COLORS["Classics"]
+current_diff_colors = DIFF_COLORS["Classics"].copy()
 current_color_name = "Classics"
 
 def fill_missing_keys(texts):

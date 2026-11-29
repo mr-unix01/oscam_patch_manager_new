@@ -1129,7 +1129,7 @@ class CinematicMatrixSplash(QWidget):
         except (OSError, ValueError, TypeError, AttributeError):
             saved_lang = "de"
 
-        self.lang = str(getattr(parent, "LANG", saved_lang)).lower()[:2]
+        self.lang = "it"
         if self.lang not in ("it", "de", "en"):
             self.lang = "en"
 

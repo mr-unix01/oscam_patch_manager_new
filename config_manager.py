@@ -90,6 +90,7 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
 
         # 2. Mergen der neuen Updates
         current_cfg.update(cfg_updates)
+        current_cfg["language"] = "it"
 
         # 3. Globale Variablen setzen (mit korrigiertem simplebuild4 Fallback)
         default_s3 = "C:\\s3" if is_win else "/opt/s3"
@@ -295,7 +296,7 @@ def load_config(gui_instance=None):
         "previous_stream_commit": "",
 
         "color": "Classics",
-        "language": "de",
+        "language": "it",
         "s3_patch_path": os.path.normpath(base_patch_dir),
         "ncam_patch_path": os.path.normpath(base_patch_dir),
         "work_dir": os.getcwd(),
@@ -391,6 +392,10 @@ def load_config(gui_instance=None):
         current_repo = str(cfg.get("EMUREPO", "")).strip()
         if len(current_repo) < 8:
             cfg["EMUREPO"] = CORRECT_URL
+            needs_save = True
+
+        if cfg.get("language") != "it":
+            cfg["language"] = "it"
             needs_save = True
 
         if needs_save:

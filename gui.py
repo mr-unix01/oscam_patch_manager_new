@@ -495,7 +495,7 @@ class PatchManagerGUI(
         # von "Install" auf "OK" springt, falls S3 gefunden wurde.
         QTimer.singleShot(100, self.update_ui_texts)
 
-        stored_lang = str(self.current_config.get("language", "de")).lower()
+        stored_lang = "it"
         self.LANG = stored_lang if stored_lang in ("de", "en", "it", "pl", "tr", "gr") else "de"
         from dialog_utils import set_qt_language
         set_qt_language(self.LANG)
@@ -4578,7 +4578,7 @@ class PatchManagerGUI(
        
 
         self.language_box = QComboBox()
-        self.language_box.addItems(["DE", "EN", "IT", "PL", "TR", "GR"])
+        self.language_box.addItems(["IT"])
         self.language_box.setFixedSize(80, B_HEIGHT)
         self.language_box.setStyleSheet(
             f"""
@@ -4595,12 +4595,12 @@ class PatchManagerGUI(
         )
 
         # Sprach-Logik (Einmalig)
-        saved_lang = str(self.cfg.get("language", "de")).lower()
+        saved_lang = "it"
         saved_index = self.language_box.findText(saved_lang.upper())
         self.language_box.setCurrentIndex(
-            saved_index if saved_index >= 0 else self.language_box.findText("DE")
+            saved_index if saved_index >= 0 else self.language_box.findText("IT")
         )
-        self.language_box.currentIndexChanged.connect(self.change_language)
+        self.language_box.setEnabled(False)
         self.language_box.setToolTip(
             self.TEXT.get("language_box_tooltip", "Choose the interface language")
         )
@@ -4973,6 +4973,8 @@ class PatchManagerGUI(
 
         settings_row.addWidget(self.lang_label)
         settings_row.addWidget(self.language_box)
+        self.lang_label.hide()
+        self.language_box.hide()
 
         # Abstand zwischen den Gruppen
         settings_row.addSpacing(8)
