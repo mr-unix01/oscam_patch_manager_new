@@ -48,6 +48,12 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
             )
         cfg_updates = dict(cfg_updates)
 
+        # Le chiavi AI stanno nel portachiavi (ai_assistant.py). La GUI può avere
+        # ancora in memoria quelle lette all'avvio: non riscriverle mai nel file.
+        # Le chiavi vecchie non ancora migrate restano, perché il file viene riletto.
+        for secret in ("gemini_api_key", "openrouter_api_key", "groq_api_key"):
+            cfg_updates.pop(secret, None)
+
         # 1. Bestehende Config laden
         current_cfg = {}
         if os.path.exists(CONFIG_FILE):
