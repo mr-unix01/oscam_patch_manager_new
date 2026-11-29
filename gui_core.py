@@ -103,103 +103,29 @@ class PatchManagerCoreMixin:
             pass
 
         tooltip_texts = {
-            "btn_patch_online": (
-                "Lädt verfügbare Patches aus dem Git-Repository und zeigt deren Versionen an."
-                if is_de else
-                "Loads available patches from the Git repository and shows their versions."
-            ),
-            "telemetry_cb": (
-                "Anonyme Nutzungsstatistik aktivieren oder deaktivieren."
-                if is_de else
-                "Enable or disable anonymous usage statistics."
-            ),
-            "log_button": (
-                "Speichert den aktuellen Log-/Protokollinhalt in einer Datei."
-                if is_de else
-                "Saves the current log output to a file."
-            ),
-            "btn_modifier": (
-                "Ändert den Namen des Patch-Autors."
-                if is_de else
-                "Changes the patch author name."
-            ),
-            "btn_repo_url": (
-                "Zeigt oder ändert die URL des OSCam-Emu-Repositories."
-                if is_de else
-                "Shows or changes the OSCam-Emu repository URL."
-            ),
-            "btn_open_work": (
-                "Öffnet den Arbeitsordner."
-                if is_de else "Apre la cartella di lavoro." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Opens the working folder."
-            ),
-            "btn_open_temp": (
-                "Öffnet den lokalen temporären Git-Clone."
-                if is_de else "Apre il repository Git temporaneo locale." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Opens the local temporary Git clone."
-            ),
-            "btn_open_emu": (
-                "Öffnet das OSCam-Emu-Repository."
-                if is_de else "Apre il repository OSCam-Emu." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Opens the OSCam-Emu repository."
-            ),
-            "btn_check_tools": (
-                "Prüft Compiler und benötigte Abhängigkeiten."
-                if is_de else "Verifica i compilatori e le dipendenze necessarie." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Checks compilers and required dependencies."
-            ),
-            "btn_check_commit": (
-                "Prüft den aktuellen Git-Commit."
-                if is_de else "Verifica il commit Git corrente." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Checks the current Git commit."
-            ),
-            "header_btn_s3_ncam": (
-                "Wählt den Patch-Ordner für S3/NCam aus."
-                if is_de else "Seleziona la cartella delle patch S3/NCam." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Selects the S3/NCam patch folder."
-            ),
-            "header_btn_s4": (
-                "Wählt den S4-Patch-Ordner aus."
-                if is_de else "Seleziona la cartella delle patch S4." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Selects the S4 patch folder."
-            ),
-            "header_btn_patch_ncam": (
-                "Kopiert den Patch in den konfigurierten S3/NCam-Ordner."
-                if is_de else "Copia la patch nella cartella S3/NCam configurata." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Copies the patch to the configured S3/NCam folder."
-            ),
-            "header_btn_patch_s4": (
-                "Kopiert den Patch in den konfigurierten S4-Ordner."
-                if is_de else "Copia la patch nella cartella S4 configurata." if str(getattr(self, "LANG", "de")).lower().startswith("it") else "Copies the patch to the configured S4 folder."
-            ),
-            "btn_s3": (
-                "Linksklick: S3 öffnen/starten. Rechtsklick: Installationspfad ändern."
-                if is_de else "Left-click: open/start S3. Right-click: change installation path."
-            ),
-            "btn_s4": (
-                "Linksklick: S4 öffnen/starten. Rechtsklick: Installationspfad ändern."
-                if is_de else "Left-click: open/start S4. Right-click: change installation path."
-            ),
-            "btn_ncam": (
-                "Linksklick: NCam öffnen/starten. Rechtsklick: Installationspfad ändern."
-                if is_de else "Left-click: open/start NCam. Right-click: change installation path."
-            ),
-            "info_button": (
-                "Zeigt Informationen zum Programm."
-                if is_de else "Shows information about the application."
-            ),
-            "matrix_btn": (
-                "Schaltet den Matrix-Modus um."
-                if is_de else "Toggles Matrix mode."
-            ),
-            "oscam_source_button": (
-                "Öffnet oder ändert die OSCam-Quellrepository-URL."
-                if is_de else "Opens or changes the OSCam source repository URL."
-            ),
-            "patch_emu_git_button": (
-                "Verwaltet das OSCam-Emu-Git-Repository und den Patch."
-                if is_de else "Manages the OSCam-Emu Git repository and patch."
-            ),
-            "github_upload_patch_button": (
-                "Lädt den aktuellen Patch zu GitHub hoch."
-                if is_de else "Uploads the current patch to GitHub."
-            ),
-            "clean_emu_button": (
-                "Bereinigt das lokale OSCam-Emu-Git-Repository."
-                if is_de else "Cleans the local OSCam-Emu Git repository."
-            ),
+            "btn_patch_online": "Carica le patch disponibili dal repository Git e mostra le relative versioni.",
+            "telemetry_cb": "Attiva o disattiva le statistiche anonime di utilizzo.",
+            "log_button": "Salva il contenuto della console in un file.",
+            "btn_modifier": "Modifica il nome dell'autore della patch.",
+            "btn_repo_url": "Visualizza o modifica l'URL del repository OSCam-Emu.",
+            "btn_open_work": "Apre la cartella di lavoro.",
+            "btn_open_temp": "Apre il repository Git temporaneo locale.",
+            "btn_open_emu": "Apre il repository OSCam-Emu.",
+            "btn_check_tools": "Verifica i compilatori e le dipendenze necessarie.",
+            "btn_check_commit": "Verifica il commit Git corrente.",
+            "header_btn_s3_ncam": "Seleziona la cartella delle patch S3/NCam.",
+            "header_btn_s4": "Seleziona la cartella delle patch S4.",
+            "header_btn_patch_ncam": "Copia la patch nella cartella S3/NCam configurata.",
+            "header_btn_patch_s4": "Copia la patch nella cartella S4 configurata.",
+            "btn_s3": "Clic sinistro: avvia S3. Clic destro: modifica il percorso di installazione.",
+            "btn_s4": "Clic sinistro: avvia S4. Clic destro: modifica il percorso di installazione.",
+            "btn_ncam": "Clic sinistro: avvia NCam. Clic destro: modifica il percorso di installazione.",
+            "info_button": "Mostra le informazioni sul programma.",
+            "matrix_btn": "Attiva o disattiva la modalità Matrix.",
+            "oscam_source_button": "Visualizza o modifica l'URL del repository sorgente OSCam.",
+            "patch_emu_git_button": "Gestisce il repository Git OSCam-Emu e la patch.",
+            "github_upload_patch_button": "Carica la patch corrente su GitHub.",
+            "clean_emu_button": "Pulisce il repository Git locale OSCam-Emu.",
         }
 
         for btn in self.findChildren(QPushButton):
@@ -209,10 +135,12 @@ class PatchManagerCoreMixin:
                 label = " ".join(label.split())
                 if attr_name in tooltip_texts:
                     tooltip = tooltip_texts[attr_name]
+                elif btn.toolTip().strip():
+                    tooltip = btn.toolTip()
                 elif label:
-                    tooltip = (f"Aktion: {label}" if is_de else f"Action: {label}")
+                    tooltip = f"Azione: {label}"
                 else:
-                    tooltip = ("Aktion ausführen" if is_de else "Perform action")
+                    tooltip = "Esegui azione"
                 btn.setToolTip(tooltip)
                 btn.setToolTipDuration(10000)
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -442,7 +370,7 @@ class PatchManagerCoreMixin:
             info_btn.setToolTip(
                 "Zeigt Informationen über das OSCam Toolkit an."
                 if is_de
-                else "Displays information about the OSCam Toolkit."
+                else "Mostra le informazioni sul programma."
             )
             info_btn.setToolTipDuration(10000)
 
@@ -2092,7 +2020,7 @@ class PatchManagerCoreMixin:
         if cb:
             try:
                 if not cb.toolTip().strip():
-                    cb.setToolTip("Anonyme Nutzungsstatistik aktivieren oder deaktivieren.")
+                    cb.setToolTip("Attiva o disattiva le statistiche anonime di utilizzo.")
                 cb.setStyleSheet(f"""
                     QPushButton {{ background-color: {bg_color}; color: {text_color};
                                   border-radius: 10px; font-weight: 700; padding: 2px 12px;

@@ -1049,7 +1049,7 @@ class PatchManagerSettingsMixin:
 
                 # Button zeigt ab jetzt die Aktion zum Verlassen an
                 btn.setText(
-                    t.get("matrix_btn_exit", "🔙 EXIT MATRIX")
+                    t.get("matrix_btn_exit", "🔙 ESCI DA MATRIX")
                 )
 
                 cfg["theme_mode"] = "matrix"
@@ -1408,7 +1408,7 @@ class PatchManagerSettingsMixin:
                     "Changes the patch author's name": "Modifica il nome dell'autore della patch",
                     "Checks online for updates": "Verifica gli aggiornamenti online",
                     "🔐 <b>Permissions:</b> Resets write permissions for tool files and folders.":
-                        "🔐 <b>Permessi:</b> Ripristina i permessi di scrittura di file e cartelle.",
+                        "🔐 <b>Permessi:</b> Ripristina i permessi dei file di avvio e configurazione.",
                 }
                 return traduzioni.get(en_text, en_text)
 
@@ -1560,14 +1560,14 @@ class PatchManagerSettingsMixin:
                 color = "#2ecc71"
                 tip = tr(
                     f"<b>Linksklick:</b> {name}-Menü öffnen<br><b>Rechtsklick:</b> Pfad ändern",
-                    f"<b>Left-click:</b> Open {name} menu<br><b>Right-click:</b> Change path",
+                    f"<b>Clic sinistro:</b> Apri il menu {name}<br><b>Clic destro:</b> Modifica il percorso",
                 )
             else:
                 label = f"🚀 Installa {name}" if lang == "it" else f"🚀 {name} {tr('Installieren', 'Install')}"
                 color = "#f39c12"
                 tip = tr(
                     f"<b>Linksklick:</b> {name}-Installation starten<br><b>Rechtsklick:</b> Ordner wählen",
-                    f"<b>Left-click:</b> Start {name} setup<br><b>Right-click:</b> Select folder",
+                    f"<b>Clic sinistro:</b> Installa {name}<br><b>Clic destro:</b> Seleziona la cartella",
                 )
 
             btn.setText(label)
@@ -1692,10 +1692,10 @@ class PatchManagerSettingsMixin:
         # --------------------------------------------------
         matrix_btn = getattr(self, "btn_matrix", None)
         if matrix_btn is not None:
-            matrix_btn.setText(tr("🔙 MATRIX Beenden", "🔙 EXIT MATRIX"))
+            matrix_btn.setText(tr("🔙 MATRIX Beenden", "🔙 ESCI DA MATRIX"))
             matrix_btn.setMinimumSize(240, 50)
             matrix_btn.setToolTip(
-                tr("Verlässt den Matrix-Modus.", "Exits Matrix mode.")
+                tr("Verlässt den Matrix-Modus.", "Esce dalla modalità Matrix.")
             )
             matrix_btn.setToolTipDuration(10000)
             apply_button_style(matrix_btn, "#00FFFF")
@@ -1726,7 +1726,7 @@ class PatchManagerSettingsMixin:
             info_btn.setToolTip(
                 tr(
                     "Zeigt Informationen über das OSCam Toolkit an.",
-                    "Displays information about the OSCam Toolkit.",
+                    "Mostra le informazioni sul programma.",
                 )
             )
             info_btn.setToolTipDuration(10000)

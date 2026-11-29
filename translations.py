@@ -1653,3 +1653,33 @@ TEXTS["it"].update({'patch_emu_git_deleted': '✅ Vecchia cartella OSCam-Emu Git
  'patch_emu_git_applied': '✅ Patch salvata correttamente nel commit: {commit_msg}',
  'patch_emu_git_revision_failed': '⚠️ Impossibile recuperare la revisione Git: {error}',
  'patch_emu_git_apply_failed': '❌ Impossibile applicare la patch!'})
+
+
+# Tooltip edizione italiana
+TEXTS["it"].update({'achievement_tooltip': 'Visualizza i risultati e i progressi.',
+ 'ai_assistant_tooltip': "Apri l'assistente IA per analizzare le patch e risolvere i problemi.",
+ 'analyze_build_logs_tooltip': "Analizza l'ultimo log di compilazione per individuare errori e avvisi.",
+ 'backup_tooltip': 'Crea una copia di sicurezza dello stato attuale del progetto.',
+ 'clear_console_tooltip': 'Svuota la console senza modificare i file di log.',
+ 'color_theme_tooltip': "Seleziona il tema cromatico dell'interfaccia.",
+ 'commit_spin_tooltip': 'Imposta il numero di commit da visualizzare o analizzare.',
+ 'copy_log_tooltip': 'Copia tutto il contenuto visibile della console negli appunti.',
+ 'cyber_center_tooltip': 'Apri il centro di controllo OSCam.',
+ 'diagnostics_tooltip': 'Controlla il sistema, gli strumenti e i log senza avviare una compilazione.',
+ 'info_tooltip': 'Informazioni e guida del programma.',
+ 'language_box_tooltip': "Lingua dell'interfaccia.",
+ 'log_history_tooltip': 'Confronta i log delle compilazioni per stato, durata ed errori.',
+ 'log_tooltip': 'Salva il contenuto della console in un file.',
+ 'music_player_tooltip': 'Apri il lettore musicale.',
+ 'music_title_tooltip': 'Seleziona un brano musicale.',
+ 'music_toggle_tooltip': 'Attiva o disattiva la musica di sottofondo.',
+ 'music_tooltip': 'Attiva o disattiva la musica di sottofondo.',
+ 'oscam_source_tooltip': 'Seleziona la sorgente OSCam da utilizzare per le patch.',
+ 'patch_copy_s3_ncam_tooltip': 'Copia la patch nella cartella S3/NCam configurata.',
+ 'patch_copy_s4_tooltip': 'Copia la patch nella cartella S4 configurata.',
+ 'patch_diff_tooltip': 'Confronta due file patch o due commit Git.',
+ 'patch_folder_s3_ncam_tooltip': 'Seleziona la cartella delle patch S3/NCam.',
+ 'patch_folder_s4_tooltip': 'Seleziona la cartella delle patch S4.',
+ 's3_repo_combo_tooltip': 'Seleziona il repository da utilizzare per installare S3.',
+ 'stats_tooltip': 'Attiva o disattiva le statistiche di utilizzo.',
+ 'system_diagnostics_tooltip': 'Controlla il sistema, gli strumenti e i log senza avviare una compilazione.'})

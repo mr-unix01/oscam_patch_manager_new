@@ -2669,7 +2669,7 @@ class PatchManagerGUI(
                         )
                     else:
                         color_msg = (
-                            f"🎨 Color selected: <b>{current_color_name}</b>"
+                            f"🎨 Colore selezionato: <b>{current_color_name}</b>"
                         )
 
                     # WICHTIG:

@@ -535,7 +535,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_FileDialogContentsView",
                 "🔍 <b>Git Status:</b> Zeigt die neuesten Commits vom Server an.",
-                "🔍 <b>Git Status:</b> Shows the latest commits from the server.",
+                "🔍 <b>Stato Git:</b> Mostra gli ultimi commit dal server.",
             ),
             (
                 "plugin_update",
@@ -545,7 +545,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_ArrowDown",
                 "🔄 <b>Update:</b> Sucht nach neuen Versionen für Plugins und Tools.",
-                "🔄 <b>Update:</b> Checks for new versions of plugins and tools.",
+                "🔄 <b>Aggiornamento:</b> Cerca nuove versioni dei plugin e degli strumenti.",
             ),
             (
                 "restart_tool",
@@ -555,7 +555,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_BrowserReload",
                 "♻️ <b>Neustart:</b> Startet den Patch Manager komplett neu.",
-                "♻️ <b>Restart:</b> Restarts the patch manager completely.",
+                "♻️ <b>Riavvio:</b> Riavvia completamente il Patch Manager.",
             ),
                         (
                 "restart_tool_admin",
@@ -565,7 +565,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_DialogApplyButton",
                 "🔐 <b>Admin-Neustart:</b> Startet das Tool mit Administratorrechten.",
-                "🔐 <b>Admin restart:</b> Restarts the tool with elevated privileges.",
+                "🔐 <b>Riavvio amministratore:</b> Riavvia il programma con privilegi elevati.",
             ),
             (
                 "edit_patch_header",
@@ -575,7 +575,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_FileDialogDetailedView",
                 "📝 <b>Header:</b> Bearbeite die Beschreibungs-Daten des Patches.",
-                "📝 <b>Header:</b> Edit the patch description metadata.",
+                "📝 <b>Intestazione:</b> Modifica le informazioni descrittive della patch.",
             ),
             (
                 "github_emu_config",
@@ -585,7 +585,7 @@ class PatchManagerLayoutMixin:
                 "black",
                 "SP_ComputerIcon",
                 "⚙️ <b>Config:</b> GitHub Token und Emu-Einstellungen konfigurieren.",
-                "⚙️ <b>Config:</b> Configure GitHub tokens and Emu settings.",
+                "⚙️ <b>Configurazione:</b> Configura il token GitHub e le impostazioni Emu.",
             ),
             (
                 "github_upload_patch",
@@ -595,7 +595,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_ArrowUp",
                 "⬆️ <b>Upload:</b> Lädt die aktuelle Patch-Datei in dein GitHub Repo.",
-                "⬆️ <b>Upload:</b> Uploads the current patch file to your GitHub repo.",
+                "⬆️ <b>Caricamento:</b> Carica la patch corrente nel repository GitHub.",
             ),
             (
                 "github_upload_emu",
@@ -605,7 +605,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_ArrowUp",
                 "📂 <b>Upload:</b> Lädt den gesamten Emu-Ordner auf GitHub hoch.",
-                "📂 <b>Upload:</b> Uploads the entire Emu folder to GitHub.",
+                "📂 <b>Caricamento:</b> Carica l'intera cartella Emu su GitHub.",
             ),
             (
                 "oscam_emu_git_patch",
@@ -615,7 +615,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_DialogApplyButton",
                 "🛠️ <b>Patch Emu:</b> Wendet Änderungen auf das Emu-Git Repository an.",
-                "🛠️ <b>Patch Emu:</b> Applies changes to the Emu-Git repository.",
+                "🛠️ <b>Patch Emu:</b> Applica le modifiche al repository Git Emu.",
             ),
             (
                 "oscam_emu_git_clear",
@@ -625,7 +625,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_TrashIcon",
                 "🧹 <b>Clear:</b> Bereinigt das lokale Emu-Verzeichnis (Reset).",
-                "🧹 <b>Clear:</b> Cleans the local Emu directory (reset).",
+                "🧹 <b>Pulizia:</b> Ripristina la cartella Emu locale.",
             ),
             (
                 "s3_menu",
@@ -635,7 +635,7 @@ class PatchManagerLayoutMixin:
                 "black",
                 "SP_FileDialogDetailedView",
                 "🚀 <b>S3 Menü:</b> Öffnet das Standard s3_simplebuild Terminal.",
-                "🚀 <b>S3 Menu:</b> Opens the standard s3_simplebuild terminal.",
+                "🚀 <b>Menu S3:</b> Apre il terminale S3 Simplebuild.",
             ),
             (
                 "s4_menu",
@@ -645,7 +645,7 @@ class PatchManagerLayoutMixin:
                 "black",
                 "SP_FileDialogDetailedView",
                 "🚀 <b>S4 Menü:</b> Öffnet das S4 Simplebuild Terminal.",
-                "🚀 <b>S4 Menu:</b> Opens the S4 Simplebuild terminal.",
+                "🚀 <b>Menu S4:</b> Apre il terminale S4 Simplebuild.",
             ),
             (
                 "ncam_menu",
@@ -655,7 +655,7 @@ class PatchManagerLayoutMixin:
                 "black",
                 "SP_ComputerIcon",
                 "🏴‍☠️ <b>NCam:</b> Startet das spezialisierte NCam Bonecrew Menü.",
-                "🏴‍☠️ <b>NCam:</b> Launches the specialized NCam Bonecrew menu.",
+                "🏴‍☠️ <b>NCam:</b> Avvia il menu NCam Bonecrew.",
             ),
             (
                 "fix_perms",
@@ -665,7 +665,7 @@ class PatchManagerLayoutMixin:
                 "black",
                 "SP_DialogNoButton",
                 "🔓 <b>Rechte:</b> Fixiert Schreibrechte für alle Ordner/Dateien.",
-                "🔓 <b>Rights:</b> Fixes write permissions for all folders/files.",
+                "🔓 <b>Permessi:</b> Ripristina i permessi dei file di avvio e configurazione.",
             ),
             (
                 "streamboard_checkout",
@@ -675,7 +675,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_DialogOpenButton",
                 "📌 <b>Streamboard Revision:</b> Beliebigen Streamboard-Commit als Patch-Basis auswählen.",
-                "📌 <b>Streamboard Revision:</b> Select any Streamboard commit as the patch base.",
+                "📌 <b>Revisione Streamboard:</b> Seleziona un commit Streamboard come base della patch.",
             ),
             (
                 "oscam_emu_revision",
@@ -685,7 +685,7 @@ class PatchManagerLayoutMixin:
                 "white",
                 "SP_DialogOpenButton",
                 "📌 <b>OSCam-Emu Revision:</b> Beliebigen OSCam-Emu-Commit als Patch-Basis auswählen.",
-                "📌 <b>OSCam-Emu Revision:</b> Select any OSCam-Emu commit as the patch base.",
+                "📌 <b>Revisione OSCam-Emu:</b> Seleziona un commit OSCam-Emu come base della patch.",
             ),
         ]
 
@@ -811,7 +811,7 @@ class PatchManagerLayoutMixin:
                             pbar.setFormat(
                                 "✅ OK!"
                                 if is_de
-                                else "✅ Done!"
+                                else "✅ Completato!"
                             )
 
                     except Exception as e:
@@ -1713,63 +1713,63 @@ class PatchManagerLayoutMixin:
                     "patch_create",
                     callback_patch_create,
                     "Erstellt einen neuen Patch aus den aktuellen Änderungen",
-                    "Creates a new patch from current changes",
+                    "Crea una nuova patch dalle modifiche correnti.",
                 ),
 
                 (
                     "patch_renew",
                     callback_patch_renew,
                     "Erneuert den vorhandenen Patch im Arbeitsverzeichnis",
-                    "Renews the existing patch in work directory",
+                    "Rinnova la patch esistente nella cartella di lavoro.",
                 ),
 
                 (
                     "patch_check",
                     callback_patch_check,
                     "Prüft, ob der Patch sauber auf den Quellcode anwendbar ist",
-                    "Checks if the patch can be applied cleanly",
+                    "Verifica se la patch può essere applicata senza errori.",
                 ),
 
                 (
                     "patch_apply",
                     callback_patch_apply,
                     "Wendet den Patch permanent auf die OSCam-Sourcen an",
-                    "Applies the patch permanently to OSCam sources",
+                    "Applica definitivamente la patch ai sorgenti OSCam.",
                 ),
 
                 (
                     "patch_zip",
                     callback_patch_zip,
                     "Packt alle Patch-Dateien in ein ZIP-Archiv",
-                    "Compresses all patch files into a ZIP archive",
+                    "Comprimi tutti i file patch in un archivio ZIP.",
                 ),
 
                 (
                     "backup_old",
                     callback_backup_old,
                     "Sichert den aktuellen Stand in den Backup-Ordner",
-                    "Backs up the current state to backup folder",
+                    "Salva una copia dello stato attuale nella cartella di backup.",
                 ),
 
                 (
                     "clean_folder",
                     callback_clean_folder,
                     "Löscht temporäre Dateien im Patch-Verzeichnis",
-                    "Deletes temporary files in patch directory",
+                    "Elimina i file temporanei dalla cartella delle patch.",
                 ),
 
                 (
                     "change_old_dir",
                     callback_change_old_dir,
                     "Wählt ein anderes Verzeichnis für alte Patches aus",
-                    "Selects a different directory for old patches",
+                    "Seleziona una cartella diversa per le vecchie patch.",
                 ),
 
                 (
                     "exit",
                     callback_exit,
                     "Beendet das Programm sicher",
-                    "Exit the program safely",
+                    "Chiude il programma in sicurezza.",
                 ),
             ]
 

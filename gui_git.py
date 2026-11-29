@@ -704,7 +704,7 @@ class PatchManagerGitMixin:
                 "✅ Fertig!"
                 if is_de
                 else
-                "✅ Done!",
+                "✅ Completato!",
                 visible_seconds=3
             )
 
