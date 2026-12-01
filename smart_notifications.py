@@ -278,10 +278,14 @@ class SmartNotificationsDialog(QDialog):
         controls.addWidget(self.filter_combo, 1)
 
         refresh = QPushButton(self.tr("Prüfen / Aktualisieren", "Scan / refresh"))
+        from icons import set_lucide_icon
+        set_lucide_icon(refresh, "refresh-cw")
         refresh.clicked.connect(self.refresh_notifications)
         controls.addWidget(refresh)
 
         mark_all = QPushButton(self.tr("Alle gelesen", "Mark all read"))
+        from icons import set_lucide_icon
+        set_lucide_icon(mark_all, "circle-check")
         mark_all.clicked.connect(self._mark_all_read)
         controls.addWidget(mark_all)
         layout.addLayout(controls)
@@ -324,10 +328,14 @@ class SmartNotificationsDialog(QDialog):
 
         mark_read = QPushButton(self.tr("Ausgewählte gelesen",
                                         "Mark selected read"))
+        from icons import set_lucide_icon
+        set_lucide_icon(mark_read, "check")
         mark_read.clicked.connect(self._mark_selected_read)
         footer.addWidget(mark_read)
 
         close = QPushButton(self.tr("Schließen", "Close"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close, "x")
         close.clicked.connect(self.close)
         footer.addWidget(close)
         layout.addLayout(footer)

@@ -168,6 +168,8 @@ class SSHTerminalDialog(QDialog):
         connection.addWidget(self.username)
 
         self.profiles_button = QPushButton("Profili")
+        from icons import set_lucide_icon
+        set_lucide_icon(self.profiles_button, "bookmark")
         self.profiles_button.clicked.connect(self.open_profiles)
         connection.addWidget(self.profiles_button)
 
@@ -182,9 +184,17 @@ class SSHTerminalDialog(QDialog):
         buttons = QHBoxLayout()
 
         self.connect_button = QPushButton("Connetti")
+        from icons import set_lucide_icon
+        set_lucide_icon(self.connect_button, "plug")
         self.disconnect_button = QPushButton("Disconnetti")
+        from icons import set_lucide_icon
+        set_lucide_icon(self.disconnect_button, "unplug")
         self.clear_button = QPushButton("Pulisci console")
+        from icons import set_lucide_icon
+        set_lucide_icon(self.clear_button, "trash-2")
         self.close_button = QPushButton("Chiudi")
+        from icons import set_lucide_icon
+        set_lucide_icon(self.close_button, "x")
 
         self.disconnect_button.setEnabled(False)
 

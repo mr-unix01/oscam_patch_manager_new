@@ -277,8 +277,12 @@ class PatchManagerLogsMixin:
             result_layout.addWidget(result_text, 1)
             button_row = QHBoxLayout()
             copy_button = QPushButton("Text kopieren" if is_de else "Copia testo" if is_it else "Copy text", result_dialog)
+            from icons import set_lucide_icon
+            set_lucide_icon(copy_button, "clipboard-copy")
             copy_button.clicked.connect(lambda: QApplication.clipboard().setText(result_text.toPlainText()))
             close_button = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close", result_dialog)
+            from icons import set_lucide_icon
+            set_lucide_icon(close_button, "x")
             close_button.clicked.connect(result_dialog.accept)
             for button in (copy_button, close_button):
                 button.setMinimumSize(160, 46)
@@ -1006,6 +1010,8 @@ class PatchManagerLogsMixin:
                 text_view.setPlainText(("Log konnte nicht gelesen werden: " if is_de else "Impossibile leggere il log: " if is_it else "Could not read log: ") + str(exc))
             preview_layout.addWidget(text_view, 1)
             close_preview = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+            from icons import set_lucide_icon
+            set_lucide_icon(close_preview, "x")
             close_preview.clicked.connect(preview.accept)
             preview_layout.addWidget(close_preview)
             preview.exec()
@@ -1059,6 +1065,8 @@ class PatchManagerLogsMixin:
             except OSError as exc:
                 diff_view.setPlainText(("Vergleich fehlgeschlagen: " if is_de else "Confronto non riuscito: " if is_it else "Comparison failed: ") + str(exc))
             close_diff = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+            from icons import set_lucide_icon
+            set_lucide_icon(close_diff, "x")
             close_diff.clicked.connect(diff_dialog.accept)
             diff_layout.addWidget(close_diff)
             diff_dialog.exec()
@@ -1192,6 +1200,8 @@ class PatchManagerLogsMixin:
             result_text.setPlainText("\n".join(lines))
             result_layout.addWidget(result_text, 1)
             close_result = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+            from icons import set_lucide_icon
+            set_lucide_icon(close_result, "x")
             close_result.clicked.connect(result_dialog.accept)
             result_layout.addWidget(close_result)
             result_dialog.exec()
@@ -1242,6 +1252,8 @@ class PatchManagerLogsMixin:
             lines.extend(["", ("Hinweis: Fehler- und Warnungszahlen beruhen auf Textmustern; sie sind keine vollständige Compilerdiagnose." if is_de else "Nota: i conteggi si basano su modelli testuali e non costituiscono una diagnosi completa del compilatore." if is_it else "Note: error and warning counts are based on text patterns; they are not a complete compiler diagnosis.")])
             summary_text.setPlainText("\n".join(lines))
             close_summary = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+            from icons import set_lucide_icon
+            set_lucide_icon(close_summary, "x")
             close_summary.clicked.connect(summary_dialog.accept)
             summary_layout.addWidget(close_summary)
             summary_dialog.exec()
@@ -1302,6 +1314,8 @@ class PatchManagerLogsMixin:
                 result_text.setPlainText(header + ("Keine Auffälligkeiten nach den einfachen Plausibilitätsprüfungen gefunden. Das bestätigt nicht die fachliche Richtigkeit des Logs." if is_de else
                                                     "Nessuna anomalia rilevata dai controlli di base. Questo non garantisce la correttezza del log." if is_it else "No issues found by these basic sanity checks. This does not certify the log's correctness."))
             close_result = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+            from icons import set_lucide_icon
+            set_lucide_icon(close_result, "x")
             close_result.clicked.connect(result_dialog.accept)
             result_layout.addWidget(close_result)
             result_dialog.exec()
@@ -1312,6 +1326,8 @@ class PatchManagerLogsMixin:
         action_row2 = QHBoxLayout()
         action_row3 = QHBoxLayout()
         refresh_button = QPushButton("Aktualisieren" if is_de else "Aggiorna" if is_it else "Refresh")
+        from icons import set_lucide_icon
+        set_lucide_icon(refresh_button, "refresh-cw")
         refresh_button.setToolTip("Log-Liste neu einlesen (F5)." if is_de else "Aggiorna l'elenco dei log (F5)." if is_it else "Reload the log list (F5).")
         refresh_button.clicked.connect(lambda: safe_callback(refresh))
         search_input.textChanged.connect(lambda _text: safe_callback(render_rows))
@@ -1319,6 +1335,8 @@ class PatchManagerLogsMixin:
         issue_filter.currentTextChanged.connect(lambda _text: safe_callback(render_rows))
         table.cellDoubleClicked.connect(lambda row, column: safe_callback(preview_log, row, column))
         open_selected_button = QPushButton("Ausgewähltes Log öffnen" if is_de else "Apri log selezionato" if is_it else "Open selected log")
+        from icons import set_lucide_icon
+        set_lucide_icon(open_selected_button, "folder-open")
         open_selected_button.setToolTip("Vorschau des ausgewählten Logs öffnen (Enter)." if is_de else "Apri l'anteprima del log selezionato (Invio)." if is_it else "Open a preview of the selected log (Enter).")
         def open_selected_log():
             row = table.currentRow()
@@ -1369,6 +1387,8 @@ class PatchManagerLogsMixin:
             except OSError as exc:
                 findings_text.setPlainText(("Log konnte nicht gelesen werden: " if is_de else "Impossibile leggere il log: " if is_it else "Could not read log: ") + str(exc))
             close_findings = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+            from icons import set_lucide_icon
+            set_lucide_icon(close_findings, "x")
             close_findings.clicked.connect(findings_dialog.accept)
             findings_layout.addWidget(close_findings)
             findings_dialog.exec()
@@ -1509,27 +1529,43 @@ class PatchManagerLogsMixin:
                 )
 
         summary_button = QPushButton("Build-Übersicht" if is_de else "Riepilogo compilazioni" if is_it else "Build summary")
+        from icons import set_lucide_icon
+        set_lucide_icon(summary_button, "activity")
         summary_button.setToolTip("Zusammenfassung aller gefundenen Logs anzeigen." if is_de else "Mostra un riepilogo di tutti i log trovati." if is_it else "Show a summary of all discovered logs.")
         summary_button.clicked.connect(lambda: safe_callback(show_build_summary))
         integrity_button = QPushButton("Logs prüfen" if is_de else "Verifica log" if is_it else "Check logs")
+        from icons import set_lucide_icon
+        set_lucide_icon(integrity_button, "file-check")
         integrity_button.setToolTip("Prüft einfache Auffälligkeiten, ohne Dateien zu verändern." if is_de else "Verifica le anomalie dei log senza modificare i file." if is_it else "Checks basic log anomalies without modifying files.")
         integrity_button.clicked.connect(lambda: safe_callback(check_log_integrity))
         duplicates_button = QPushButton("Duplikate prüfen" if is_de else "Cerca duplicati" if is_it else "Find duplicates")
+        from icons import set_lucide_icon
+        set_lucide_icon(duplicates_button, "search")
         duplicates_button.setToolTip("Byte-identische Logs anhand SHA-256 finden; Dateien bleiben unverändert." if is_de else "Cerca log identici tramite SHA-256 senza modificare i file." if is_it else "Find byte-identical logs using SHA-256; files remain unchanged.")
         duplicates_button.clicked.connect(lambda: safe_callback(find_duplicate_logs))
         compare_button = QPushButton("Logs vergleichen" if is_de else "Confronta log" if is_it else "Compare logs")
+        from icons import set_lucide_icon
+        set_lucide_icon(compare_button, "file-diff")
         compare_button.setToolTip("Genau zwei Logs auswählen und Unterschiede anzeigen." if is_de else "Seleziona due log per visualizzare le differenze." if is_it else "Select exactly two logs to view their differences.")
         compare_button.clicked.connect(lambda: safe_callback(compare_selected_logs))
         findings_button = QPushButton("Fehler/Warnungen" if is_de else "Errori/Avvisi" if is_it else "Errors/Warnings")
+        from icons import set_lucide_icon
+        set_lucide_icon(findings_button, "triangle-alert")
         findings_button.setToolTip("Erkannte Fehler- und Warnungszeilen des ausgewählten Logs anzeigen." if is_de else "Mostra le righe con errori e avvisi del log selezionato." if is_it else "Show detected error and warning lines from the selected log.")
         findings_button.clicked.connect(lambda: safe_callback(show_log_findings))
         report_button = QPushButton("Analysebericht speichern…" if is_de else "Salva report analisi…" if is_it else "Save analysis report…")
+        from icons import set_lucide_icon
+        set_lucide_icon(report_button, "save")
         report_button.setToolTip("Einen Textbericht zum ausgewählten Log speichern." if is_de else "Salva un report testuale del log selezionato." if is_it else "Save a text report for the selected log.")
         report_button.clicked.connect(lambda: safe_callback(save_log_analysis_report))
         digest_button = QPushButton("Fehlerübersicht exportieren…" if is_de else "Esporta riepilogo errori…" if is_it else "Export error digest…")
+        from icons import set_lucide_icon
+        set_lucide_icon(digest_button, "download")
         digest_button.setToolTip("Fehler-/Warnungstreffer der aktuell gefilterten Logs gesammelt exportieren." if is_de else "Errore di esportazione/warning matches for the currently filtered logs in one report." if is_it else "Export error/warning matches for the currently filtered logs in one report.")
         digest_button.clicked.connect(lambda: safe_callback(export_filtered_error_digest))
         live_button = QPushButton("Live-Aktualisierung: AUS" if is_de else "Aggiornamento: OFF" if is_it else "Live refresh: OFF")
+        from icons import set_lucide_icon
+        set_lucide_icon(live_button, "refresh-cw")
         live_button.setToolTip("Automatische Aktualisierung alle 10 Sekunden ein-/ausschalten." if is_de else "Attiva o disattiva l'aggiornamento automatico ogni 10 secondi." if is_it else "Toggle automatic refresh every 10 seconds.")
         live_timer = QTimer(dialog)
         live_timer.setInterval(10000)
@@ -1545,9 +1581,13 @@ class PatchManagerLogsMixin:
                                 else (("Aggiornamento: ON" if live_enabled["value"] else "Aggiornamento: OFF") if is_it else ("Live refresh: ON" if live_enabled["value"] else "Live refresh: OFF")))
         live_button.clicked.connect(lambda: safe_callback(toggle_live_refresh))
         export_button = QPushButton("CSV exportieren…" if is_de else "Esporta CSV…" if is_it else "Export CSV…")
+        from icons import set_lucide_icon
+        set_lucide_icon(export_button, "download")
         export_button.setToolTip("Aktuell gefilterte Logs als CSV speichern." if is_de else "Salva i log filtrati in formato CSV." if is_it else "Save the currently filtered logs as CSV.")
         export_button.clicked.connect(lambda: safe_callback(export_csv))
         json_export_button = QPushButton("JSON exportieren…" if is_de else "Esporta JSON…" if is_it else "Export JSON…")
+        from icons import set_lucide_icon
+        set_lucide_icon(json_export_button, "download")
         json_export_button.setToolTip(
             "Aktuell gefilterte Logs als JSON exportieren, ohne vorhandene Dateien zu überschreiben."
             if is_de else
@@ -1555,6 +1595,8 @@ class PatchManagerLogsMixin:
         )
         json_export_button.clicked.connect(lambda: safe_callback(export_json))
         close_button = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.setToolTip("Build-Log-Verlauf schließen." if is_de else "Chiudi la cronologia compilazioni." if is_it else "Close build log history.")
         close_button.clicked.connect(dialog.accept)
         dialog.finished.connect(live_timer.stop)
@@ -1689,7 +1731,11 @@ class PatchManagerLogsMixin:
         search.textChanged.connect(refresh_events)
         buttons = QHBoxLayout()
         export_button = QPushButton("Gefiltert exportieren…" if is_de else "Esporta eventi filtrati…" if is_it else "Export filtered…")
+        from icons import set_lucide_icon
+        set_lucide_icon(export_button, "download")
         close_button = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         def export_events():
             path, _ = QFileDialog.getSaveFileName(dialog,
                 "Ereignisse exportieren" if is_de else "Esporta eventi" if is_it else "Export events",
@@ -2212,12 +2258,18 @@ class PatchManagerLogsMixin:
 
         buttons = QHBoxLayout()
         refresh_button = QPushButton("Jetzt aktualisieren" if is_de else "Aggiorna" if is_it else "Refresh now")
+        from icons import set_lucide_icon
+        set_lucide_icon(refresh_button, "refresh-cw")
         refresh_button.setToolTip("System, Werkzeuge und Build-Logs erneut lesend prüfen." if is_de else "Verifica nuovamente sistema, strumenti e log senza modificarli." if is_it else "Re-check system, tools and build logs without modifying them.")
         refresh_button.clicked.connect(refresh)
         save_button = QPushButton("Bericht speichern…" if is_de else "Salva report…" if is_it else "Save report…")
+        from icons import set_lucide_icon
+        set_lucide_icon(save_button, "save")
         save_button.setToolTip("Aktuelle Diagnose als JSON-Datei exportieren." if is_de else "Esporta la diagnostica in formato JSON." if is_it else "Export the current diagnostics as a JSON file.")
         save_button.clicked.connect(save_report)
         auto_refresh_button = QPushButton("Live-Aktualisierung: AUS" if is_de else "Aggiornamento: OFF" if is_it else "Live refresh: OFF")
+        from icons import set_lucide_icon
+        set_lucide_icon(auto_refresh_button, "refresh-cw")
         auto_refresh_button.setCheckable(True)
         auto_refresh_button.setToolTip(
             "Aktualisiert Diagnose und Log-Status alle 5 Sekunden. Startet oder beendet keine Builds."
@@ -2238,9 +2290,13 @@ class PatchManagerLogsMixin:
 
         auto_refresh_button.toggled.connect(toggle_auto_refresh)
         close_button = QPushButton("Schließen" if is_de else "Chiudi" if is_it else "Close")
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.setToolTip("Build-Log-Verlauf schließen." if is_de else "Chiudi la diagnostica." if is_it else "Close build log history.")
         close_button.clicked.connect(dialog.accept)
         event_history_button = QPushButton("Ereignishistorie…" if is_de else "Cronologia eventi…" if is_it else "Event history…")
+        from icons import set_lucide_icon
+        set_lucide_icon(event_history_button, "history")
         event_history_button.setToolTip("Gespeicherte Fehler, Warnungen und Erfolge filtern und exportieren." if is_de else "Filtra ed esporta errori, avvisi e operazioni riuscite." if is_it else "Filter and export saved errors, warnings and successes.")
         event_history_button.clicked.connect(self.open_event_history_viewer)
         for button in (event_history_button, refresh_button,

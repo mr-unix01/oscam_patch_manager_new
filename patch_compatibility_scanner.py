@@ -122,12 +122,18 @@ class PatchCompatibilityDialog(QDialog):
         self.add_button = QPushButton(self._tr(
             "Patch-Dateien hinzufügen", "Add patch files"
         ))
+        from icons import set_lucide_icon
+        set_lucide_icon(self.add_button, "plus")
         self.remove_button = QPushButton(self._tr(
             "Auswahl entfernen", "Remove selected"
         ))
+        from icons import set_lucide_icon
+        set_lucide_icon(self.remove_button, "minus")
         self.scan_button = QPushButton(self._tr(
             "Kompatibilität prüfen", "Check compatibility"
         ))
+        from icons import set_lucide_icon
+        set_lucide_icon(self.scan_button, "search")
         buttons.addWidget(self.add_button)
         buttons.addWidget(self.remove_button)
         buttons.addWidget(self.scan_button)
@@ -142,6 +148,8 @@ class PatchCompatibilityDialog(QDialog):
         layout.addWidget(self.results, 2)
 
         close_button = QPushButton(self._tr("Schließen", "Close"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.clicked.connect(self.close)
         layout.addWidget(close_button)
 

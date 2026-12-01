@@ -412,10 +412,10 @@ class AIAssistantDialog(QDialog):
 
         buttons = QHBoxLayout()
         self.send_button = QPushButton(
-            "➤ Invia" if self.is_it else "➤ Senden" if self.is_de else "➤ Send"
+            "Invia" if self.is_it else "Senden" if self.is_de else "Send"
         )
         self.test_api_button = QPushButton(
-            "🔑 Test API" if self.is_it else "🔑 API testen" if self.is_de else "🔑 Test API"
+            "Test API" if self.is_it else "API testen" if self.is_de else "Test API"
         )
         self.clear_button = QPushButton(
             "Svuota chat" if self.is_it else "Chat leeren" if self.is_de else "Clear chat"
@@ -427,6 +427,12 @@ class AIAssistantDialog(QDialog):
                        self.clear_button, close_button):
             button.setMinimumSize(150, 46)
             button.setStyleSheet("font-size: 18px; font-weight: bold;")
+
+        from icons import set_lucide_icon
+        set_lucide_icon(self.send_button, "send")
+        set_lucide_icon(self.test_api_button, "circle-help")
+        set_lucide_icon(self.clear_button, "trash-2")
+        set_lucide_icon(close_button, "x")
         buttons.addWidget(self.send_button)
         buttons.addWidget(self.test_api_button)
         buttons.addWidget(self.clear_button)

@@ -194,6 +194,8 @@ class AchievementDialog(QDialog):
         buttons = QHBoxLayout()
         buttons.addStretch(1)
         close_button = QPushButton("Chiudi" if is_it else "Schließen" if is_de else "Close")
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.setFixedSize(200, 42)
         close_button.clicked.connect(self.accept)
         buttons.addWidget(close_button)

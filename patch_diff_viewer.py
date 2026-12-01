@@ -49,6 +49,8 @@ class PatchDiffViewer(QDialog):
         patch_layout.addLayout(patch_form)
 
         self.patch_button = QPushButton()
+        from icons import set_lucide_icon
+        set_lucide_icon(self.patch_button, "file-diff")
         self.patch_button.clicked.connect(self.compare_patches)
         patch_layout.addWidget(self.patch_button)
 
@@ -70,6 +72,8 @@ class PatchDiffViewer(QDialog):
         git_layout.addLayout(git_form)
 
         self.git_button = QPushButton()
+        from icons import set_lucide_icon
+        set_lucide_icon(self.git_button, "git-commit-horizontal")
         self.git_button.clicked.connect(self.compare_commits)
         git_layout.addWidget(self.git_button)
 
@@ -89,9 +93,13 @@ class PatchDiffViewer(QDialog):
         buttons.addStretch()
 
         self.export_button = QPushButton()
+        from icons import set_lucide_icon
+        set_lucide_icon(self.export_button, "save")
         self.export_button.clicked.connect(self.export_html)
 
         self.close_button = QPushButton()
+        from icons import set_lucide_icon
+        set_lucide_icon(self.close_button, "x")
         self.close_button.clicked.connect(self.close)
 
         buttons.addWidget(self.export_button)
@@ -104,7 +112,11 @@ class PatchDiffViewer(QDialog):
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(edit)
 
-        button = QPushButton("...")
+        button = QPushButton("")
+        from icons import set_lucide_icon
+        set_lucide_icon(button, "file-text")
+        button.setAccessibleName("Seleziona file")
+        button.setToolTip("Seleziona file")
         button.setFixedWidth(40)
         button.clicked.connect(lambda: self.choose_file(edit))
         row.addWidget(button)
@@ -116,7 +128,11 @@ class PatchDiffViewer(QDialog):
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.repo)
 
-        button = QPushButton("...")
+        button = QPushButton("")
+        from icons import set_lucide_icon
+        set_lucide_icon(button, "folder-open")
+        button.setAccessibleName("Seleziona repository")
+        button.setToolTip("Seleziona repository")
         button.setFixedWidth(40)
         button.clicked.connect(self.choose_repo)
         row.addWidget(button)

@@ -221,6 +221,10 @@ class StartupSettingsDialog(QDialog):
                 combo.addItem(filename, filename)
 
             preview = QPushButton(self._tr("▶", "▶"))
+            from icons import set_lucide_icon
+            set_lucide_icon(preview, "play")
+            preview.setText("")
+            preview.setAccessibleName("Anteprima")
             preview.setToolTip(self._tr(
                 "Ausgewählte Datei abspielen",
                 "Play selected file"
@@ -256,14 +260,20 @@ class StartupSettingsDialog(QDialog):
         buttons.addStretch(1)
 
         self.preview_button = QPushButton(self._tr("Vorschau", "Preview"))
+        from icons import set_lucide_icon
+        set_lucide_icon(self.preview_button, "play")
         self.preview_button.clicked.connect(self._preview)
         buttons.addWidget(self.preview_button)
 
         save_button = QPushButton(self._tr("Speichern", "Save"))
+        from icons import set_lucide_icon
+        set_lucide_icon(save_button, "save")
         save_button.clicked.connect(self._save)
         buttons.addWidget(save_button)
 
         close_button = QPushButton(self._tr("Schließen", "Close"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.clicked.connect(self.close)
         buttons.addWidget(close_button)
 

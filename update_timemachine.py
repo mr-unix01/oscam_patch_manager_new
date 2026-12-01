@@ -72,6 +72,8 @@ class UpdateTimeMachineDialog(QDialog):
         controls.addWidget(self.archive_combo, 1)
 
         self.refresh_button = QPushButton(self.tr("Aktualisieren", "Refresh"))
+        from icons import set_lucide_icon
+        set_lucide_icon(self.refresh_button, "refresh-cw")
         self.refresh_button.clicked.connect(self.refresh_archives)
         controls.addWidget(self.refresh_button)
 
@@ -134,10 +136,14 @@ class UpdateTimeMachineDialog(QDialog):
         self.restore_button = QPushButton(
             self.tr("Auswahl wiederherstellen", "Restore selection")
         )
+        from icons import set_lucide_icon
+        set_lucide_icon(self.restore_button, "archive-restore")
         self.restore_button.clicked.connect(self._restore_selected)
         footer.addWidget(self.restore_button)
 
         close_button = QPushButton(self.tr("Schließen", "Close"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.clicked.connect(self.close)
         footer.addWidget(close_button)
 

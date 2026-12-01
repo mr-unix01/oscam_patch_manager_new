@@ -184,6 +184,17 @@ class ManageBoxesDialog(QDialog):
             ("Chiudi", self.accept),
         ]:
             button = QPushButton(label)
+            from icons import set_lucide_icon
+
+            box_icons = {
+                "Nuovo": "plus",
+                "Salva": "save",
+                "Elimina": "trash-2",
+                "Importa profili": "download",
+                "Chiudi": "x",
+            }
+
+            set_lucide_icon(button, box_icons[label])
             button.clicked.connect(callback)
             buttons.addWidget(button)
 
@@ -202,6 +213,8 @@ class ManageBoxesDialog(QDialog):
             key=lambda b: b["name"].casefold()
         ):
             item = QListWidgetItem(box["name"])
+            from icons import lucide_icon
+            item.setIcon(lucide_icon("server", "#00FFFF"))
             item.setData(
                 Qt.ItemDataRole.UserRole, box["id"]
             )
@@ -410,12 +423,18 @@ class WebIFManagerDialog(QDialog):
         buttons = QHBoxLayout()
 
         refresh = QPushButton("Aggiorna stato")
+        from icons import set_lucide_icon
+        set_lucide_icon(refresh, "refresh-cw")
         refresh.clicked.connect(self.check_all)
 
         manage = QPushButton("Gestisci box...")
+        from icons import set_lucide_icon
+        set_lucide_icon(manage, "settings")
         manage.clicked.connect(self.manage_boxes)
 
         close = QPushButton("Chiudi")
+        from icons import set_lucide_icon
+        set_lucide_icon(close, "x")
         close.clicked.connect(self.close)
 
         buttons.addWidget(refresh)
@@ -467,6 +486,8 @@ class WebIFManagerDialog(QDialog):
             button = QPushButton(
                 box["name"] + "\n" + (url.toString() if not url.isEmpty() else "Porta da configurare")
             )
+            from icons import set_lucide_icon
+            set_lucide_icon(button, "monitor")
             button.setEnabled(not url.isEmpty())
             button.setMinimumHeight(65)
             button.setFont(

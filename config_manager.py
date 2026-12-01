@@ -114,12 +114,11 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
             blink_speed = current_cfg.get("blink_speed", 500)
             led_globally_on = current_cfg.get("led_enabled", True)
 
-            timer = getattr(
-                gui_instance, "master_timer", getattr(gui_instance, "blink_timer", None)
-            )
+            timer = getattr(gui_instance, "blink_timer", None)
             if timer:
                 if (
                     getattr(gui_instance, "is_loading", False)
+                    or blink_speed <= 0
                     or blink_speed >= 950
                     or not led_globally_on
                 ):
@@ -448,13 +447,13 @@ def load_config(gui_instance=None):
                 gui_instance.toggle_leds(led_enabled)
             
             blink_speed = cfg.get("blink_speed", 500)
-            timer = getattr(gui_instance, "master_timer", getattr(gui_instance, "blink_timer", None))
+            timer = getattr(gui_instance, "blink_timer", None)
             
             if timer:
                 timer.setInterval(max(10, blink_speed))
-                if led_enabled and not timer.isActive():
+                if led_enabled and 0 < blink_speed < 950 and not timer.isActive():
                     timer.start()
-                elif not led_enabled:
+                elif not led_enabled or blink_speed <= 0 or blink_speed >= 950:
                     timer.stop()
                     if hasattr(gui_instance, "force_user_leds_static"):
                         gui_instance.force_user_leds_static()

@@ -196,6 +196,17 @@ class ConnectionProfilesDialog(QDialog):
             ("Chiudi", self.reject),
         ]:
             button = QPushButton(label)
+
+            from icons import set_lucide_icon
+            profile_icons = {
+                "Nuovo": "plus",
+                "Salva": "save",
+                "Elimina": "trash-2",
+                "Seleziona": "check",
+                "Chiudi": "x",
+            }
+
+            set_lucide_icon(button, profile_icons[label])
             button.clicked.connect(callback)
             buttons.addWidget(button)
 
@@ -280,6 +291,8 @@ class ConnectionProfilesDialog(QDialog):
             key=lambda p: p["name"].lower()
         ):
             item = QListWidgetItem(profile["name"])
+            from icons import lucide_icon
+            item.setIcon(lucide_icon("server", "#00FFFF"))
 
             item.setData(
                 Qt.ItemDataRole.UserRole,

@@ -1683,3 +1683,16 @@ TEXTS["it"].update({'achievement_tooltip': 'Visualizza i risultati e i progressi
  's3_repo_combo_tooltip': 'Seleziona il repository da utilizzare per installare S3.',
  'stats_tooltip': 'Attiva o disattiva le statistiche di utilizzo.',
  'system_diagnostics_tooltip': 'Controlla il sistema, gli strumenti e i log senza avviare una compilazione.'})
+
+
+# Etichette dei pulsanti dotati di icone Lucide
+for _key in (
+    "backup_button", "backup_button_text",
+    "patch_online_button", "patch_online_download",
+    "matrix_mode", "matrix_btn_exit", "matrix_btn_enter",
+    "theme_button", "modifier_button_text",
+):
+    if _key in TEXTS["it"]:
+        TEXTS["it"][_key] = TEXTS["it"][_key].lstrip(
+            "💾🌐👤🔙📟🌓☀️▶️ "
+        )

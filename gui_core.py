@@ -51,18 +51,21 @@ class PatchManagerCoreMixin:
         self._idle_anim.setEasingCurve(QEasingCurve.Type.InOutSine)
         self._idle_anim.setLoopCount(-1)
 
+        idle_format = pb.format()
+
         def update_style(value):
-            if pb.value() == 0:
-                color = current_diff_colors.get("fg", "#00FF00")
+            if pb.value() == 0 and pb.format() == idle_format:
+                color = "#00FFFF"
                 pb.setStyleSheet(
                     f"""
                     QProgressBar {{
-                        border: 1px solid {color};
+                        border: 1px solid #FF0000;
                         border-radius: 8px;
                         background-color: #000;
                         text-align: center;
                         color: {color};
                         font-weight: bold;
+                        font-size: 18px;
                     }}
                     QProgressBar::chunk {{
                         background-color: {color};
@@ -264,7 +267,7 @@ class PatchManagerCoreMixin:
             self.btn_theme.setStyleSheet(
                 "background-color: #DDD; color: #222; border: 1px solid #BBB; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
-            self.btn_theme.setText("☀️ Light Mode")
+            self.btn_theme.setText("Light Mode")
 
             pbar = getattr(self, "progress_bar", None)
             if pbar:
@@ -286,7 +289,7 @@ class PatchManagerCoreMixin:
             self.btn_theme.setStyleSheet(
                 "background-color: #3D3D3D; color: #EEE; border: 1px solid #555; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
-            self.btn_theme.setText("🌓 Dark Mode")
+            self.btn_theme.setText("Dark Mode")
 
             pbar = getattr(self, "progress_bar", None)
             if pbar:
@@ -315,7 +318,7 @@ class PatchManagerCoreMixin:
             self.btn_theme.setStyleSheet(
                 "background-color: #000000; color: #00FF00; border: 1px solid #00FF00; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
-            self.btn_theme.setText("📟 Matrix Mode")
+            self.btn_theme.setText("Matrix Mode")
 
             pbar = getattr(self, "progress_bar", None)
             if pbar:
@@ -339,6 +342,10 @@ class PatchManagerCoreMixin:
                     json.dump(cfg, f, indent=4, ensure_ascii=False)
         except Exception as e:
             print(f"⚠️ Fehler beim Speichern des Themes: {e}")
+
+        # Aggiornamento icone Lucide dopo il cambio tema
+        from icons import refresh_lucide_icons
+        refresh_lucide_icons(self)
 
 
     def show_info(self):
@@ -2361,6 +2368,10 @@ class PatchManagerCoreMixin:
 
         except RuntimeError:
             pass
+
+        # Aggiornamento icone Lucide dopo il cambio tema
+        from icons import refresh_lucide_icons
+        refresh_lucide_icons(self)
 
     def run_action(self, action_func):
         """

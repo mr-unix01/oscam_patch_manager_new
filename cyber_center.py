@@ -284,6 +284,23 @@ class CyberCenterDialog(QDialog):
                 "MODUL ÖFFNEN  →",
                 "OPEN MODULE  →"
             ))
+            from icons import set_lucide_icon
+
+            module_icons = {
+                "dashboard": "layout-dashboard",
+                "terminal": "terminal",
+                "timemachine": "history",
+                "statistics": "activity",
+                "notifications": "info",
+                "backup": "archive-restore",
+                "startup": "power",
+                "compatibility": "shield-check",
+                "radar": "search",
+            }
+
+            set_lucide_icon(button, module_icons[key])
+            button.setIconSize(QSize(24, 24))
+            button.setText(button.text().rstrip(" →"))
             button.setObjectName("moduleButton")
             button.setMinimumHeight(46)
             button.setToolTip(self._tr(
@@ -316,6 +333,9 @@ class CyberCenterDialog(QDialog):
         footer.setObjectName("footerLabel")
 
         close_button = QPushButton(self._tr("SCHLIESSEN", "CLOSE"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
+        close_button.setIconSize(QSize(24, 24))
         close_button.setObjectName("closeButton")
         close_button.setMinimumSize(160, 46)
         close_button.setToolTip(self._tr(

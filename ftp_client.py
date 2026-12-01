@@ -7,6 +7,7 @@ import posixpath
 import paramiko
 
 from pathlib import Path
+from icons import set_lucide_icon, lucide_icon
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
@@ -99,7 +100,9 @@ class FTPClientDialog(QDialog):
             connection.addWidget(widget)
 
         self.connect_button = QPushButton("Connetti")
+        set_lucide_icon(self.connect_button, "plug")
         self.disconnect_button = QPushButton("Disconnetti")
+        set_lucide_icon(self.disconnect_button, "unplug")
 
         self.connect_button.clicked.connect(
             self.connect_remote
@@ -118,6 +121,7 @@ class FTPClientDialog(QDialog):
         connection.addWidget(self.disconnect_button)
 
         self.profiles_button = QPushButton("Profili")
+        set_lucide_icon(self.profiles_button, "bookmark")
         self.profiles_button.clicked.connect(self.open_profiles)
         connection.addWidget(self.profiles_button)
 
@@ -211,13 +215,25 @@ class FTPClientDialog(QDialog):
             ("Aggiorna", self.refresh_all),
         ]
 
+        action_icons = {
+            "Carica →": "upload",
+            "← Scarica": "download",
+            "Nuova cartella": "folder-plus",
+            "Rinomina": "pencil",
+            "Elimina": "trash-2",
+            "Permessi CHMOD": "shield-check",
+            "Aggiorna": "refresh-cw",
+        }
+
         for label, callback in actions:
             button = QPushButton(label)
+            set_lucide_icon(button, action_icons[label])
             button.clicked.connect(callback)
             buttons.addWidget(button)
             self.remote_buttons.append(button)
 
         close_button = QPushButton("Chiudi")
+        set_lucide_icon(close_button, "x")
         close_button.clicked.connect(self.close)
         buttons.addWidget(close_button)
 
@@ -479,14 +495,11 @@ class FTPClientDialog(QDialog):
             0, Qt.ItemDataRole.UserRole, directory
         )
 
-        icon_type = (
-            self.style().StandardPixmap.SP_DirIcon
-            if directory else
-            self.style().StandardPixmap.SP_FileIcon
-        )
-
         item.setIcon(
-            0, self.style().standardIcon(icon_type)
+            0, lucide_icon(
+                "folder-open" if directory else "file-text",
+                "#00FFFF"
+            )
         )
 
         tree.addTopLevelItem(item)

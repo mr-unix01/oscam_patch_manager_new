@@ -102,6 +102,8 @@ class BackupExplorerDialog(QDialog):
         controls.addWidget(self.source_combo)
 
         refresh = QPushButton(self.tr("Aktualisieren", "Refresh"))
+        from icons import set_lucide_icon
+        set_lucide_icon(refresh, "refresh-cw")
         refresh.clicked.connect(self.refresh_backups)
         controls.addWidget(refresh)
         layout.addLayout(controls)
@@ -164,6 +166,8 @@ class BackupExplorerDialog(QDialog):
         footer.addWidget(self.status_label, 1)
 
         close = QPushButton(self.tr("Schließen", "Close"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close, "x")
         close.clicked.connect(self.close)
         footer.addWidget(close)
         layout.addLayout(footer)

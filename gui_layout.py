@@ -5,15 +5,19 @@ are imported from gui_support to keep behavior consistent across modules.
 """
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
 from gui_helpers import _PatchCreateWorker
+from icons import set_lucide_icon
 
 
 class PatchManagerLayoutMixin:
     """Patch Manager Layout"""
 
     def create_buttons(self):
-        self.btn_s3 = QPushButton("🚀 Install S3")
-        self.btn_s4 = QPushButton("🚀 Install S4")
-        self.btn_ncam = QPushButton("🚀 Install NCam-speedy")
+        self.btn_s3 = QPushButton("Installa S3")
+        set_lucide_icon(self.btn_s3, "cpu", "#f39c12")
+        self.btn_s4 = QPushButton("Installa S4")
+        set_lucide_icon(self.btn_s4, "layers", "#f39c12")
+        self.btn_ncam = QPushButton("Installa NCam-speedy")
+        set_lucide_icon(self.btn_ncam, "radio-tower", "#f39c12")
 
     def _responsive_button_height(self):
         """Berechnet eine einheitliche Buttonhöhe (30–50 px) anhand der Bildschirmhöhe."""
@@ -77,6 +81,21 @@ class PatchManagerLayoutMixin:
 
                 button_height = height if is_header_or_console else min(height, 45)
                 btn.setFixedHeight(button_height)
+
+                # Dimensioni responsive delle icone Lucide
+                if btn.property("lucide_name"):
+                    from PyQt6.QtCore import QSize
+
+                    width = self.width()
+                    if width >= 2400:
+                        icon_dim = 28
+                    elif width >= 1600:
+                        icon_dim = 24
+                    else:
+                        icon_dim = 20
+
+                    icon_dim = min(icon_dim, max(16, button_height - 8))
+                    btn.setIconSize(QSize(icon_dim, icon_dim))
                 ancestor = btn.parentWidget()
                 is_patch_grid_button = False
                 while ancestor is not None:
@@ -668,6 +687,16 @@ class PatchManagerLayoutMixin:
                 "🔓 <b>Permessi:</b> Ripristina i permessi dei file di avvio e configurazione.",
             ),
             (
+                "speedy_build",
+                "Speedy OSCam Build Tool",
+                "#00E5FF",
+                self.open_speedy_oscam_build,
+                "white",
+                "SP_ComputerIcon",
+                "Installa o avvia Speedy OSCam Build Tool.",
+                "Installa o avvia Speedy OSCam Build Tool.",
+            ),
+            (
                 "streamboard_checkout",
                 "streamboard_checkout",
                 "#00BFFF",
@@ -736,6 +765,9 @@ class PatchManagerLayoutMixin:
             # -----------------------------------------------------
             def create_cb(c, k=key):
                 def wrapper():
+
+                    if k == "speedy_build":
+                        return c()
 
                     if "safe_play" in globals():
                         safe_play("service-login.oga")
@@ -855,6 +887,35 @@ class PatchManagerLayoutMixin:
                 min_height=FLACH_HEIGHT,
                 radius=getattr(self, "BUTTON_RADIUS", 10),
             )
+
+            # Icone Lucide degli strumenti di installazione
+            option_icons = {
+                "git_status": "git-commit-horizontal",
+                "plugin_update": "download",
+                "restart_tool": "rotate-cw",
+                "restart_tool_admin": "shield-alert",
+                "edit_patch_header": "file-pen",
+                "github_emu_config": "settings",
+                "github_upload_patch": "upload",
+                "github_upload_emu": "git-branch",
+                "oscam_emu_git_patch": "file-check",
+                "oscam_emu_git_clear": "trash-2",
+                "s3_menu": "cpu",
+                "s4_menu": "layers",
+                "ncam_menu": "radio-tower",
+                "speedy_build": "cpu",
+                "fix_perms": "shield-check",
+                "streamboard_checkout": "git-commit-horizontal",
+                "oscam_emu_revision": "git-commit-horizontal",
+            }
+
+            import re
+            if key in option_icons:
+                btn.setText(re.sub(r"^[^\w]+", "", btn.text()))
+                set_lucide_icon(btn, option_icons[key])
+
+            if key == "speedy_build":
+                self.btn_speedy_oscam_build = btn
 
             # -----------------------------------------------------
             # TOOLTIP
@@ -1123,68 +1184,16 @@ class PatchManagerLayoutMixin:
             # ICONS
             # =========================================================
 
-            def get_system_icon(
-                theme_name: str,
-                fallback: QStyle.StandardPixmap
-            ):
-
-                icon = QIcon.fromTheme(
-                    theme_name
-                )
-
-                if not icon.isNull():
-                    return icon
-
-                return QApplication.style().standardIcon(
-                    fallback
-                )
-
             ICON_MAP = {
-
-                "patch_create": (
-                    "document-new",
-                    QStyle.StandardPixmap.SP_FileIcon
-                ),
-
-                "patch_renew": (
-                    "view-refresh",
-                    QStyle.StandardPixmap.SP_BrowserReload
-                ),
-
-                "patch_check": (
-                    "dialog-ok",
-                    QStyle.StandardPixmap.SP_DialogApplyButton
-                ),
-
-                "patch_apply": (
-                    "system-run",
-                    QStyle.StandardPixmap.SP_MediaPlay
-                ),
-
-                "patch_zip": (
-                    "package-x-generic",
-                    QStyle.StandardPixmap.SP_DriveFDIcon
-                ),
-
-                "backup_old": (
-                    "document-save",
-                    QStyle.StandardPixmap.SP_DialogSaveButton
-                ),
-
-                "clean_folder": (
-                    "edit-clear",
-                    QStyle.StandardPixmap.SP_TrashIcon
-                ),
-
-                "change_old_dir": (
-                    "folder-open",
-                    QStyle.StandardPixmap.SP_DirOpenIcon
-                ),
-
-                "exit": (
-                    "application-exit",
-                    QStyle.StandardPixmap.SP_DialogCloseButton
-                ),
+                "patch_create": "file-plus",
+                "patch_renew": "refresh-cw",
+                "patch_check": "file-check",
+                "patch_apply": "play",
+                "patch_zip": "file-archive",
+                "backup_old": "archive-restore",
+                "clean_folder": "trash-2",
+                "change_old_dir": "folder-open",
+                "exit": "power",
             }
 
             # =========================================================
@@ -1531,28 +1540,27 @@ class PatchManagerLayoutMixin:
                 is_de = str(getattr(self, "LANG", "de")).lower().startswith("de")
                 confirm = QMessageBox(self)
                 confirm.setIcon(QMessageBox.Icon.Warning)
-                confirm.setWindowTitle("Patch anwenden?" if is_de else "Apply patch?")
+                confirm.setWindowTitle("Applicare la patch?")
                 confirm.setText(
-                    "Der Patch kann Dateien im Zielprojekt verändern.\n\n"
-                    "Stelle sicher, dass wichtige Änderungen gesichert sind.\n"
-                    "Möchtest du fortfahren?"
-                    if is_de else
-                    "The patch may modify files in the target project.\n\n"
-                    "Make sure important changes are backed up.\n"
-                    "Do you want to continue?"
+                    "La patch potrebbe modificare i file del progetto di destinazione.\n\n"
+                    "Assicurati di aver eseguito un backup delle modifiche importanti.\n"
+                    "Vuoi continuare?"
                 )
                 confirm.setStandardButtons(
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                 )
                 confirm.setDefaultButton(QMessageBox.StandardButton.No)
-                confirm.button(QMessageBox.StandardButton.Yes).setText("Ja" if is_de else "Yes")
-                confirm.button(QMessageBox.StandardButton.No).setText("Nein" if is_de else "No")
+                confirm.button(QMessageBox.StandardButton.Yes).setText("Sì")
+                confirm.button(QMessageBox.StandardButton.No).setText("No")
+                confirm.setEscapeButton(QMessageBox.StandardButton.No)
+                set_lucide_icon(confirm.button(QMessageBox.StandardButton.Yes), "check")
+                set_lucide_icon(confirm.button(QMessageBox.StandardButton.No), "x")
                 answer = confirm.exec()
                 if answer != QMessageBox.StandardButton.Yes:
                     try:
                         self.append_info(
                             self.info_text,
-                            "Patch-Anwendung vom Benutzer abgebrochen.",
+                            "Applicazione della patch annullata dall'utente.",
                             "warning",
                         )
                     except Exception:
@@ -1574,15 +1582,15 @@ class PatchManagerLayoutMixin:
                     try:
                         self.append_info(
                             self.info_text,
-                            f"Patch konnte nicht angewendet werden: {exc}",
+                            f"Impossibile applicare la patch: {exc}",
                             "error",
                         )
                     except Exception:
                         pass
                     QMessageBox.critical(
                         self,
-                        "Patch-Fehler",
-                        f"Der Patch konnte nicht angewendet werden.\n\n{exc}",
+                        "Errore applicazione patch",
+                        f"Impossibile applicare la patch.\n\n{exc}",
                     )
                     return False
 
@@ -2066,20 +2074,7 @@ class PatchManagerLayoutMixin:
                 # ICON
                 # =====================================================
 
-                theme_name, fallback = ICON_MAP.get(
-                    key,
-                    (
-                        "application-x-executable",
-                        QStyle.StandardPixmap.SP_FileIcon
-                    )
-                )
-
-                btn.setIcon(
-                    get_system_icon(
-                        theme_name,
-                        fallback
-                    )
-                )
+                set_lucide_icon(btn, ICON_MAP.get(key, "file-text"))
 
                 btn.setIconSize(
                     QSize(

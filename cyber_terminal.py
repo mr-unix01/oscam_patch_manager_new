@@ -78,12 +78,18 @@ class CyberTerminalDialog(QDialog):
         buttons = QHBoxLayout()
 
         self.pause_button = QPushButton(self.tr("PAUSE", "PAUSE"))
+        from icons import set_lucide_icon
+        set_lucide_icon(self.pause_button, "pause")
         self.pause_button.clicked.connect(self.toggle_running)
 
         clear_button = QPushButton(self.tr("LEEREN", "CLEAR"))
+        from icons import set_lucide_icon
+        set_lucide_icon(clear_button, "trash-2")
         clear_button.clicked.connect(self.output.clear)
 
         close_button = QPushButton(self.tr("SCHLIESSEN", "CLOSE"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close_button, "x")
         close_button.clicked.connect(self.close)
 
         for button in (self.pause_button, clear_button, close_button):
@@ -186,10 +192,14 @@ class CyberTerminalDialog(QDialog):
         if self.running:
             self.timer.start()
             self.pause_button.setText(self.tr("PAUSE", "PAUSE"))
+            from icons import set_lucide_icon
+            set_lucide_icon(self.pause_button, "pause")
             self.add_line("SYSTEM", "Terminal fortgesetzt", "Terminal resumed")
         else:
             self.timer.stop()
             self.pause_button.setText(self.tr("FORTSETZEN", "RESUME"))
+            from icons import set_lucide_icon
+            set_lucide_icon(self.pause_button, "play")
             self.add_line("SYSTEM", "Terminal pausiert", "Terminal paused")
 
         self.update_status()

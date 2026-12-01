@@ -65,10 +65,14 @@ class PatchRadarDialog(QDialog):
 
         buttons = QHBoxLayout()
         refresh = QPushButton(self.tr_text("Erneut scannen", "Scan again"))
+        from icons import set_lucide_icon
+        set_lucide_icon(refresh, "refresh-cw")
         refresh.clicked.connect(self.refresh_scan)
         buttons.addWidget(refresh)
 
         close = QPushButton(self.tr_text("Schließen", "Close"))
+        from icons import set_lucide_icon
+        set_lucide_icon(close, "x")
         close.clicked.connect(self.close)
         buttons.addWidget(close)
         layout.addLayout(buttons)

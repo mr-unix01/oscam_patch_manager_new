@@ -176,12 +176,12 @@ class PatchManagerSettingsMixin:
 
                 if hasattr(self, "btn_modifier"):
                     self.btn_modifier.setText(
-                        f"👤 {strip_icons(lang_dict.get('modifier_button_text', 'Patch Autor' if is_de else 'Patch Author'))}"
+                        f"{strip_icons(lang_dict.get('modifier_button_text', 'Patch Autor' if is_de else 'Patch Author'))}"
                     )
 
                 if hasattr(self, "btn_patch_online"):
                     self.btn_patch_online.setText(
-                        f"🌐 {strip_icons(lang_dict.get('patch_online_download', 'Patches aus Git laden' if is_de else 'Load Patches from Git'))}"
+                        f"{strip_icons(lang_dict.get('patch_online_download', 'Patches aus Git laden' if is_de else 'Load Patches from Git'))}"
                     )
 
                 # Theme und Tooltips nach den Textänderungen erneut anwenden
@@ -400,8 +400,11 @@ class PatchManagerSettingsMixin:
 
                 # Grün = vorhanden, Orange = fehlt
                 color = "#2ecc71" if exists else "#f39c12"
-                btn.setText(f"🚀 {label}")
-                btn._original_text = f"🚀 {label}"
+                btn.setText(label)
+                btn._original_text = label
+                from icons import set_lucide_icon as _status_icon
+                if btn.property("lucide_name"):
+                    _status_icon(btn, btn.property("lucide_name"), color)
                 btn.setStyleSheet(
                     f"""
                     QPushButton {{
@@ -1049,7 +1052,7 @@ class PatchManagerSettingsMixin:
 
                 # Button zeigt ab jetzt die Aktion zum Verlassen an
                 btn.setText(
-                    t.get("matrix_btn_exit", "🔙 ESCI DA MATRIX")
+                    t.get("matrix_btn_exit", "ESCI DA MATRIX")
                 )
 
                 cfg["theme_mode"] = "matrix"
@@ -1454,10 +1457,15 @@ class PatchManagerSettingsMixin:
                 clean_text = clean_text.replace(" ", "\n", 1)
 
             btn.setText(clean_text)
-            btn.setIcon(QApplication.style().standardIcon(standard_pixmap))
             btn.setIconSize(QSize(20, 20))
             btn.setMinimumSize(240, 50)
             apply_button_style(btn, "#00FFFF")
+
+            if isinstance(standard_pixmap, str):
+                from icons import set_lucide_icon
+                set_lucide_icon(btn, standard_pixmap)
+            else:
+                btn.setIcon(QApplication.style().standardIcon(standard_pixmap))
 
         # --------------------------------------------------
         # 2. ProgressBar starten
@@ -1556,14 +1564,14 @@ class PatchManagerSettingsMixin:
                     break
 
             if exists:
-                label = f"🚀 {name} OK"
+                label = f"{name} OK"
                 color = "#2ecc71"
                 tip = tr(
                     f"<b>Linksklick:</b> {name}-Menü öffnen<br><b>Rechtsklick:</b> Pfad ändern",
                     f"<b>Clic sinistro:</b> Apri il menu {name}<br><b>Clic destro:</b> Modifica il percorso",
                 )
             else:
-                label = f"🚀 Installa {name}" if lang == "it" else f"🚀 {name} {tr('Installieren', 'Install')}"
+                label = f"Installa {name}" if lang == "it" else f"{name} {tr('Installieren', 'Install')}"
                 color = "#f39c12"
                 tip = tr(
                     f"<b>Linksklick:</b> {name}-Installation starten<br><b>Rechtsklick:</b> Ordner wählen",
@@ -1576,6 +1584,9 @@ class PatchManagerSettingsMixin:
             btn.setMinimumSize(320, 50)
             btn._original_text = label
             apply_button_style(btn, color)
+            from icons import set_lucide_icon as _status_icon
+            if btn.property("lucide_name"):
+                _status_icon(btn, btn.property("lucide_name"), color)
 
         apply_tool_button(getattr(self, "btn_s3", None), self.S3_PATH, "S3")
         apply_tool_button(getattr(self, "btn_s4", None), self.S4_PATH, "S4")
@@ -1650,24 +1661,15 @@ class PatchManagerSettingsMixin:
         if isinstance(getattr(self, "buttons", None), dict):
             # Logische Reihenfolge der Patch-Funktionen
             grid_icons = {
-                # 1. Patch erstellen und bearbeiten
-                "patch_create": QStyle.StandardPixmap.SP_FileIcon,
-                "patch_renew": QStyle.StandardPixmap.SP_BrowserReload,
-
-                # 2. Patch prüfen und anwenden
-                "patch_check": QStyle.StandardPixmap.SP_DialogApplyButton,
-                "patch_apply": QStyle.StandardPixmap.SP_MediaPlay,
-
-                # 3. Patch exportieren und sichern
-                "patch_zip": QStyle.StandardPixmap.SP_DriveFDIcon,
-                "backup_old": QStyle.StandardPixmap.SP_DialogSaveButton,
-
-                # 4. Verzeichnisse verwalten
-                "change_old_dir": QStyle.StandardPixmap.SP_DirOpenIcon,
-                "clean_folder": QStyle.StandardPixmap.SP_TrashIcon,
-
-                # 5. Programm beenden
-                "exit": QStyle.StandardPixmap.SP_DialogCloseButton,
+                "patch_create": "file-plus",
+                "patch_renew": "refresh-cw",
+                "patch_check": "file-check",
+                "patch_apply": "play",
+                "patch_zip": "file-archive",
+                "backup_old": "archive-restore",
+                "change_old_dir": "folder-open",
+                "clean_folder": "trash-2",
+                "exit": "power",
             }
 
             get_t = getattr(self, "get_t", None)
@@ -1692,7 +1694,7 @@ class PatchManagerSettingsMixin:
         # --------------------------------------------------
         matrix_btn = getattr(self, "btn_matrix", None)
         if matrix_btn is not None:
-            matrix_btn.setText(tr("🔙 MATRIX Beenden", "🔙 ESCI DA MATRIX"))
+            matrix_btn.setText(tr("MATRIX Beenden", "ESCI DA MATRIX"))
             matrix_btn.setMinimumSize(240, 50)
             matrix_btn.setToolTip(
                 tr("Verlässt den Matrix-Modus.", "Esce dalla modalità Matrix.")
@@ -1776,6 +1778,10 @@ class PatchManagerSettingsMixin:
 
         QApplication.processEvents()
 
+        # Aggiornamento icone Lucide dopo il cambio tema
+        from icons import refresh_lucide_icons
+        refresh_lucide_icons(self)
+
     def update_language(self):
         """
         Übersetzt alle Buttons, Labels und Header zentral.
@@ -1855,7 +1861,7 @@ class PatchManagerSettingsMixin:
         safe_ui(
             "btn_patch_online",
             "setText",
-            "🌐 " + str(get_t("patch_online_download")),
+            str(get_t("patch_online_download")),
         )
 
         # Patch Autor

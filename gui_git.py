@@ -1297,25 +1297,35 @@ class PatchManagerGitMixin:
         pbar = getattr(self, "progress_bar", None)
 
         # Lokalisierte Texte
-        T_TITLE = "Patch Autor" if is_de else "Patch Author"
-        T_LABEL = "Name des Autors:" if is_de else "Author Name:"
-        T_SAVING = "Speichere Autor..." if is_de else "Saving Author..."
-        T_DONE = "Autor geändert!" if is_de else "Author changed!"
-        T_CANCEL = "Abgebrochen" if is_de else "Cancelled"
+        T_TITLE = "Autore patch"
+        T_LABEL = "Nome dell’autore della patch:"
+        T_SAVING = "Salvataggio autore in corso..."
+        T_DONE = "Autore aggiornato correttamente"
+        T_CANCEL = "Operazione annullata"
 
         # RESET-FUNKTION (Zurück zu Orange/Gold)
-        def restore_style():
-            if pbar:
+        original_style = pbar.styleSheet() if pbar else ""
+
+        def reset_later(delay):
+            if not pbar:
+                return
+
+            expected = (pbar.value(), pbar.format(), pbar.styleSheet())
+
+            def restore():
+                current = (pbar.value(), pbar.format(), pbar.styleSheet())
+                if current != expected:
+                    return
+
                 pbar.setValue(0)
-                pbar.setFormat("%p%")
-                pbar.setStyleSheet(
-                    """
-                    QProgressBar { border: 1px solid #444; border-radius: 8px; background-color: #1A1A1A; 
-                    color: black; text-align: center; font-weight: bold; }
-                    QProgressBar::chunk { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, 
-                    stop:0 #F37804, stop:1 #FFD700); border-radius: 8px; }
-                """
-                )
+                pbar.setStyleSheet(original_style)
+                pbar.setFormat("Cosa compiliamo oggi?")
+
+                idle = getattr(self, "pbar_idle", None)
+                if callable(idle):
+                    idle()
+
+            QTimer.singleShot(delay, restore)
 
         # --- SOUND BEIM ÖFFNEN ---
         if "safe_play" in globals():
@@ -1348,9 +1358,25 @@ class PatchManagerGitMixin:
         dialog.setLabelText(T_LABEL)
         dialog.setTextValue(current_author)
         dialog.setOkButtonText("OK")
-        dialog.setCancelButtonText("Abbrechen" if is_de else "Cancel")
+        dialog.setCancelButtonText("Annulla")
+        dialog.setMinimumWidth(500)
+        dialog.resize(520, 180)
 
-        if dialog.exec():
+        from PyQt6.QtWidgets import QDialogButtonBox
+        from icons import set_lucide_icon
+
+        buttons = dialog.findChild(QDialogButtonBox)
+        if buttons:
+            for role, name in (
+                (QDialogButtonBox.StandardButton.Ok, "check"),
+                (QDialogButtonBox.StandardButton.Cancel, "x"),
+            ):
+                btn = buttons.button(role)
+                if btn:
+                    set_lucide_icon(btn, name)
+                    btn.setMinimumSize(120, 36)
+
+        if dialog.exec() and dialog.textValue().strip():
             new_name = dialog.textValue().strip()
             if new_name:
                 if pbar:
@@ -1383,38 +1409,21 @@ class PatchManagerGitMixin:
                             )
 
                 # Auto-Reset nach Erfolg
-                QTimer.singleShot(3000, restore_style)
+                reset_later(3000)
         else:
             # --- 4. SPEZIELLER ABBRUCH-ABLAUF ---
             if "safe_play" in globals():
                 safe_play("dialog-warning.oga")
 
             if pbar:
-                # Erst auf 100% füllen (Regenbogen)
-                pbar.setValue(100)
-                pbar.setFormat("100%")
-                pbar.repaint()
-                QApplication.processEvents()
-
-                # Nach 400ms: Auf 0 setzen und rote Meldung zeigen
-                def show_cancel_msg():
-                    pbar.setValue(0)
-                    pbar.setFormat(f"❌ {T_CANCEL}")
-                    # Rotes Highlight für den Fehler/Abbruch
-                    pbar.setStyleSheet(
-                        f"""
-                        QProgressBar {{ 
-                            text-align: center; color: red; font-weight: 900; 
-                            font-size: 15pt; border: 2px solid red; background: #111; 
-                        }}
-                    """
-                    )
-                    pbar.repaint()
-                    QApplication.processEvents()
-                    # Nach weiteren 2 Sekunden endgültiger Reset zu Orange/Gold
-                    QTimer.singleShot(2000, restore_style)
-
-                QTimer.singleShot(400, show_cancel_msg)
+                pbar.setValue(0)
+                pbar.setFormat(T_CANCEL)
+                pbar.setStyleSheet(
+                    "QProgressBar { text-align: center; color: red; "
+                    "font-weight: bold; border: 1px solid red; "
+                    "background: #111; }"
+                )
+                reset_later(2000)
 
     def commit_value_changed(self, value):
         """Speichert die Commit-Anzahl über den zentralen Config-Manager."""
