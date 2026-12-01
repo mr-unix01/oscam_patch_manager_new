@@ -921,32 +921,13 @@ class PatchManagerGUI(
                         strip_icons(lang_dict.get("settings_title", "Settings"))
                     )
 
-                # OSCam-Status kurz hervorheben
-                status_label = getattr(self, "status_label", None)
-                if status_label:
-                    timestamp = getattr(self, "last_timestamp", "--:--:--")
-                    rev = getattr(self, "current_rev", "----")
-                    msg = lang_dict.get(
-                        "oscam_uptodate",
-                        "OSCam ist aktuell." if is_de else "OSCam is up to date.",
+                # Mantiene lo stato reale della revisione OSCam.
+                if getattr(self, "_oscam_check_completed", False):
+                    self.on_update_check_finished(
+                        getattr(self, "_oscam_update_available", False),
+                        getattr(self, "last_remote_rev", None),
+                        refresh_only=True,
                     )
-                    state = {"count": 0}
-
-                    def blink_status():
-                        color = "#FF0000" if state["count"] % 2 == 0 else "#00FF00"
-                        status_label.setText(
-                            f"✅ <span style='font-size:24px;color:#FF0000;font-weight:bold;'>"
-                            f"[{timestamp}]</span> "
-                            f"<span style='font-size:24px;color:#00FF00;font-weight:bold;'>"
-                            f"{msg}</span> "
-                            f"<span style='font-size:24px;color:{color};font-weight:bold;'>"
-                            f"{rev}</span>"
-                        )
-                        state["count"] += 1
-                        if state["count"] < 6:
-                            QTimer.singleShot(300, blink_status)
-
-                    blink_status()
 
                 if hasattr(self, "btn_modifier"):
                     self.btn_modifier.setText(

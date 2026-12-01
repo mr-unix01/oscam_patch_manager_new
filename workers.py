@@ -796,38 +796,35 @@ class OSCamRevisionCheckWorker(QThread):
     )
 
     def run(self):
-        for url in self.SOURCES:
-            try:
-                request = urllib.request.Request(
-                    url,
-                    headers={"User-Agent": "OSCam-Patch-Manager"},
+        url = "https://git.streamboard.info/common/oscam.git"
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+
+        try:
+            with tempfile.TemporaryDirectory(prefix="oscam_revision_") as repo:
+                subprocess.run(
+                    ["git", "clone", "--depth", "1",
+                     "--no-tags", "--no-checkout", url, repo],
+                    capture_output=True, text=True,
+                    check=True, timeout=120, env=env
                 )
 
-                with urllib.request.urlopen(request, timeout=10) as response:
-                    content = response.read(1024 * 1024).decode(
-                        "utf-8", errors="replace"
-                    )
+                content = subprocess.check_output(
+                    ["git", "-C", repo, "show", "HEAD:globals.h"],
+                    text=True, timeout=15, env=env
+                )
 
-                version = None
+                match = re.search(
+                    r'^\s*#\s*define\s+CS_VERSION\s+"[^"]+-(\d+)"',
+                    content, re.MULTILINE
+                )
 
-                for macro in ("CS_VERSION", "OSCAM_VERSION", "VERSION"):
-                    match = re.search(
-                        r'^\s*#\s*define\s+' + macro
-                        + r'\s+"([^"]+)"',
-                        content,
-                        re.MULTILINE,
-                    )
-                    if match:
-                        version = match.group(1).strip()
-                        break
+                if match:
+                    revision = match.group(1)
+                    print(f"[REVISIONE] Streamboard: r{revision}", flush=True)
+                    self.result_signal.emit(revision)
+                    return
 
-                if version:
-                    revision = re.search(r"-(\d+)$", version)
-                    if revision:
-                        self.result_signal.emit(revision.group(1))
-                        return
-
-            except Exception as exc:
-                print(f"[OSCam-Revisionsprüfung] Quelle nicht erreichbar: {url}: {exc}")
+        except Exception as exc:
+            print(f"[REVISIONE] Controllo non riuscito: {exc}", flush=True)
 
         self.result_signal.emit("")

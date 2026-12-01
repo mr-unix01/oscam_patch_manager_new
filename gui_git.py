@@ -1277,7 +1277,7 @@ class PatchManagerGitMixin:
 
         self._oscam_update_available = False
         self._oscam_check_completed = True
-        self.on_update_check_finished(False, self.current_rev)
+        self.on_update_check_finished(False, remote_rev or None)
 
     def change_modifier_name(self):
         """Öffnet Autor-Dialog mit Regenbogen-Progress, Sound und DE/EN Support."""

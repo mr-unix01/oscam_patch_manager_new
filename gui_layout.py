@@ -1325,6 +1325,13 @@ class PatchManagerLayoutMixin:
                             "warning"
                         )
 
+                    # Ricontrolla la revisione dopo la creazione
+                    # o il rinnovo della patch riusciti.
+                    if _result is True:
+                        QTimer.singleShot(
+                            0, self.start_oscam_update_check
+                        )
+
                 worker.done.connect(_patch_create_done)
 
                 def _clear_patch_worker():

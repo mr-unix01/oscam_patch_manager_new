@@ -364,7 +364,7 @@ class PatchManagerActionsMixin:
             self.last_timestamp = timestamp  # Für Sprachwechsel speichern!
 
             # 1. Die alte Revision für die Anzeige zwischenspeichern
-            old_rev = getattr(self, "current_rev", "11943")
+            old_rev = getattr(self, "current_rev", "?")
 
             # --- Revisions-Sound nur beim roten Aufblinken ---
             sound_manager = getattr(self, "sound_manager", None)
@@ -377,10 +377,40 @@ class PatchManagerActionsMixin:
                     sound_manager.play_revision()
 
             # 2. Die neue Revision für die Zukunft speichern
-            if update_available and new_rev:
-                self.current_rev = new_rev
 
             self.last_remote_rev = new_rev
+
+            if not str(new_rev or "").isdigit() or not str(old_rev).isdigit():
+                import html
+
+                message = (
+                    "Impossibile verificare la revisione remota"
+                    if not str(new_rev or "").isdigit()
+                    else f"Revisione locale non disponibile (remota r{new_rev})"
+                )
+
+                status = (
+                    '<span style="font-size:26px; font-weight:bold; color:#FF4444;">'
+                    f'⚠ [{html.escape(timestamp)}] {html.escape(message)}'
+                    '</span>'
+                )
+
+                status_label = getattr(self, "status_label", None)
+                if status_label is not None:
+                    status_label.setText(status)
+                    status_label.show()
+
+                self._last_oscam_info_html = status
+                self._pending_revision_update_line = None
+
+                if not refresh_only:
+                    if getattr(self, "_system_check_display_finished", False):
+                        self.append_info(self.info_text, status, "html")
+                    else:
+                        self._pending_oscam_info_html = status
+
+                return
+
 
             # OSCam-Revision-Update am Ende des Systemchecks ausgeben.
             if update_available and new_rev and not refresh_only:
@@ -390,7 +420,7 @@ class PatchManagerActionsMixin:
                     '<div style="width:100%; text-align:left; margin:6px 0; '
                     'font-family:Arial,Segoe UI,sans-serif; '
                     'font-size:26px; font-weight:bold; color:#FFAA00;">'
-                    f'🚀 [{html.escape(timestamp)}] Update verfügbar! '
+                    f'↻ [{html.escape(timestamp)}] Aggiornamento disponibile! '
                     f'(r{html.escape(str(old_rev))} → '
                     f'r{html.escape(str(new_rev))})'
                     '</div>'
@@ -402,6 +432,9 @@ class PatchManagerActionsMixin:
                     self._pending_revision_update_line = None
                 else:
                     self._pending_revision_update_line = revision_line
+
+                self._last_oscam_info_html = revision_line
+                self._pending_oscam_info_html = None
 
             # --- Zentrale Farben & Schriftarten ---
             C_TIME = "#FF0000"
@@ -446,15 +479,25 @@ class PatchManagerActionsMixin:
 
             # --- Status Label ---
             status_label = getattr(self, "status_label", None)
-            msg = txt.get("oscam_uptodate", "OSCam ist aktuell.")
+            msg = (
+                "Aggiornamento disponibile!"
+                if update_available
+                else "OSCam Git è aggiornato."
+            )
+            status_color = "#FFAA00" if update_available else "#00FF00"
+            revision_text = (
+                f"r{old_rev} → r{new_rev}"
+                if update_available else f"r{old_rev}"
+            )
+            status_icon = "↻" if update_available else "✅"
 
             def set_status_ui(rev_color=C_REV, opacity=1.0):
                 """Aktualisiert Status Label mit Farben, Fonts und optional Blink"""
                 if status_label:
                     html = (
-                        f"✅ <span style='font-size:{F_TIME_SIZE}; font-family:{F_TIME}; color:{C_TIME}; font-weight:{F_TIME_WEIGHT};'>[{timestamp}]</span> "
-                        f"<span style='font-size:{MSG_UPTODATE_SIZE}; font-family:{MSG_UPTODATE_FONT}; font-weight:{MSG_UPTODATE_WEIGHT}; color:{MSG_UPTODATE_COLOR};'>{msg}</span> "
-                        f"<span style='color:{rev_color}; opacity:{opacity}; font-size:{F_REV_SIZE}; font-family:{F_REV}; font-weight:{F_REV_WEIGHT};'>(r{old_rev})</span>"
+                        f"{status_icon} <span style='font-size:{F_TIME_SIZE}; font-family:{F_TIME}; color:{C_TIME}; font-weight:{F_TIME_WEIGHT};'>[{timestamp}]</span> "
+                        f"<span style='font-size:{MSG_UPTODATE_SIZE}; font-family:{MSG_UPTODATE_FONT}; font-weight:{MSG_UPTODATE_WEIGHT}; color:{status_color};'>{msg}</span> "
+                        f"<span style='color:{rev_color}; opacity:{opacity}; font-size:{F_REV_SIZE}; font-family:{F_REV}; font-weight:{F_REV_WEIGHT};'>({revision_text})</span>"
                     )
                     status_label.setText(html)
                     status_label.show()
@@ -464,7 +507,7 @@ class PatchManagerActionsMixin:
             
                 if status_label:
                     html = (
-                        f"🚀 <span style='font-size:{F_TIME_SIZE}; font-family:{F_TIME}; color:{C_TIME}; font-weight:{F_TIME_WEIGHT};'>[{timestamp}]</span> "
+                        f"↻ <span style='font-size:{F_TIME_SIZE}; font-family:{F_TIME}; color:{C_TIME}; font-weight:{F_TIME_WEIGHT};'>[{timestamp}]</span> "
                         f"<span style='font-size:{MSG_UPDATE_SIZE}; font-family:{MSG_UPDATE_FONT}; font-weight:{MSG_UPDATE_WEIGHT}; color:{MSG_UPDATE_COLOR};'><b>{title}</b></span> "
                         f"<span style='color:{C_REV}; font-size:{F_REV_SIZE}; font-family:{F_REV}; font-weight:{F_REV_WEIGHT};'>(r{old_rev} ➔ r{new_rev})</span>"
                     )
@@ -496,8 +539,8 @@ class PatchManagerActionsMixin:
                     if pbar is not None and run_startup_animation:
                         is_de = str(getattr(self, "LANG", "de")).lower().startswith("de")
                         final_text = (
-                            "🚀 OSCam-Update verfügbar!"
-                            if is_de else "🚀 OSCam update available!"
+                            "↻ OSCam-Aggiornamento disponibile!"
+                            if is_de else "↻ Aggiornamento OSCam disponibile!"
                         )
 
                         label = getattr(self, "final_label", None)
@@ -2289,23 +2332,6 @@ class PatchManagerActionsMixin:
             if is_new:
                 self.show_update_dialog(latest_v, current_v)
 
-            # Update-Revision als allerletzten Logeintrag anzeigen.
-            if is_new:
-                from datetime import datetime
-                import html
-
-                timestamp = datetime.now().strftime("%H:%M:%S")
-                revision_line = (
-                    '<div style="width:100%; text-align:left; margin:6px 0; '
-                    'font-family:Arial,Segoe UI,sans-serif; '
-                    'font-size:26px; font-weight:bold; color:#FFAA00;">'
-                    f'🚀 [{html.escape(timestamp)}] '
-                    f'Update verfügbar! (r{html.escape(str(getattr(self, "current_rev", "unbekannt")))} '
-                    f'→ r{html.escape(str(latest_v))})'
-                    '</div>'
-                )
-                if hasattr(self, "append_info") and getattr(self, "info_text", None):
-                    self.append_info(self.info_text, revision_line, "html")
 
         except Exception as e:
             if "safe_play" in globals():

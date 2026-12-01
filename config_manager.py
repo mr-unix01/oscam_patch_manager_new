@@ -177,7 +177,7 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
                         "border-radius:5px;}"
                     )
                 else:
-                    msg = "✅ Einstellungen gespeichert" if lang == "de" else "✅ Settings saved"
+                    msg = "✅ Einstellungen gespeichert" if lang == "de" else "✅ Impostazioni salvate"
                     log_color = "#00FF41" if "matrix" in str(current_cfg.get("theme_mode")).lower() else "#00FFFF"
                     pbar_style = "QProgressBar::chunk { background-color: #2ecc71; border-radius: 5px; }"
 
