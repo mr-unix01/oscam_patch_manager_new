@@ -199,7 +199,7 @@ def github_upload_oscam_emu_folder(
         branch = str(cfg.get("emu_branch") or "master").strip()
 
         if not username or not token:
-            raise RuntimeError("GitHub Username oder Token fehlt in der Config.")
+            raise RuntimeError("Nome utente o token GitHub mancante nella configurazione.")
 
         if not user_name or not user_email:
             raise RuntimeError("Git user.name oder user.email fehlt in der Config.")
@@ -520,7 +520,7 @@ def github_upload_oscam_emu_folder(
             ),
             error=True
         )
-        log(f"Upload-Fehler: {message}", "error")
+        log(f"Errore di caricamento: {message}", "error")
         play_sound(False)
 
     finally:

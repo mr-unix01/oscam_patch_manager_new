@@ -172,7 +172,9 @@ class GithubConfigDialog(QDialog):
             return translations.get(key, default)
 
         self.setWindowTitle(
-            tr("github_dialog_title", "GitHub-Konfiguration")
+            "Configurazione GitHub"
+            if self.lang == "it"
+            else tr("github_dialog_title", "GitHub-Konfiguration")
         )
         self.setMinimumWidth(700)
         self.resize(900, 560)

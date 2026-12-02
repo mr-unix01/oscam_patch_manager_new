@@ -638,14 +638,14 @@ sys.stdout.write(value)
         ):
 
             log(
-                "GitHub Credentials fehlen.",
+                "Credenziali GitHub mancanti.",
                 "error"
             )
 
             set_progress(
                 100,
                 is_err=True,
-                text="❌ Credentials"
+                text="❌ Credenziali mancanti"
             )
 
             play_sound(False)

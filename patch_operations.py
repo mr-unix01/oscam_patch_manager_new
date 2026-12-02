@@ -6636,7 +6636,7 @@ def patch_oscam_emu_git(
         ):
 
             raise RuntimeError(
-                "Die Patch-Datei wurde nicht gefunden:\n"
+                "File patch non trovato:\n"
                 f"{patch_file}"
             )
 
@@ -7460,7 +7460,7 @@ def patch_oscam_emu_git(
         )
 
         log(
-            "❌ OSCAM-EMU-GIT PATCH FEHLGESCHLAGEN",
+            "❌ APPLICAZIONE PATCH OSCAM-EMU GIT NON RIUSCITA",
             "error"
         )
 
