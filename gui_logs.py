@@ -1190,7 +1190,7 @@ class PatchManagerLogsMixin:
             if duplicates:
                 for number, group in enumerate(duplicates, 1):
                     lines.append((f"Gruppe {number} – identischer Inhalt ({group[0]['size']} Bytes):" if is_de else
-                                  f"Group {number} – identical content ({group[0]['size']} bytes):"))
+                                  f"Gruppo {number} – contenuto identico ({group[0]['size']} byte):"))
                     lines.extend("  • " + entry["path"] for entry in group)
                     lines.append("")
             else:

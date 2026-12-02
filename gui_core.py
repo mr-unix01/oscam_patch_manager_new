@@ -6,6 +6,68 @@ are imported from gui_support to keep behavior consistent across modules.
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
 
 
+
+def _run_revision_git_task(parent, target, *args, **kwargs):
+    """Esegue le operazioni Git lunghe senza bloccare la GUI."""
+    from PyQt6.QtCore import QThread, Qt
+    from PyQt6.QtWidgets import (
+        QApplication, QDialog, QLabel,
+        QProgressBar, QVBoxLayout,
+    )
+
+    class GitWorker(QThread):
+        def __init__(self):
+            super().__init__()
+            self.result = None
+            self.error = None
+
+        def run(self):
+            try:
+                self.result = target(*args, **kwargs)
+            except Exception as exc:
+                self.error = exc
+
+    class WaitDialog(QDialog):
+        def reject(self):
+            pass
+
+        def closeEvent(self, event):
+            event.ignore()
+
+    owner = QApplication.activeModalWidget() or parent
+    dialog = WaitDialog(owner)
+    dialog.setWindowTitle("Operazione Git in corso")
+    dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+    dialog.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
+    dialog.setMinimumWidth(420)
+
+    layout = QVBoxLayout(dialog)
+    label = QLabel("Caricamento in corso. Attendere...")
+    layout.addWidget(label)
+
+    progress = QProgressBar(dialog)
+    progress.setRange(0, 0)
+    progress.setTextVisible(False)
+    layout.addWidget(progress)
+
+    worker = GitWorker()
+    worker.finished.connect(
+        dialog.accept,
+        Qt.ConnectionType.QueuedConnection,
+    )
+
+    worker.start()
+    try:
+        dialog.exec()
+    finally:
+        worker.wait()
+
+    if worker.error is not None:
+        raise worker.error
+
+    return worker.result
+
+
 class PatchManagerCoreMixin:
     """Patch Manager Core"""
 
@@ -800,7 +862,15 @@ class PatchManagerCoreMixin:
             return False
 
         def git_run(args, cwd=stream_dir, check=True, timeout=1200):
-            result = subprocess.run(
+            run = subprocess.run
+            if args and args[0] in ("fetch", "checkout"):
+                def run(*cmd_args, **cmd_kwargs):
+                    return _run_revision_git_task(
+                        self, subprocess.run,
+                        *cmd_args, **cmd_kwargs
+                    )
+
+            result = run(
                 [git] + list(args),
                 cwd=cwd,
                 stdout=subprocess.PIPE,
@@ -821,7 +891,8 @@ class PatchManagerCoreMixin:
             if not os.path.isdir(stream_dir) or not os.path.isdir(
                 os.path.join(stream_dir, ".git")
             ):
-                ensure_git_repository(
+                _run_revision_git_task(
+                    self, ensure_git_repository,
                     stream_dir,
                     stream_url,
                     description="Streamboard",
@@ -866,15 +937,15 @@ class PatchManagerCoreMixin:
                     "Wähle einen Commit aus oder gib einen vollständigen Git-SHA ein.\n"
                     "Der ausgewählte Commit wird detached ausgecheckt und für die Patch-Erstellung verwendet."
                 ) if is_de else (
-                    "Select a commit or enter a full Git SHA.\n"
-                    "The selected commit will be checked out detached and used as the patch base."
+                    "Seleziona un commit o inserisci lo SHA Git completo.\n"
+                    "Il commit selezionato verrà utilizzato in modalità detached HEAD come base della patch."
                 )
             )
             info.setWordWrap(True)
             layout.addWidget(info)
             repo_label = QLabel(
                 "Repository für Commit-Liste:" if is_de else
-                "Repository for commit list:"
+                "Repository per l'elenco dei commit:"
             )
             layout.addWidget(repo_label)
 
@@ -939,7 +1010,7 @@ class PatchManagerCoreMixin:
             if current:
                 current_label = QLabel(
                     f"Aktuell ausgewählt: {current}" if is_de else
-                    f"Currently selected: {current}"
+                    f"Attualmente selezionato: {current}"
                 )
                 layout.addWidget(current_label)
 
@@ -950,12 +1021,12 @@ class PatchManagerCoreMixin:
             sha_edit.setPlaceholderText(
                 "Vollständigen 40-stelligen Commit-SHA eingeben"
                 if is_de else
-                "Enter full 40-character commit SHA"
+                "Inserisci lo SHA del commit completo di 40 caratteri"
             )
             layout.addWidget(sha_edit)
 
             refresh_button = QPushButton(
-                "Commit-Liste aktualisieren" if is_de else "Refresh commit list"
+                "Commit-Liste aktualisieren" if is_de else "Aggiorna elenco commit"
             )
             layout.addWidget(refresh_button)
 
@@ -972,7 +1043,7 @@ class PatchManagerCoreMixin:
 
             buttons.button(
                 QDialogButtonBox.StandardButton.Cancel
-            ).setText("Abbrechen" if is_de else "Cancel")
+            ).setText("Abbrechen" if is_de else "Annulla")
 
             layout.addWidget(buttons)
 
@@ -1001,7 +1072,7 @@ class PatchManagerCoreMixin:
                             tr(
                                 "working_tree_not_clean",
                                 "Arbeitsverzeichnis ist nicht sauber.",
-                                "Working tree is not clean."
+                                "La directory di lavoro contiene modifiche locali."
                             )
                         )
                         return
@@ -1016,7 +1087,7 @@ class PatchManagerCoreMixin:
                             tr(
                                 "no_repository_url",
                                 "Für die ausgewählte Quelle ist keine URL definiert.",
-                                "No URL is defined for the selected source."
+                                "Nessun URL definito per la sorgente selezionata."
                             )
                         )
 
@@ -1058,7 +1129,7 @@ class PatchManagerCoreMixin:
                         raise RuntimeError(
                             "Keine Branches im ausgewählten Repository gefunden."
                             if is_de else
-                            "No branches found in the selected repository."
+                            "Nessun ramo trovato nel repository selezionato."
                         )
 
                     commits_by_sha = {}
@@ -1142,7 +1213,7 @@ class PatchManagerCoreMixin:
                     tr(
                         "no_repository_url",
                         "Für das ausgewählte Repository fehlt die URL.",
-                        "The selected repository has no URL."
+                        "Il repository selezionato non dispone di un URL."
                     )
                 )
                 return False
@@ -1155,7 +1226,7 @@ class PatchManagerCoreMixin:
                     "Streamboard",
                     "Bitte einen Commit auswählen oder eine SHA eingeben."
                     if is_de else
-                    "Please select a commit or enter a SHA."
+                    "Seleziona un commit o inserisci uno SHA."
                 )
                 return False
 
@@ -1165,7 +1236,7 @@ class PatchManagerCoreMixin:
                     "Streamboard",
                     "Es muss eine vollständige 40-stellige Git-SHA eingegeben werden."
                     if is_de else
-                    "A complete 40-character Git SHA is required."
+                    "È necessario inserire uno SHA Git completo di 40 caratteri."
                 )
                 return False
 
@@ -1224,7 +1295,7 @@ class PatchManagerCoreMixin:
             status_text = (
                 f"Streamboard Basis: {selected[:12]}"
                 if is_de else
-                f"Streamboard base: {selected[:12]}"
+                f"Base Streamboard: {selected[:12]}"
             )
             try:
                 if hasattr(self, "info_text"):
@@ -1247,8 +1318,8 @@ class PatchManagerCoreMixin:
                     f"Commit erfolgreich ausgewählt:\n\n{selected}\n\n"
                     "Dieser Commit wird bei der nächsten Patch-Erstellung als Basis verwendet."
                 ) if is_de else (
-                    f"Commit selected successfully:\n\n{selected}\n\n"
-                    "This commit will be used as the base for the next patch."
+                    f"Commit selezionato correttamente:\n\n{selected}\n\n"
+                    "Questo commit verrà utilizzato come base per la prossima patch."
                 )
             )
             return True
@@ -1360,7 +1431,15 @@ class PatchManagerCoreMixin:
             return False
 
         def git_run(args, cwd=emu_dir, check=True, timeout=1200):
-            result = subprocess.run(
+            run = subprocess.run
+            if args and args[0] in ("fetch", "checkout"):
+                def run(*cmd_args, **cmd_kwargs):
+                    return _run_revision_git_task(
+                        self, subprocess.run,
+                        *cmd_args, **cmd_kwargs
+                    )
+
+            result = run(
                 [git] + list(args),
                 cwd=cwd,
                 stdout=subprocess.PIPE,
@@ -1381,7 +1460,8 @@ class PatchManagerCoreMixin:
             if not os.path.isdir(emu_dir) or not os.path.isdir(
                 os.path.join(emu_dir, ".git")
             ):
-                ensure_git_repository(
+                _run_revision_git_task(
+                    self, ensure_git_repository,
                     emu_dir,
                     emu_url,
                     description="OSCam-Emu",
@@ -1480,7 +1560,7 @@ class PatchManagerCoreMixin:
                 tr(
                     "select_repository",
                     "Git-Repository für die Commit-Liste:",
-                    "Git repository for the commit list:"
+                    "Repository Git per l'elenco dei commit:"
                 )
             )
             layout.addWidget(repo_label)
@@ -1545,7 +1625,7 @@ class PatchManagerCoreMixin:
                     "Wähle einen OSCam-Emu-Commit aus oder gib einen vollständigen "
                     "40-stelligen Git-SHA ein."
                 ) if is_de else (
-                    "Select an OSCam-Emu commit or enter a full 40-character Git SHA."
+                    "Seleziona un commit OSCam-Emu o inserisci lo SHA Git completo di 40 caratteri."
                 )
             )
             info.setWordWrap(True)
@@ -1556,7 +1636,7 @@ class PatchManagerCoreMixin:
                 current_label = QLabel(
                     f"Aktuell ausgewählt: {current}"
                     if is_de else
-                    f"Currently selected: {current}"
+                    f"Attualmente selezionato: {current}"
                 )
                 layout.addWidget(current_label)
 
@@ -1574,14 +1654,14 @@ class PatchManagerCoreMixin:
             sha_edit.setPlaceholderText(
                 "Vollständigen 40-stelligen Commit-SHA eingeben"
                 if is_de else
-                "Enter full 40-character commit SHA"
+                "Inserisci lo SHA del commit completo di 40 caratteri"
             )
             layout.addWidget(sha_edit)
 
             refresh_button = QPushButton(
                 "Commit-Liste aktualisieren"
                 if is_de else
-                "Refresh commit list"
+                "Aggiorna elenco commit"
             )
             layout.addWidget(refresh_button)
 
@@ -1598,7 +1678,7 @@ class PatchManagerCoreMixin:
 
             buttons.button(
                 QDialogButtonBox.StandardButton.Cancel
-            ).setText("Abbrechen" if is_de else "Cancel")
+            ).setText("Abbrechen" if is_de else "Annulla")
 
             layout.addWidget(buttons)
 
@@ -1626,7 +1706,7 @@ class PatchManagerCoreMixin:
                             tr(
                                 "working_tree_not_clean",
                                 "Arbeitsverzeichnis ist nicht sauber.",
-                                "Working tree is not clean."
+                                "La directory di lavoro contiene modifiche locali."
                             )
                         )
 
@@ -1642,7 +1722,7 @@ class PatchManagerCoreMixin:
                             tr(
                                 "no_repository_url",
                                 "Keine Repository-URL ausgewählt.",
-                                "No repository URL selected."
+                                "Nessun URL del repository selezionato."
                             )
                         )
 
@@ -1728,7 +1808,7 @@ class PatchManagerCoreMixin:
                     tr(
                         "select_repository_prompt",
                         "Bitte ein Repository auswählen.",
-                        "Please select a repository."
+                        "Seleziona un repository."
                     )
                 )
                 return False
@@ -1741,7 +1821,7 @@ class PatchManagerCoreMixin:
                     "OSCam-Emu",
                     "Bitte einen Commit auswählen oder eine SHA eingeben."
                     if is_de else
-                    "Please select a commit or enter a SHA."
+                    "Seleziona un commit o inserisci uno SHA."
                 )
                 return False
 
@@ -1751,7 +1831,7 @@ class PatchManagerCoreMixin:
                     "OSCam-Emu",
                     "Es muss eine vollständige 40-stellige Git-SHA eingegeben werden."
                     if is_de else
-                    "A complete 40-character Git SHA is required."
+                    "È necessario inserire uno SHA Git completo di 40 caratteri."
                 )
                 return False
 
@@ -1809,7 +1889,7 @@ class PatchManagerCoreMixin:
             status_text = (
                 f"OSCam-Emu Basis: {selected[:12]}"
                 if is_de else
-                f"OSCam-Emu base: {selected[:12]}"
+                f"Base OSCam-Emu: {selected[:12]}"
             )
 
             try:
@@ -1827,8 +1907,8 @@ class PatchManagerCoreMixin:
                     f"Commit erfolgreich ausgewählt:\n\n{selected}\n\n"
                     "Dieser Commit wird bei der nächsten Patch-Erstellung als OSCam-Emu-Basis verwendet."
                 ) if is_de else (
-                    f"Commit selected successfully:\n\n{selected}\n\n"
-                    "This commit will be used as the OSCam-Emu base for the next patch."
+                    f"Commit selezionato correttamente:\n\n{selected}\n\n"
+                    "Questo commit verrà utilizzato come base OSCam-Emu per la prossima patch."
                 )
             )
             return True
