@@ -30,13 +30,13 @@ class PatchManagerPatchMixin:
 
         # Lokalisierung
         if lang == "de":
-            self.T_PATCH_TITLE = "🌐 Online Patch-Downloader"
-            self.T_PATCH_SEL = "Quelle wählen:"
-            self.T_PATCH_BTN = "Patch laden & prüfen"
+            self.T_PATCH_TITLE = "🌐 Download patch online"
+            self.T_PATCH_SEL = "Seleziona sorgente:"
+            self.T_PATCH_BTN = "Scarica e verifica patch"
         else:
-            self.T_PATCH_TITLE = "🌐 Online Patch-Downloader"
-            self.T_PATCH_SEL = "Select Source:"
-            self.T_PATCH_BTN = "Download & Verify Patch"
+            self.T_PATCH_TITLE = "🌐 Download patch online"
+            self.T_PATCH_SEL = "Seleziona sorgente:"
+            self.T_PATCH_BTN = "Scarica e verifica patch"
 
         # UI Komponenten
         self.group_online = QGroupBox(self.T_PATCH_TITLE)
@@ -216,42 +216,42 @@ class PatchManagerPatchMixin:
 
         T_CHECKING = (
             "🔍 " +
-            _("patch_dl_wait", "Prüfe verfügbare Patches...")
+            _("patch_dl_wait", "Verifica delle patch disponibili...")
         )
 
         T_FOUND = (
             "📦 " +
-            _("patch_dl_found", "Patches gefunden")
+            _("patch_dl_found", "Patch trovate")
         )
 
         T_START = (
             "🌐 " +
-            _("patch_dl_start", "Download wird gestartet...")
+            _("patch_dl_start", "Avvio del download...")
         )
 
         T_DOWNLOADING = (
             "⬇️ " +
-            _("patch_dl_downloading", "Download")
+            _("patch_dl_downloading", "Scaricamento")
         )
 
         T_SAVING = (
             "💾 " +
-            _("patch_dl_saving", "Speichere Patch...")
+            _("patch_dl_saving", "Salvataggio della patch...")
         )
 
         T_DONE = (
             "✅ " +
-            _("patch_dl_done", "Patch erfolgreich heruntergeladen!")
+            _("patch_dl_done", "Patch scaricata correttamente!")
         )
 
         T_CANCELLED = (
             "❌ " +
-            _("patch_dl_cancelled", "Download abgebrochen.")
+            _("patch_dl_cancelled", "Download annullato.")
         )
 
         T_ERROR = (
             "❌ " +
-            _("patch_dl_error", "Fehler beim Download")
+            _("patch_dl_error", "Errore durante il download")
         )
 
         # ---------------------------------------------------------
@@ -275,15 +275,15 @@ class PatchManagerPatchMixin:
 
             set_status(
                 "❌ " +
-                _("patch_dl_no_patches", "Keine Patches verfügbar."),
+                _("patch_dl_no_patches", "Nessuna patch disponibile."),
                 0,
                 "#FF3333"
             )
 
             QMessageBox.warning(
                 self,
-                _("patch_dl_title", "Patch Download"),
-                _("patch_dl_no_patches", "Es wurden keine Online-Patches gefunden.")
+                _("patch_dl_title", "Download patch"),
+                _("patch_dl_no_patches", "Nessuna patch online trovata.")
             )
 
             QTimer.singleShot(3000, restore_style)
@@ -302,7 +302,7 @@ class PatchManagerPatchMixin:
             progress = 10 + int((index / total_patches) * 25)
 
             set_status(
-                f"🔍 Prüfe {name}... {progress}%",
+                f"🔍 Verifica {name}... {progress}%",
                 progress
             )
 
@@ -324,7 +324,7 @@ class PatchManagerPatchMixin:
                 version = match.group(1) if match else "unknown"
 
                 display_items[
-                    f"{name} [{version}]"
+                    f"{name} [{version if version != 'unknown' else 'sconosciuta'}]"
                 ] = (
                     url,
                     version,
@@ -342,7 +342,7 @@ class PatchManagerPatchMixin:
 
             except Exception:
                 display_items[
-                    f"{name} [Fehler]"
+                    f"{name} [Errore]"
                 ] = (
                     url,
                     "unknown",
@@ -357,15 +357,15 @@ class PatchManagerPatchMixin:
             play_sound("dialog-error.oga")
 
             set_status(
-                "❌ Keine Patches gefunden",
+                "❌ Nessuna patch trovata",
                 0,
                 "#FF3333"
             )
 
             QMessageBox.warning(
                 self,
-                _("patch_dl_title", "Patch Download"),
-                _("patch_dl_none", "Es konnten keine Patches gefunden werden.")
+                _("patch_dl_title", "Download patch"),
+                _("patch_dl_none", "Impossibile trovare patch.")
             )
 
             QTimer.singleShot(3000, restore_style)
@@ -383,11 +383,11 @@ class PatchManagerPatchMixin:
         dialog = QInputDialog(self)
 
         dialog.setWindowTitle(
-            _("patch_dl_title", "Patch Download")
+            _("patch_dl_title", "Download patch")
         )
 
         dialog.setLabelText(
-            _("patch_dl_select", "Wähle einen Patch:")
+            _("patch_dl_select", "Seleziona una patch:")
         )
 
         dialog.setComboBoxItems(
@@ -397,7 +397,7 @@ class PatchManagerPatchMixin:
         dialog.setOkButtonText("OK")
 
         dialog.setCancelButtonText(
-            "Abbrechen" if is_de else "Cancel"
+            "Annulla" if is_de else "Annulla"
         )
 
         QApplication.processEvents()
@@ -440,7 +440,7 @@ class PatchManagerPatchMixin:
             play_sound("dialog-error.oga")
 
             set_status(
-                "❌ Ungültige Patch-Auswahl",
+                "❌ Selezione della patch non valida",
                 0,
                 "#FF3333"
             )
@@ -571,14 +571,14 @@ class PatchManagerPatchMixin:
             # Prüfen, ob Datei wirklich existiert
             if not os.path.isfile(file_name):
                 raise IOError(
-                    "Die Patch-Datei konnte nicht erstellt werden."
+                    "Impossibile creare il file della patch."
                 )
 
             file_size = os.path.getsize(file_name)
 
             if file_size == 0:
                 raise IOError(
-                    "Der Server hat eine leere Patch-Datei geliefert."
+                    "Il server ha restituito un file patch vuoto."
                 )
 
             # -----------------------------------------------------
@@ -596,9 +596,9 @@ class PatchManagerPatchMixin:
 
             QMessageBox.information(
                 self,
-                _("patch_dl_success_title", "Patch Download"),
+                _("patch_dl_success_title", "Download patch"),
                 (
-                    _("patch_dl_success", "Patch erfolgreich gespeichert.")
+                    _("patch_dl_success", "Patch salvata correttamente.")
                     + "\n\n"
                     + f"📄 {os.path.abspath(file_name)}"
                     + "\n"
@@ -621,7 +621,7 @@ class PatchManagerPatchMixin:
             play_sound("dialog-error.oga")
 
             error_text = (
-                _("patch_dl_timeout", "Zeitüberschreitung beim Download.")
+                _("patch_dl_timeout", "Tempo massimo di download superato.")
             )
 
             set_status(
@@ -632,7 +632,7 @@ class PatchManagerPatchMixin:
 
             QMessageBox.critical(
                 self,
-                _("patch_dl_error_title", "Download-Fehler"),
+                _("patch_dl_error_title", "Errore di download"),
                 error_text
             )
 
@@ -659,7 +659,7 @@ class PatchManagerPatchMixin:
 
             QMessageBox.critical(
                 self,
-                _("patch_dl_error_title", "Download-Fehler"),
+                _("patch_dl_error_title", "Errore di download"),
                 error_text
             )
 
@@ -673,19 +673,19 @@ class PatchManagerPatchMixin:
             play_sound("dialog-error.oga")
 
             error_text = (
-                _("patch_dl_network_error", "Netzwerkfehler:")
+                _("patch_dl_network_error", "Errore di rete:")
                 + f"\n{e}"
             )
 
             set_status(
-                "❌ Netzwerkfehler",
+                "❌ Errore di rete",
                 0,
                 "#FF3333"
             )
 
             QMessageBox.critical(
                 self,
-                _("patch_dl_error_title", "Download-Fehler"),
+                _("patch_dl_error_title", "Errore di download"),
                 error_text
             )
 
@@ -703,19 +703,19 @@ class PatchManagerPatchMixin:
             play_sound("dialog-error.oga")
 
             error_text = (
-                _("patch_dl_unknown_error", "Unerwarteter Fehler:")
+                _("patch_dl_unknown_error", "Errore imprevisto:")
                 + f"\n{e}"
             )
 
             set_status(
-                "❌ Fehler beim Patch-Download",
+                "❌ Errore durante il download della patch",
                 0,
                 "#FF3333"
             )
 
             QMessageBox.critical(
                 self,
-                _("patch_dl_error_title", "Download-Fehler"),
+                _("patch_dl_error_title", "Errore di download"),
                 error_text
             )
 
@@ -737,8 +737,8 @@ class PatchManagerPatchMixin:
         import shutil
 
         is_de = str(getattr(self, "LANG", "de")).lower().startswith("de")
-        action = "Patch-Test" if is_dry_run else "Patch-Anwendung"
-        action_en = "Patch dry-run" if is_dry_run else "Patch application"
+        action = "Verifica della patch" if is_dry_run else "Applicazione della patch"
+        action_en = "Verifica della patch" if is_dry_run else "Applicazione della patch"
         cmd = ["patch", "-p1"]
         if is_dry_run:
             cmd.append("--dry-run")
@@ -753,31 +753,31 @@ class PatchManagerPatchMixin:
         if not shutil.which("patch"):
             report(
                 "error",
-                "❌ Das Programm 'patch' wurde nicht gefunden. Unter Debian/Ubuntu/WSL: sudo apt update && sudo apt install patch",
-                "❌ The 'patch' program was not found. On Debian/Ubuntu/WSL: sudo apt update && sudo apt install patch",
+                "❌ Il programma 'patch' non è stato trovato. Su Debian/Ubuntu/WSL: sudo apt update && sudo apt install patch",
+                "❌ Il programma 'patch' non è stato trovato. Su Debian/Ubuntu/WSL: sudo apt update && sudo apt install patch",
             )
             return False
 
         if not os.path.isdir(target_dir):
             report(
                 "error",
-                f"❌ OSCam-Zielordner existiert nicht: {target_dir}",
-                f"❌ OSCam target directory does not exist: {target_dir}",
+                f"❌ Cartella di destinazione OSCam inesistente: {target_dir}",
+                f"❌ Cartella di destinazione OSCam inesistente: {target_dir}",
             )
             return False
 
         if not isinstance(patch_data, str) or not patch_data.strip():
             report(
                 "error",
-                "❌ Patch-Datei ist leer oder konnte nicht gelesen werden.",
-                "❌ Patch data is empty or could not be read.",
+                "❌ La patch è vuota o non può essere letta.",
+                "❌ La patch è vuota o non può essere letta.",
             )
             return False
 
         report(
             "info",
-            f"🔎 {action} gestartet · Ziel: {target_dir}",
-            f"🔎 {action_en} started · target: {target_dir}",
+            f"🔎 {action} avviata · Destinazione: {target_dir}",
+            f"🔎 {action_en} avviata · Destinazione: {target_dir}",
         )
 
         try:
@@ -797,28 +797,28 @@ class PatchManagerPatchMixin:
             if process.returncode == 0:
                 report(
                     "success",
-                    f"✅ {action} erfolgreich abgeschlossen.",
-                    f"✅ {action_en} completed successfully.",
+                    f"✅ {action} completata correttamente.",
+                    f"✅ {action_en} completata correttamente.",
                 )
                 if output:
                     self.log(output, "info")
                 return True
 
-            details = output or ("Keine Details vom patch-Befehl erhalten." if is_de else "The patch command returned no details.")
+            details = output or ("Il comando patch non ha restituito dettagli." if is_de else "Il comando patch non ha restituito dettagli.")
             details_lower = details.lower()
             if any(term in details_lower for term in ("reversed (or previously applied)", "previously applied", "reversed patch")):
-                hint = ("Hinweis: Der Patch könnte bereits angewendet sein oder in umgekehrter Richtung vorliegen." if is_de else "Hint: The patch may already be applied or may be reversed.")
+                hint = ("Suggerimento: la patch potrebbe essere già applicata oppure invertita." if is_de else "Suggerimento: la patch potrebbe essere già applicata oppure invertita.")
             elif any(term in details_lower for term in ("can't find file", "cannot find file", "no file to patch")):
-                hint = ("Hinweis: Prüfe den Zielordner und den Patch-Level (-p1)." if is_de else "Hint: Check the target directory and patch level (-p1).")
+                hint = ("Suggerimento: controlla la cartella di destinazione e il livello della patch (-p1)." if is_de else "Suggerimento: controlla la cartella di destinazione e il livello della patch (-p1).")
             elif any(term in details_lower for term in ("hunk failed", "failed hunk", "malformed patch")):
-                hint = ("Hinweis: Der Quellcode passt möglicherweise nicht zur Patch-Version; prüfe Revision und Konflikte." if is_de else "Hint: The source may not match this patch version; check the revision and conflicts.")
+                hint = ("Suggerimento: i sorgenti potrebbero non corrispondere alla versione della patch. Controlla la revisione e i conflitti." if is_de else "Suggerimento: i sorgenti potrebbero non corrispondere alla versione della patch. Controlla la revisione e i conflitti.")
             else:
-                hint = ("Hinweis: Prüfe Zielpfad, Quellcode-Revision und Patch-Datei." if is_de else "Hint: Check the target path, source revision, and patch file.")
+                hint = ("Suggerimento: controlla il percorso di destinazione, la revisione dei sorgenti e il file patch." if is_de else "Suggerimento: controlla il percorso di destinazione, la revisione dei sorgenti e il file patch.")
 
             report(
                 "error",
-                f"❌ {action} fehlgeschlagen (Exit-Code {process.returncode}).\n{hint}\nZielordner: {target_dir}",
-                f"❌ {action_en} failed (exit code {process.returncode}).\n{hint}\nTarget directory: {target_dir}",
+                f"❌ {action} non riuscita (codice di uscita {process.returncode}).\n{hint}\nCartella di destinazione: {target_dir}",
+                f"❌ {action_en} non riuscita (codice di uscita {process.returncode}).\n{hint}\nCartella di destinazione: {target_dir}",
             )
             if output:
                 self.log(output, "error")
@@ -832,8 +832,8 @@ class PatchManagerPatchMixin:
                 stdout, stderr = "", ""
             report(
                 "error",
-                f"❌ {action} nach 120 Sekunden abgebrochen. Zielordner: {target_dir}",
-                f"❌ {action_en} timed out after 120 seconds. Target directory: {target_dir}",
+                f"❌ {action} interrotta dopo 120 secondi. Cartella di destinazione: {target_dir}",
+                f"❌ {action_en} interrotta dopo 120 secondi. Cartella di destinazione: {target_dir}",
             )
             output = "\n".join(part.strip() for part in (stdout, stderr) if part and part.strip())
             if output:
@@ -842,15 +842,15 @@ class PatchManagerPatchMixin:
         except FileNotFoundError as exc:
             report(
                 "error",
-                f"❌ Benötigter Befehl oder Zielpfad nicht gefunden: {exc}",
-                f"❌ Required command or target path not found: {exc}",
+                f"❌ Comando richiesto o percorso di destinazione non trovato: {exc}",
+                f"❌ Comando richiesto o percorso di destinazione non trovato: {exc}",
             )
             return False
         except Exception as exc:
             report(
                 "error",
-                f"🚨 Fehler beim Ausführen des Patch-Befehls: {type(exc).__name__}: {exc}",
-                f"🚨 Error while running patch command: {type(exc).__name__}: {exc}",
+                f"🚨 Errore durante l’esecuzione del comando patch: {type(exc).__name__}: {exc}",
+                f"🚨 Errore durante l’esecuzione del comando patch: {type(exc).__name__}: {exc}",
             )
             return False
 
@@ -872,9 +872,9 @@ class PatchManagerPatchMixin:
         pbar = getattr(self, "progress_bar", None)
 
         # Lokalisierte Texte
-        T_TITLE = "Patch-Ordner auswählen" if is_de else "Select Patch Folder"
-        T_LOAD = "Ordner wird gewählt..." if is_de else "Selecting folder..."
-        T_DONE = "Pfad gespeichert!" if is_de else "Path saved!"
+        T_TITLE = "Seleziona cartella patch" if is_de else "Seleziona cartella patch"
+        T_LOAD = "Selezione cartella in corso..." if is_de else "Selezione cartella in corso..."
+        T_DONE = "Percorso salvato!" if is_de else "Percorso salvato!"
 
         # --- SOUND START ---
         if "safe_play" in globals():
@@ -933,9 +933,9 @@ class PatchManagerPatchMixin:
 
             if hasattr(self, "log_message"):
                 msg = (
-                    f"📁 Neuer Patch-Pfad: {directory}"
+                    f"📁 Nuovo percorso patch: {directory}"
                     if is_de
-                    else f"📁 New Patch Path: {directory}"
+                    else f"📁 Nuovo percorso patch: {directory}"
                 )
                 self.log_message(
                     f"<span style='color:#FFD700; font-weight:bold;'>{msg}</span>"
@@ -994,7 +994,7 @@ class PatchManagerPatchMixin:
                     excluded_dirs.add(relative.parts[0])
 
         except (OSError, ValueError, TypeError) as exc:
-            print(f"[BACKUP] config.json konnte nicht gelesen werden: {exc}")
+            print(f"[BACKUP] Impossibile leggere config.json: {exc}")
 
         return excluded_dirs
 
@@ -1100,7 +1100,7 @@ class PatchManagerPatchMixin:
 
             if not isinstance(config, dict):
                 raise ValueError(
-                    t("config.json enthält kein JSON-Objekt.", "config.json non contiene un oggetto JSON valido.")
+                    t("config.json non contiene un oggetto JSON valido.", "config.json non contiene un oggetto JSON valido.")
                 )
 
             custom_paths = []
@@ -1115,7 +1115,7 @@ class PatchManagerPatchMixin:
 
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(t(
-                        f"Der Konfigurationswert '{key}' fehlt oder ist ungültig.",
+                        f"Il percorso '{key}' manca o non è valido.",
                         f"Il percorso '{key}' manca o non è valido."
                     ))
 
@@ -1128,7 +1128,7 @@ class PatchManagerPatchMixin:
 
                 if is_inside(project_dir, custom_path):
                     raise ValueError(t(
-                        f"Ungültiger Projektpfad: {custom_path}",
+                        f"Il percorso coincide con il progetto o lo contiene: {custom_path}",
                         f"Il percorso coincide con il progetto o lo contiene: {custom_path}"
                     ))
 
@@ -1142,7 +1142,7 @@ class PatchManagerPatchMixin:
 
             if len(configured_paths) != 3:
                 raise ValueError(t(
-                    "Die drei konfigurierten Ordner müssen eindeutig sein.",
+                    "I tre percorsi configurati devono essere distinti.",
                     "I tre percorsi configurati devono essere distinti."
                 ))
 
@@ -1263,14 +1263,14 @@ class PatchManagerPatchMixin:
 
                 if bad_file is not None:
                     raise RuntimeError(
-                        t(f"ZIP-Prüfung fehlgeschlagen: {bad_file}", f"Verifica ZIP non riuscita: {bad_file}")
+                        t(f"Verifica ZIP non riuscita: {bad_file}", f"Verifica ZIP non riuscita: {bad_file}")
                     )
 
                 for info in archive.infolist():
                     # Alle Einträge müssen Unix-Modi enthalten.
                     if info.create_system != 3:
                         raise RuntimeError(
-                            t("Unix-Dateimetadaten fehlen: ", "Metadati Unix mancanti: ") +
+                            t("Metadati Unix mancanti: ", "Metadati Unix mancanti: ") +
                             f"{info.filename}"
                         )
 
@@ -1278,7 +1278,7 @@ class PatchManagerPatchMixin:
 
                     if not mode:
                         raise RuntimeError(
-                            t("Dateirechte fehlen: ", "Permessi file mancanti: ") +
+                            t("Permessi file mancanti: ", "Permessi file mancanti: ") +
                             f"{info.filename}"
                         )
 
@@ -1290,14 +1290,14 @@ class PatchManagerPatchMixin:
 
             QMessageBox.information(
                 self,
-                t("Backup erfolgreich", "Backup completato"),
+                t("Backup completato", "Backup completato"),
                 t(
-                    f"Das Backup wurde erstellt und geprüft:\n"
+                    f"Backup creato e verificato correttamente:\n"
                     f"{backup_zip}\n\n"
-                    f"Dateien: {file_count}\n"
-                    f"Verzeichnisse: {dir_count}\n"
-                    "Linux-Dateirechte: gespeichert\n"
-                    "Symlinks: übersprungen",
+                    f"File: {file_count}\n"
+                    f"Cartelle: {dir_count}\n"
+                    "Permessi Linux: conservati\n"
+                    "Collegamenti simbolici: esclusi",
                     f"Backup creato e verificato correttamente:\n"
                     f"{backup_zip}\n\n"
                     f"File: {file_count}\n"
@@ -1309,8 +1309,8 @@ class PatchManagerPatchMixin:
 
             if hasattr(self, "log_message"):
                 self.log_message(
-                    f"Backup erstellt: {backup_zip} "
-                    f"({file_count} Dateien, {dir_count} Verzeichnisse)"
+                    f"Backup creato: {backup_zip} "
+                    f"({file_count} file, {dir_count} cartelle)"
                 )
 
             return True
@@ -1326,11 +1326,11 @@ class PatchManagerPatchMixin:
 
             QMessageBox.critical(
                 self,
-                t("Backup fehlgeschlagen", "Backup non riuscito"),
+                t("Backup non riuscito", "Backup non riuscito"),
                 t(
-                    "Das Backup konnte nicht sicher erstellt werden:\n"
+                    "Impossibile completare il backup in sicurezza:\n"
                     f"{exc}\n\n"
-                    "Das bisherige Backup wurde nicht absichtlich ersetzt.",
+                    "Non è stata effettuata intenzionalmente alcuna sostituzione del backup precedente.",
                     "Impossibile completare il backup in sicurezza:\n"
                     f"{exc}\n\n"
                     "Non è stata effettuata intenzionalmente alcuna sostituzione del backup precedente."
@@ -1338,7 +1338,7 @@ class PatchManagerPatchMixin:
             )
 
             if hasattr(self, "log_message"):
-                self.log_message(t(f"Backup-Fehler: {exc}", f"Errore backup: {exc}"))
+                self.log_message(t(f"Errore backup: {exc}", f"Errore backup: {exc}"))
 
             return False
 
@@ -1410,7 +1410,7 @@ class PatchManagerPatchMixin:
 
         if pbar:
             pbar.setStyleSheet(STYLE_NEON.format(text_color="black", chunk_color=RAINBOW_GRADIENT))
-            msg_zip = "Erstelle ZIP..." if is_de else "Creating ZIP..."
+            msg_zip = "Creazione archivio ZIP..." if is_de else "Creazione archivio ZIP..."
             pbar.setFormat(f"📦 {msg_zip} %p%")
             pbar.setValue(10)
             pbar.show()
@@ -1435,7 +1435,7 @@ class PatchManagerPatchMixin:
             if pbar: pbar.setValue(30)
 
             if not os.path.exists(patch_file):
-                msg = get_msg("patch_file_missing", "Datei nicht gefunden: {path}", path=patch_file)
+                msg = get_msg("patch_file_missing", "File non trovato: {path}", path=patch_file)
                 if hasattr(self, "append_info"): self.append_info(widget, msg, "error")
                 play_zip_sound(False)
                 if pbar:
@@ -1452,18 +1452,18 @@ class PatchManagerPatchMixin:
             if pbar: pbar.setValue(90)
 
             # Erfolgsmeldung
-            msg = get_msg("zip_success", "✅ Patch erfolgreich gepackt: {zip_file}", zip_file=zip_file_path)
+            msg = get_msg("zip_success", "✅ Patch compressa correttamente: {zip_file}", zip_file=zip_file_path)
             if hasattr(self, "append_info"): self.append_info(widget, msg, "success")
             play_zip_sound(True)
 
             if pbar:
-                done_msg = "ZIP erstellt!" if is_de else "ZIP created!"
+                done_msg = "Archivio ZIP creato!" if is_de else "Archivio ZIP creato!"
                 pbar.setFormat(f"✅ {done_msg}")
 
         except Exception as e:
             if pbar:
                 pbar.setStyleSheet(STYLE_NEON.format(text_color="#FF0000", chunk_color="#800"))
-            msg = get_msg("zip_failed", "❌ Fehler beim Zippen: {error}", error=str(e))
+            msg = get_msg("zip_failed", "❌ Errore durante la creazione dell'archivio ZIP: {error}", error=str(e))
             if hasattr(self, "append_info"): self.append_info(widget, msg, "error")
             play_zip_sound(False)
 
@@ -1518,10 +1518,10 @@ class PatchManagerPatchMixin:
         pbar = getattr(self, "progress_bar", None)
 
         # Lokalisierte Texte
-        T_LOADING = "Editor wird geladen..." if is_de else "Loading editor..."
-        T_SAVED = "Patch gespeichert!" if is_de else "Patch saved!"
-        T_CANCEL = "Abgebrochen" if is_de else "Cancelled"
-        T_TITLE = "Patch-Header Editor"
+        T_LOADING = "Caricamento editor..." if is_de else "Caricamento editor..."
+        T_SAVED = "Patch salvata!" if is_de else "Patch salvata!"
+        T_CANCEL = "Annullato" if is_de else "Annullato"
+        T_TITLE = "Editor intestazione patch"
 
         # --- Neon-Styles Definition ---
         STYLE_NEON = """
@@ -1596,9 +1596,9 @@ class PatchManagerPatchMixin:
         # --- BUTTONS ---
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         btn_save = bb.button(QDialogButtonBox.StandardButton.Save)
-        if btn_save: btn_save.setText("Speichern" if is_de else "Save")
+        if btn_save: btn_save.setText("Salva" if is_de else "Salva")
         btn_cancel = bb.button(QDialogButtonBox.StandardButton.Cancel)
-        if btn_cancel: btn_cancel.setText("Abbrechen" if is_de else "Cancel")
+        if btn_cancel: btn_cancel.setText("Annulla" if is_de else "Annulla")
 
         bb.accepted.connect(dlg.accept)
         bb.rejected.connect(dlg.reject)
@@ -1673,7 +1673,7 @@ class PatchManagerPatchMixin:
         from PyQt6.QtWidgets import QApplication
 
         print(
-            "[PATCH CHECK] check_patch() START",
+            "[PATCH CHECK] check_patch() AVVIO",
             flush=True
         )
 
@@ -1727,7 +1727,7 @@ class PatchManagerPatchMixin:
             except Exception as exc:
 
                 print(
-                    "[PATCH CHECK] append_info Fehler:",
+                    "[PATCH CHECK] Errore append_info:",
                     exc,
                     flush=True
                 )
@@ -1838,10 +1838,10 @@ class PatchManagerPatchMixin:
                 100,
                 error=True,
                 text=(
-                    "❌ Patch Fehler"
+                    "❌ Errore patch"
                     if is_de
                     else
-                    "❌ Patch Error"
+                    "❌ Errore patch"
                 )
             )
 
@@ -1856,17 +1856,17 @@ class PatchManagerPatchMixin:
         # ---------------------------------------------------------
 
         write_log(
-            "🔍 PATCH PRÜFEN wurde gestartet...",
+            "🔍 VERIFICA DELLA PATCH AVVIATA...",
             "info"
         )
 
         update_p(
             5,
             text=(
-                "Patch-Prüfung startet..."
+                "Avvio della verifica della patch..."
                 if is_de
                 else
-                "Starting patch check..."
+                "Avvio della verifica della patch..."
             )
         )
 
@@ -1889,15 +1889,15 @@ class PatchManagerPatchMixin:
 
         if not patch_file:
             return check_failed(
-                "PATCH_FILE ist nicht konfiguriert. "
-                "Der Pfad konnte auch nicht aus paths.py gelesen werden."
+                "PATCH_FILE non configurato. "
+                "Impossibile leggere il percorso anche da paths.py."
             )
 
 
         if not patch_file:
 
             return check_failed(
-                "PATCH_FILE ist nicht konfiguriert."
+                "PATCH_FILE non configurato."
             )
 
         patch_file = os.path.abspath(
@@ -1909,7 +1909,7 @@ class PatchManagerPatchMixin:
         )
 
         write_log(
-            f"📄 Patch-Datei:\n{patch_file}",
+            f"📄 File patch:\n{patch_file}",
             "info"
         )
 
@@ -1922,7 +1922,7 @@ class PatchManagerPatchMixin:
         ):
 
             return check_failed(
-                "Patch-Datei wurde nicht gefunden:\n"
+                "File patch non trovato:\n"
                 f"{patch_file}"
             )
 
@@ -1939,34 +1939,34 @@ class PatchManagerPatchMixin:
         except Exception as exc:
 
             return check_failed(
-                "Patch-Datei kann nicht gelesen werden:\n"
+                "Impossibile leggere il file patch:\n"
                 f"{exc}"
             )
 
         if patch_size <= 0:
 
             return check_failed(
-                "Patch-Datei ist leer."
+                "Il file patch è vuoto."
             )
 
         write_log(
-            "✓ Patch-Datei gefunden.",
+            "✓ File patch trovato.",
             "success"
         )
 
         write_log(
-            "✓ Patch-Größe: "
-            f"{patch_size:,} Bytes".replace(",", "."),
+            "✓ Dimensione della patch: "
+            f"{patch_size:,} byte".replace(",", "."),
             "success"
         )
 
         update_p(
             20,
             text=(
-                "Patch gefunden..."
+                "Patch trovata..."
                 if is_de
                 else
-                "Patch found..."
+                "Patch trovata..."
             )
         )
 
@@ -1996,8 +1996,8 @@ class PatchManagerPatchMixin:
 
         if not streamboard_repo:
             return check_failed(
-                "STREAMREPO ist nicht konfiguriert. "
-                "Der Pfad konnte nicht aus paths.py gelesen werden."
+                "STREAMREPO non configurato. "
+                "Impossibile leggere il percorso da paths.py."
             )
 
         streamboard_repo = os.path.abspath(
@@ -2009,8 +2009,8 @@ class PatchManagerPatchMixin:
         )
 
         write_log(
-            "📁 Prüfe gegen aktuelles "
-            "Streamboard-Repository:",
+            "📁 Verifica rispetto al repository "
+            "Streamboard corrente:",
             "info"
         )
 
@@ -2023,7 +2023,7 @@ class PatchManagerPatchMixin:
             os.path.join(streamboard_repo, ".git")
         ):
             return check_failed(
-                "STREAMREPO ist kein gültiges Git-Repository:\n"
+                "STREAMREPO non è un repository Git valido:\n"
                 f"{streamboard_repo}"
             )
 
@@ -2037,17 +2037,17 @@ class PatchManagerPatchMixin:
         ):
 
             return check_failed(
-                "Streamboard-Repository existiert nicht:\n"
+                "Repository Streamboard inesistente:\n"
                 f"{streamboard_repo}"
             )
 
         update_p(
             30,
             text=(
-                "Streamboard-Repository prüfen..."
+                "Verifica repository Streamboard..."
                 if is_de
                 else
-                "Checking Streamboard repository..."
+                "Verifica repository Streamboard..."
             )
         )
 
@@ -2058,7 +2058,7 @@ class PatchManagerPatchMixin:
         try:
 
             write_log(
-                "🔎 Prüfe Streamboard-Git-Repository...",
+                "🔎 Verifica repository Git Streamboard...",
                 "info"
             )
 
@@ -2080,20 +2080,20 @@ class PatchManagerPatchMixin:
             ):
 
                 raise RuntimeError(
-                    "Das Streamboard-Verzeichnis ist "
-                    "kein Git-Repository."
+                    "La cartella Streamboard non è "
+                    "un repository Git."
                 )
 
             write_log(
-                "✓ Streamboard-Git-Repository erkannt.",
+                "✓ Repository Git Streamboard rilevato.",
                 "success"
             )
 
         except Exception as exc:
 
             return check_failed(
-                "Streamboard-Git-Repository konnte "
-                "nicht geprüft werden:\n"
+                "Impossibile "
+                "verificare il repository Git Streamboard:\n"
                 f"{exc}"
             )
 
@@ -2120,12 +2120,12 @@ class PatchManagerPatchMixin:
             if not streamboard_commit:
 
                 raise RuntimeError(
-                    "Streamboard-HEAD konnte "
-                    "nicht ermittelt werden."
+                    "Impossibile "
+                    "determinare il commit Streamboard-HEAD."
                 )
 
             write_log(
-                "✓ Aktueller Streamboard-HEAD:",
+                "✓ Streamboard-HEAD corrente:",
                 "success"
             )
 
@@ -2137,18 +2137,18 @@ class PatchManagerPatchMixin:
         except Exception as exc:
 
             return check_failed(
-                "Streamboard-HEAD konnte "
-                "nicht ermittelt werden:\n"
+                "Impossibile "
+                "determinare il commit Streamboard-HEAD:\n"
                 f"{exc}"
             )
 
         update_p(
             40,
             text=(
-                "Streamboard-Stand ermittelt..."
+                "Revisione Streamboard rilevata..."
                 if is_de
                 else
-                "Streamboard revision detected..."
+                "Revisione Streamboard rilevata..."
             )
         )
 
@@ -2161,7 +2161,7 @@ class PatchManagerPatchMixin:
         try:
 
             write_log(
-                "📖 Lese Patch-Datei...",
+                "📖 Lettura del file patch...",
                 "info"
             )
 
@@ -2177,17 +2177,17 @@ class PatchManagerPatchMixin:
         except Exception as exc:
 
             return check_failed(
-                "Patch-Datei konnte nicht gelesen werden:\n"
+                "Impossibile leggere il file patch:\n"
                 f"{exc}"
             )
 
         update_p(
             50,
             text=(
-                "Patch vorbereiten..."
+                "Preparazione della patch..."
                 if is_de
                 else
-                "Preparing patch..."
+                "Preparazione della patch..."
             )
         )
 
@@ -2204,8 +2204,8 @@ class PatchManagerPatchMixin:
         if position < 0:
 
             return check_failed(
-                "Im Patch wurde kein "
-                "'diff --git'-Block gefunden."
+                "Nella patch non è stato trovato alcun "
+                "blocco 'diff --git'."
             )
 
         header = content[
@@ -2219,18 +2219,18 @@ class PatchManagerPatchMixin:
         if not git_patch.strip():
 
             return check_failed(
-                "Der eigentliche Git-Patch ist leer."
+                "La patch Git è vuota."
             )
 
         if header:
 
             write_log(
-                "✓ Patch-Header erkannt und entfernt.",
+                "✓ Intestazione della patch rilevata e rimossa.",
                 "success"
             )
 
             write_log(
-                "   Git-Diff beginnt bei Zeichen "
+                "   Il diff Git inizia al carattere "
                 f"{position}.",
                 "info"
             )
@@ -2238,8 +2238,8 @@ class PatchManagerPatchMixin:
         else:
 
             write_log(
-                "ℹ️ Kein zusätzlicher Patch-Header "
-                "gefunden.",
+                "ℹ️ Nessuna intestazione aggiuntiva "
+                "trovata.",
                 "info"
             )
 
@@ -2277,11 +2277,11 @@ class PatchManagerPatchMixin:
             if temporary_size <= 0:
 
                 raise RuntimeError(
-                    "Temporäre Git-Patch-Datei ist leer."
+                    "Il file patch Git temporaneo è vuoto."
                 )
 
             write_log(
-                "✓ Temporärer Git-Patch wurde erzeugt.",
+                "✓ Patch Git temporanea creata.",
                 "success"
             )
 
@@ -2291,8 +2291,8 @@ class PatchManagerPatchMixin:
             )
 
             write_log(
-                "   Größe: "
-                f"{temporary_size:,} Bytes"
+                "   Dimensione: "
+                f"{temporary_size:,} byte"
                 .replace(",", "."),
                 "info"
             )
@@ -2300,18 +2300,18 @@ class PatchManagerPatchMixin:
         except Exception as exc:
 
             return check_failed(
-                "Temporärer Git-Patch konnte "
-                "nicht erzeugt werden:\n"
+                "Impossibile "
+                "creare la patch Git temporanea:\n"
                 f"{exc}"
             )
 
         update_p(
             65,
             text=(
-                "Git-Patch vorbereitet..."
+                "Patch Git preparata..."
                 if is_de
                 else
-                "Git patch prepared..."
+                "Patch Git preparata..."
             )
         )
 
@@ -2327,7 +2327,7 @@ class PatchManagerPatchMixin:
             )
 
             write_log(
-                "🔍 Prüfe Patch mit:",
+                "🔍 Verifica della patch con:",
                 "info"
             )
 
@@ -2347,7 +2347,7 @@ class PatchManagerPatchMixin:
             )
 
             write_log(
-                "   Keine Änderungen werden angewendet.",
+                "   Non verrà applicata alcuna modifica.",
                 "info"
             )
 
@@ -2374,10 +2374,10 @@ class PatchManagerPatchMixin:
             update_p(
                 85,
                 text=(
-                    "Patch wird geprüft..."
+                    "Verifica della patch in corso..."
                     if is_de
                     else
-                    "Checking patch..."
+                    "Verifica della patch in corso..."
                 )
             )
 
@@ -2398,13 +2398,13 @@ class PatchManagerPatchMixin:
                 )
 
                 write_log(
-                    "✅ PATCH-PRÜFUNG ERFOLGREICH",
+                    "✅ VERIFICA DELLA PATCH RIUSCITA",
                     "success"
                 )
 
                 write_log(
-                    "✓ Der Patch kann auf den aktuellen "
-                    "Streamboard-Stand angewendet werden.",
+                    "✓ La patch può essere applicata alla "
+                    "revisione corrente di Streamboard.",
                     "success"
                 )
 
@@ -2415,7 +2415,7 @@ class PatchManagerPatchMixin:
                 )
 
                 write_log(
-                    "✓ git apply --check war erfolgreich.",
+                    "✓ git apply --check completato correttamente.",
                     "success"
                 )
 
@@ -2452,7 +2452,7 @@ class PatchManagerPatchMixin:
                 )
 
                 print(
-                    "[PATCH CHECK] ERFOLGREICH",
+                    "[PATCH CHECK] RIUSCITO",
                     flush=True
                 )
 
@@ -2466,8 +2466,8 @@ class PatchManagerPatchMixin:
                 stderr
                 or stdout
                 or
-                f"git apply beendet mit "
-                f"Returncode {result.returncode}"
+                f"git apply terminato con "
+                f"Codice di uscita {result.returncode}"
             )
 
             write_log(
@@ -2481,13 +2481,13 @@ class PatchManagerPatchMixin:
             )
 
             write_log(
-                "❌ PATCH-PRÜFUNG FEHLGESCHLAGEN",
+                "❌ VERIFICA DELLA PATCH NON RIUSCITA",
                 "error"
             )
 
             write_log(
-                "Der Patch kann nicht sauber auf den "
-                "aktuellen Streamboard-Stand angewendet werden.",
+                "La patch non può essere applicata correttamente alla "
+                "revisione corrente di Streamboard.",
                 "error"
             )
 
@@ -2503,7 +2503,7 @@ class PatchManagerPatchMixin:
             )
 
             write_log(
-                "Git-Fehler:",
+                "Errore Git:",
                 "error"
             )
 
@@ -2520,7 +2520,7 @@ class PatchManagerPatchMixin:
             update_p(
                 100,
                 error=True,
-                text="❌ Patch Fehler"
+                text="❌ Errore patch"
             )
 
             if pbar:
@@ -2539,7 +2539,7 @@ class PatchManagerPatchMixin:
             )
 
             print(
-                "[PATCH CHECK] FEHLGESCHLAGEN",
+                "[PATCH CHECK] NON RIUSCITO",
                 flush=True
             )
 
@@ -2548,7 +2548,7 @@ class PatchManagerPatchMixin:
         except Exception as exc:
 
             write_log(
-                "❌ Fehler beim Ausführen von "
+                "❌ Errore durante l’esecuzione di "
                 "git apply --check:",
                 "error"
             )
@@ -2561,7 +2561,7 @@ class PatchManagerPatchMixin:
             update_p(
                 100,
                 error=True,
-                text="❌ Patch Fehler"
+                text="❌ Errore patch"
             )
 
             if pbar:
@@ -2580,7 +2580,7 @@ class PatchManagerPatchMixin:
             )
 
             print(
-                "[PATCH CHECK] EXCEPTION:",
+                "[PATCH CHECK] ECCEZIONE:",
                 exc,
                 flush=True
             )
@@ -2607,7 +2607,7 @@ class PatchManagerPatchMixin:
 
                         print(
                             "[PATCH CHECK] "
-                            "Temporäre Patch-Datei gelöscht.",
+                            "File patch temporaneo eliminato.",
                             flush=True
                         )
 
@@ -2615,13 +2615,13 @@ class PatchManagerPatchMixin:
 
                     print(
                         "[PATCH CHECK] "
-                        "Temporäre Patch-Datei konnte "
-                        f"nicht gelöscht werden: {exc}",
+                        "Impossibile "
+                        f"eliminare il file patch temporaneo: {exc}",
                         flush=True
                     )
 
             print(
-                "[PATCH CHECK] check_patch() ENDE",
+                "[PATCH CHECK] check_patch() FINE",
                 flush=True
             )
 
@@ -2674,13 +2674,13 @@ class PatchManagerPatchMixin:
         ):
 
             # Sofortiges Feedback im Log (Nutzt deine append_info)
-            self.append_info("Update-Prozess gestartet...", "info")
+            self.append_info("Processo di aggiornamento avviato...", "info")
 
             self.pulse_anim.stop()
             if self.header_container.graphicsEffect():
                 self.header_container.setGraphicsEffect(None)
 
-            self.header_label.setText(" Aktualisierung läuft...")
+            self.header_label.setText(" Aggiornamento in corso...")
 
             # Start des Pulls
             self.run_git_pull()
@@ -2868,7 +2868,7 @@ class PatchManagerPatchMixin:
         if not patch_file:
             self.append_info(
                 info_widget,
-                "❌ PATCH_FILE ist nicht konfiguriert!",
+                "❌ PATCH_FILE non configurato!",
                 "error"
             )
 
@@ -2891,9 +2891,9 @@ class PatchManagerPatchMixin:
             self.append_info(
                 info_widget,
                 (
-                    "❌ STREAMREPO ist nicht konfiguriert!\n\n"
-                    "Das OSCam-Quellverzeichnis muss über "
-                    "STREAMREPO definiert werden."
+                    "❌ STREAMREPO non configurato!\n\n"
+                    "La cartella dei sorgenti OSCam deve essere definita tramite "
+                    "STREAMREPO."
                 ),
                 "error"
             )
@@ -2937,7 +2937,7 @@ class PatchManagerPatchMixin:
 
         self.append_info(
             info_widget,
-            f"📁 OSCam-Quellverzeichnis:\n{source_dir}",
+            f"📁 Cartella dei sorgenti OSCam:\n{source_dir}",
             "info"
         )
 
@@ -2950,7 +2950,7 @@ class PatchManagerPatchMixin:
         ):
             msg = self.get_t(
                 "patch_file_missing",
-                "❌ Patch-Datei fehlt!"
+                "❌ File patch mancante!"
             ).format(
                 path=patch_file
             )
@@ -2990,7 +2990,7 @@ class PatchManagerPatchMixin:
             self.append_info(
                 info_widget,
                 (
-                    "❌ OSCam-Quellverzeichnis nicht gefunden:\n"
+                    "❌ Cartella dei sorgenti OSCam non trovata:\n"
                     f"{source_dir}"
                 ),
                 "error"
@@ -3032,10 +3032,10 @@ class PatchManagerPatchMixin:
             self.append_info(
                 info_widget,
                 (
-                    "❌ Das Zielverzeichnis enthält keinen "
-                    "vollständigen OSCam-Quellcode.\n\n"
-                    f"Verzeichnis:\n{source_dir}\n\n"
-                    "Fehlende Dateien:\n"
+                    "❌ La cartella di destinazione non contiene "
+                    "il codice sorgente OSCam completo.\n\n"
+                    f"Cartella:\n{source_dir}\n\n"
+                    "File mancanti:\n"
                     + "\n".join(
                         f"• {filename}"
                         for filename in missing_files
@@ -3078,7 +3078,7 @@ class PatchManagerPatchMixin:
 
         start_msg = self.get_t(
             "executing_git_apply",
-            "🚀 Wende Patch an..."
+            "🚀 Applicazione della patch..."
         ).format(
             patch=os.path.basename(
                 patch_file
@@ -3093,7 +3093,7 @@ class PatchManagerPatchMixin:
 
         self.append_info(
             info_widget,
-            f"📁 Ziel: {source_dir}",
+            f"📁 Destinazione: {source_dir}",
             "info"
         )
 
@@ -3113,7 +3113,7 @@ class PatchManagerPatchMixin:
 
             self.append_info(
                 info_widget,
-                "🔧 Führe git apply aus...",
+                "🔧 Applicazione della patch in corso...",
                 "info"
             )
 
@@ -3134,14 +3134,14 @@ class PatchManagerPatchMixin:
                     info_widget,
                     self.get_t(
                         "patch_emu_git_done",
-                        "✅ Patch erfolgreich angewendet"
+                        "✅ Patch applicata correttamente"
                     ),
                     "success"
                 )
 
                 self.append_info(
                     info_widget,
-                    f"📁 Gepatchtes Repository:\n{source_dir}",
+                    f"📁 Repository modificato:\n{source_dir}",
                     "success"
                 )
 
@@ -3169,7 +3169,7 @@ class PatchManagerPatchMixin:
                 info_widget,
                 self.get_t(
                     "patch_emu_git_apply_failed",
-                    "❌ Patch konnte nicht angewendet werden"
+                    "❌ Impossibile applicare la patch"
                 ),
                 "error"
             )
@@ -3177,7 +3177,7 @@ class PatchManagerPatchMixin:
             self.append_info(
                 info_widget,
                 (
-                    f"📁 Zielverzeichnis:\n"
+                    f"📁 Cartella di destinazione:\n"
                     f"{source_dir}"
                 ),
                 "error"
@@ -3186,7 +3186,7 @@ class PatchManagerPatchMixin:
             self.append_info(
                 info_widget,
                 (
-                    f"📄 Patch-Datei:\n"
+                    f"📄 File patch:\n"
                     f"{patch_file}"
                 ),
                 "error"
@@ -3220,7 +3220,7 @@ class PatchManagerPatchMixin:
             self.append_info(
                 info_widget,
                 (
-                    "❌ Schwerer Fehler beim Patchen:\n"
+                    "❌ Errore grave durante l'applicazione della patch:\n"
                     f"{exc}"
                 ),
                 "error"
@@ -3262,7 +3262,7 @@ class PatchManagerPatchMixin:
 
         is_de = str(getattr(self, "LANG", "de")).lower()[:2] == "de"
         current = getattr(self, "NCAM_PATCH_PATH", "") or getattr(self, "OLD_PATCH_DIR", os.getcwd())
-        title = "S3-NCam-Bonecrew Patch-Ordner auswählen" if is_de else "Select S3-NCam-Bonecrew patch folder"
+        title = "Seleziona cartella patch S3-NCam-Bonecrew" if is_de else "Seleziona cartella patch S3-NCam-Bonecrew"
         directory = QFileDialog.getExistingDirectory(self, title, current)
         if not directory:
             return
@@ -3272,15 +3272,15 @@ class PatchManagerPatchMixin:
         saved = save_config({"ncam_patch_path": directory}, gui_instance=self, silent=True)
         if saved is False:
             QMessageBox.warning(
-                self, "Fehler" if is_de else "Error",
-                ("Der S3-NCam-Patch-Pfad konnte nicht gespeichert werden:\n" if is_de else "Could not save the S3-NCam patch path:\n") + directory,
+                self, "Errore" if is_de else "Errore",
+                ("Impossibile salvare il percorso patch S3-NCam:\n" if is_de else "Impossibile salvare il percorso patch S3-NCam:\n") + directory,
             )
             return
         self.NCAM_PATCH_PATH = directory
         self.cfg["ncam_patch_path"] = directory
         QMessageBox.information(
-            self, "Pfad gespeichert" if is_de else "Path saved",
-            ("S3-NCam-Patch-Pfad wurde gespeichert:\n" if is_de else "S3-NCam patch path was saved:\n") + directory,
+            self, "Percorso salvato" if is_de else "Percorso salvato",
+            ("Percorso patch S3-NCam salvato:\n" if is_de else "Percorso patch S3-NCam salvato:\n") + directory,
         )
 
     def select_s4_patch_path_manually(self):
@@ -3289,7 +3289,7 @@ class PatchManagerPatchMixin:
 
         is_de = str(getattr(self, "LANG", "de")).lower()[:2] == "de"
         current = getattr(self, "S4_PATCH_PATH", "") or getattr(self, "OLD_PATCH_DIR", os.getcwd())
-        title = "S4 Patch-Ordner auswählen" if is_de else "Select S4 patch folder"
+        title = "Seleziona cartella patch S4" if is_de else "Seleziona cartella patch S4"
         directory = QFileDialog.getExistingDirectory(self, title, current)
         if not directory:
             return
@@ -3299,15 +3299,15 @@ class PatchManagerPatchMixin:
         saved = save_config({"s4_patch_path": directory}, gui_instance=self, silent=True)
         if saved is False:
             QMessageBox.warning(
-                self, "Fehler" if is_de else "Error",
-                ("Der S4-Patch-Pfad konnte nicht gespeichert werden:\n" if is_de else "Could not save the S4 patch path:\n") + directory,
+                self, "Errore" if is_de else "Errore",
+                ("Impossibile salvare il percorso patch S4:\n" if is_de else "Impossibile salvare il percorso patch S4:\n") + directory,
             )
             return
         self.S4_PATCH_PATH = directory
         self.cfg["s4_patch_path"] = directory
         QMessageBox.information(
-            self, "Pfad gespeichert" if is_de else "Path saved",
-            ("S4-Patch-Pfad wurde gespeichert:\n" if is_de else "S4 patch path was saved:\n") + directory,
+            self, "Percorso salvato" if is_de else "Percorso salvato",
+            ("Percorso patch S4 salvato:\n" if is_de else "Percorso patch S4 salvato:\n") + directory,
         )
 
     def copy_patch_to_target(self, target):
@@ -3370,10 +3370,10 @@ class PatchManagerPatchMixin:
         if not os.path.isfile(source):
             QMessageBox.warning(
                 self,
-                "Patch fehlt" if is_de else "Patch mancante" if is_it else "Patch missing",
-                f"Die Quelldatei wurde nicht gefunden:\n{source}"
+                "Patch mancante" if is_de else "Patch mancante" if is_it else "Patch mancante",
+                f"File della patch non trovato:\n{source}"
                 if is_de else
-                (f"File della patch non trovato:\n{source}" if is_it else f"The patch file was not found:\n{source}"),
+                (f"File della patch non trovato:\n{source}" if is_it else f"File della patch non trovato:\n{source}"),
             )
             return
 
@@ -3381,20 +3381,20 @@ class PatchManagerPatchMixin:
         if not destination_dir:
             QMessageBox.warning(
                 self,
-                "Pfad fehlt" if is_de else "Percorso mancante" if is_it else "Path missing",
-                f"Bitte zuerst den Zielordner für {label} auswählen."
+                "Percorso mancante" if is_de else "Percorso mancante" if is_it else "Percorso mancante",
+                f"Selezionare prima la directory di destinazione per {label}."
                 if is_de else
-                (f"Selezionare prima la directory di destinazione per {label}." if is_it else f"Please select the destination folder for {label} first."),
+                (f"Selezionare prima la directory di destinazione per {label}." if is_it else f"Selezionare prima la directory di destinazione per {label}."),
             )
             return
 
         if not os.path.isdir(destination_dir):
             QMessageBox.warning(
                 self,
-                "Ordner fehlt" if is_de else "Directory mancante" if is_it else "Folder missing",
-                f"Der Zielordner existiert nicht:\n{destination_dir}"
+                "Directory mancante" if is_de else "Directory mancante" if is_it else "Directory mancante",
+                f"La directory di destinazione non esiste:\n{destination_dir}"
                 if is_de else
-                (f"La directory di destinazione non esiste:\n{destination_dir}" if is_it else f"The destination folder does not exist:\n{destination_dir}"),
+                (f"La directory di destinazione non esiste:\n{destination_dir}" if is_it else f"La directory di destinazione non esiste:\n{destination_dir}"),
             )
             return
 
@@ -3410,7 +3410,7 @@ class PatchManagerPatchMixin:
             shutil.copy2(source, destination)
 
             message = (
-                f"Patch copiata correttamente in {label}:\n{destination}" if is_it else f"Patch erfolgreich nach {label} kopiert:\n{destination}"
+                f"Patch copiata correttamente in {label}:\n{destination}" if is_it else f"Patch copiata correttamente in {label}:\n{destination}"
             )
             self.append_info(
                 getattr(self, "info_text", None),
@@ -3420,22 +3420,22 @@ class PatchManagerPatchMixin:
 
             QMessageBox.information(
                 self,
-                "Patch kopiert" if is_de else "Patch copiata" if is_it else "Patch copied",
+                "Patch copiata" if is_de else "Patch copiata" if is_it else "Patch copiata",
                 message if is_de else
-                (f"Patch copiata correttamente in {label}:\n{destination}" if is_it else f"Patch successfully copied to {label}:\n{destination}"),
+                (f"Patch copiata correttamente in {label}:\n{destination}" if is_it else f"Patch copiata correttamente in {label}:\n{destination}"),
             )
 
         except Exception as exc:
             self.append_info(
                 getattr(self, "info_text", None),
-                f"❌ Errore durante la copia della patch: {exc}" if is_it else f"❌ Patch-Kopie fehlgeschlagen: {exc}",
+                f"❌ Errore durante la copia della patch: {exc}" if is_it else f"❌ Errore durante la copia della patch: {exc}",
                 "error",
             )
             QMessageBox.critical(
                 self,
-                "Fehler" if is_de else "Errore" if is_it else "Error",
-                f"Patch konnte nicht kopiert werden:\n{exc}"
+                "Errore" if is_de else "Errore" if is_it else "Errore",
+                f"Impossibile copiare la patch:\n{exc}"
                 if is_de else
-                (f"Impossibile copiare la patch:\n{exc}" if is_it else f"Could not copy patch:\n{exc}"),
+                (f"Impossibile copiare la patch:\n{exc}" if is_it else f"Impossibile copiare la patch:\n{exc}"),
             )
 

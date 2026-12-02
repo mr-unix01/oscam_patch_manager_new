@@ -13,7 +13,7 @@ from datetime import datetime
 # APP CONFIG
 # ============================================================
 
-APP_VERSION = "2.2.21"
+APP_VERSION = "2.2.22"
 
 # ============================================================
 # PLUGIN / WORKING DIRECTORY
@@ -239,7 +239,7 @@ def ensure_git_repository(
     # Vorhandenes gültiges Repository weiterverwenden.
     if git_is_valid(repo_dir):
         log(
-            f"[GIT] {description}-Repository bereits vorhanden:"
+            f"[GIT] Repository {description} già presente:"
         )
         log(f"      {repo_dir}")
         return repo_dir

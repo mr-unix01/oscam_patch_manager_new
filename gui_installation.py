@@ -1985,10 +1985,6 @@ class PatchManagerInstallationMixin:
 
             self.open_terminal()
 
-    def open_speedy_oscam_build(self, **kwargs):
-        from gui_speedy import open_speedy_oscam_build
-        return open_speedy_oscam_build(self, **kwargs)
-
     def start_ncam_menu(self):
         """Startet NCam Bonecrew unter Windows in WSL2 und unter Linux nativ."""
 

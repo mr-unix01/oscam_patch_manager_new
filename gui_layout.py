@@ -687,16 +687,6 @@ class PatchManagerLayoutMixin:
                 "🔓 <b>Permessi:</b> Ripristina i permessi dei file di avvio e configurazione.",
             ),
             (
-                "speedy_build",
-                "Speedy OSCam Build Tool",
-                "#00E5FF",
-                self.open_speedy_oscam_build,
-                "white",
-                "SP_ComputerIcon",
-                "Installa o avvia Speedy OSCam Build Tool.",
-                "Installa o avvia Speedy OSCam Build Tool.",
-            ),
-            (
                 "streamboard_checkout",
                 "streamboard_checkout",
                 "#00BFFF",
@@ -765,9 +755,6 @@ class PatchManagerLayoutMixin:
             # -----------------------------------------------------
             def create_cb(c, k=key):
                 def wrapper():
-
-                    if k == "speedy_build":
-                        return c()
 
                     if "safe_play" in globals():
                         safe_play("service-login.oga")
@@ -903,7 +890,6 @@ class PatchManagerLayoutMixin:
                 "s3_menu": "cpu",
                 "s4_menu": "layers",
                 "ncam_menu": "radio-tower",
-                "speedy_build": "cpu",
                 "fix_perms": "shield-check",
                 "streamboard_checkout": "git-commit-horizontal",
                 "oscam_emu_revision": "git-commit-horizontal",
@@ -914,8 +900,6 @@ class PatchManagerLayoutMixin:
                 btn.setText(re.sub(r"^[^\w]+", "", btn.text()))
                 set_lucide_icon(btn, option_icons[key])
 
-            if key == "speedy_build":
-                self.btn_speedy_oscam_build = btn
 
             # -----------------------------------------------------
             # TOOLTIP
@@ -1298,7 +1282,7 @@ class PatchManagerLayoutMixin:
                                         (
                                 f"Patch-Revision: {match.group(1)}"
                                 if lang == "de"
-                                else f"Patch revision: {match.group(1)}"
+                                else f"Revisione della patch: {match.group(1)}"
                             ),
                                         "success"
                                     )
@@ -1409,7 +1393,7 @@ class PatchManagerLayoutMixin:
 
                         self.append_info(
                             self.info_text,
-                            "🚨 PATCH CHECK BUTTON WURDE GEDRÜCKT!",
+                            "🚨 PULSANTE VERIFICA PATCH PREMUTO!",
                             "info"
                         )
 
@@ -1638,16 +1622,16 @@ class PatchManagerLayoutMixin:
                 confirm = QMessageBox(self)
                 confirm.setIcon(QMessageBox.Icon.Warning)
                 confirm.setWindowTitle(
-                    "Patch-Ordner leeren?" if is_de else "Clear patch folder?"
+                    "Patch-Ordner leeren?" if is_de else "Pulire la cartella delle patch?"
                 )
                 confirm.setText(
                     "Diese Aktion kann Dateien im Patch-Ordner löschen.\n\n"
                     "Bitte prüfe, ob du benötigte Dateien gesichert hast.\n"
                     "Möchtest du wirklich fortfahren?"
                     if is_de else
-                    "This action may delete files in the patch folder.\n\n"
-                    "Make sure you have backed up any files you need.\n"
-                    "Do you really want to continue?"
+                    "Questa operazione potrebbe eliminare i file nella cartella delle patch.\n\n"
+                    "Assicurati di aver eseguito un backup dei file necessari.\n"
+                    "Vuoi davvero continuare?"
                 )
                 confirm.setStandardButtons(
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
@@ -1660,7 +1644,7 @@ class PatchManagerLayoutMixin:
                     try:
                         self.append_info(
                             self.info_text,
-                            "Bereinigung des Patch-Ordners abgebrochen.",
+                            "Pulizia della cartella delle patch annullata.",
                             "warning",
                         )
                     except Exception:
@@ -1678,15 +1662,15 @@ class PatchManagerLayoutMixin:
                     try:
                         self.append_info(
                             self.info_text,
-                            f"Patch-Ordner konnte nicht bereinigt werden: {exc}",
+                            f"Impossibile pulire la cartella delle patch: {exc}",
                             "error",
                         )
                     except Exception:
                         pass
                     QMessageBox.critical(
                         self,
-                        "Bereinigungsfehler",
-                        f"Der Patch-Ordner konnte nicht bereinigt werden.\n\n{exc}",
+                        "Errore durante la pulizia",
+                        f"Impossibile completare la pulizia della cartella delle patch.\n\n{exc}",
                     )
                     return False
 

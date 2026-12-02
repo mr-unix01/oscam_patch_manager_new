@@ -1696,3 +1696,25 @@ for _key in (
         TEXTS["it"][_key] = TEXTS["it"][_key].lstrip(
             "💾🌐👤🔙📟🌓☀️▶️ "
         )
+
+# Italian patch download messages
+TEXTS["it"].update({
+    "patch_dl_success_title": "Download della patch",
+    "patch_dl_success": "Patch salvata correttamente.",
+})
+
+# Traduzioni italiane per il download delle patch
+TEXTS["it"].update({
+    "patch_dl_cancelled": "Download annullato.",
+    "patch_dl_done": "Patch scaricata correttamente!",
+    "patch_dl_downloading": "Download in corso",
+    "patch_dl_error": "Errore durante il download",
+    "patch_dl_error_title": "Errore di download",
+    "patch_dl_found": "Patch trovate",
+    "patch_dl_network_error": "Errore di rete:",
+    "patch_dl_no_patches": "Nessuna patch disponibile.",
+    "patch_dl_none": "Nessuna patch trovata.",
+    "patch_dl_saving": "Salvataggio della patch...",
+    "patch_dl_timeout": "Tempo massimo di download superato.",
+    "patch_dl_unknown_error": "Errore imprevisto:",
+})

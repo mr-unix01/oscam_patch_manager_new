@@ -1439,13 +1439,13 @@ class PatchManagerGitMixin:
 
             self.append_info(
                 self.info_text,
-                f"Commit-Anzahl auf {value} gesetzt (gespeichert)",
+                f"Numero di commit impostato a {value} (salvato)",
                 "success",
             )
         except Exception as exc:
             self.append_info(
                 self.info_text,
-                f"❌ Fehler beim Speichern der Commit-Anzahl: {exc}",
+                f"❌ Errore durante il salvataggio del numero di commit: {exc}",
                 "error",
             )
 
@@ -1933,14 +1933,7 @@ class PatchManagerGitMixin:
                     # -------------------------------------------------
                     # DIALOG
                     # -------------------------------------------------
-                    QMessageBox.information(
-                        self,
-                        self.TEXT.get(
-                            "check_commit_title",
-                            "OSCam Commit-Check"
-                        ),
-                        info_text
-                    )
+
 
                 
                     # =================================================
@@ -2056,6 +2049,35 @@ class PatchManagerGitMixin:
                                 f"✅ {msg_up}",
                                 3
                             )
+
+                    # Finestra informativa non modale e spostabile
+                    from PyQt6.QtCore import Qt
+
+                    dialog = getattr(
+                        self, "_commit_result_dialog", None
+                    )
+
+                    if dialog is None:
+                        dialog = QMessageBox(self)
+                        dialog.setIcon(QMessageBox.Icon.Information)
+                        dialog.setStandardButtons(
+                            QMessageBox.StandardButton.Ok
+                        )
+                        dialog.setWindowModality(
+                            Qt.WindowModality.NonModal
+                        )
+                        self._commit_result_dialog = dialog
+
+                    dialog.setWindowTitle(
+                        self.TEXT.get(
+                            "check_commit_title",
+                            "OSCam Commit-Check"
+                        )
+                    )
+                    dialog.setText(info_text)
+                    dialog.show()
+                    dialog.raise_()
+                    dialog.activateWindow()
 
                 except Exception as e:
 
