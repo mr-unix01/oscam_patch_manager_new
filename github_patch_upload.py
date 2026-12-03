@@ -398,8 +398,8 @@ def github_upload_patch_file(
         if last_error:
 
             raise RuntimeError(
-                "Temporäres Git-Verzeichnis konnte "
-                "nicht gelöscht werden:\n\n"
+                "Impossibile eliminare la cartella Git temporanea"
+                ":\n\n"
                 f"{path}\n\n"
                 f"{last_error}"
             )
@@ -601,7 +601,7 @@ sys.stdout.write(value)
 
         if not isinstance(cfg, dict):
             raise RuntimeError(
-                "GitHub-Konfiguration ist ungültig."
+                "Configurazione GitHub non valida."
             )
 
         repo_url = str(
@@ -688,7 +688,7 @@ sys.stdout.write(value)
         ):
 
             log(
-                f"Patch-Datei nicht gefunden:\n"
+                f"File patch non trovato:\n"
                 f"{patch_file}",
                 "error"
             )
@@ -696,7 +696,7 @@ sys.stdout.write(value)
             set_progress(
                 100,
                 is_err=True,
-                text="❌ Patch fehlt"
+                text="❌ Patch mancante"
             )
 
             play_sound(False)
@@ -707,7 +707,7 @@ sys.stdout.write(value)
         # ========================================================
         set_progress(
             15,
-            text="📁 Temp-Verzeichnis..."
+            text="📁 Cartella temporanea..."
         )
 
         plugin_dir = globals().get(
@@ -830,9 +830,9 @@ sys.stdout.write(value)
             if token and token in remote_url:
 
                 raise RuntimeError(
-                    "Sicherheitsfehler: "
-                    "GitHub-Token wurde in der "
-                    "Remote-URL erkannt."
+                    "Errore di sicurezza: "
+                    "token GitHub rilevato nell’"
+                    "URL del remote."
                 )
 
         except TypeError:
@@ -964,7 +964,7 @@ sys.stdout.write(value)
         # ========================================================
         set_progress(
             85,
-            text="🚀 GitHub Upload..."
+            text="GitHub Upload..."
         )
 
         log(
@@ -1004,7 +1004,7 @@ sys.stdout.write(value)
             "success"
         )
         log(
-            "PATCH ERFOLGREICH HOCHGELADEN",
+            "PATCH CARICATA CORRETTAMENTE",
             "success"
         )
         log(
@@ -1016,7 +1016,7 @@ sys.stdout.write(value)
             "success"
         )
         log(
-            "Datei: oscam-emu.patch",
+            "File: oscam-emu.patch",
             "success"
         )
         log(
@@ -1037,7 +1037,7 @@ sys.stdout.write(value)
             text=(
                 "✅ Patch erfolgreich hochgeladen"
                 if lang == "de"
-                else "✅ Patch successfully uploaded"
+                else "✅ Patch caricata correttamente"
             )
         )
 
@@ -1055,7 +1055,7 @@ sys.stdout.write(value)
         ).strip()
 
         if not error_text:
-            error_text = "Unbekannter Fehler"
+            error_text = "Errore sconosciuto"
 
         # --------------------------------------------------------
         # Token niemals im Log anzeigen
@@ -1075,14 +1075,14 @@ sys.stdout.write(value)
             )
 
         log(
-            f"GitHub Upload Fehler:\n{error_text}",
+            f"Errore di caricamento su GitHub:\n{error_text}",
             "error"
         )
 
         set_progress(
             100,
             is_err=True,
-            text="❌ Upload Fehler"
+            text="❌ Caricamento non riuscito"
         )
 
         play_sound(False)
@@ -1160,8 +1160,8 @@ sys.stdout.write(value)
                     )
 
                 log(
-                    "Temporäres Upload-Verzeichnis "
-                    "konnte nicht gelöscht werden:\n"
+                    "Impossibile eliminare la cartella temporanea "
+                    "del caricamento:\n"
                     f"{cleanup_text}",
                     "warning"
                 )

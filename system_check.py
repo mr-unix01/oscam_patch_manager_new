@@ -286,7 +286,7 @@ class SystemCheckWorker(QObject):
                     font-weight:bold;
                     color:{C_ORANGE};
                 ">
-                    🚀 {self.tr("OSCam Emu Patch Generator", "OSCam Emu Patch Generator")}
+                    {self.tr("OSCam Emu Patch Generator", "OSCam Emu Patch Generator")}
                 </div>
 
                 <div style="

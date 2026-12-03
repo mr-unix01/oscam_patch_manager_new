@@ -214,7 +214,7 @@ class PatchManagerInstallationMixin:
         self._system_check_append_html(
             "<br><div style='text-align:center;color:#FF0000;"
             "font-family:Arial Black;font-size:18pt;'>"
-            f"❌ System Check Error:<br>{safe_message}</div>"
+            f"❌ Errore durante il controllo del sistema:<br>{safe_message}</div>"
         )
         self._system_check_had_error = True
 
@@ -308,7 +308,7 @@ class PatchManagerInstallationMixin:
             )
 
             pbar.setFormat(
-                "🚀 Inizializzazione del sistema...   %p%"
+                "Inizializzazione del sistema...   %p%"
             )
             pbar.show()
 
@@ -463,7 +463,7 @@ class PatchManagerInstallationMixin:
                     "✅ Controllo del sistema completato ✔   %p%"
                     if is_de
                     else
-                    "✅ System check completed ✔   %p%"
+                    "✅ Controllo del sistema completato ✔   %p%"
                 )
             )
 
@@ -639,7 +639,7 @@ class PatchManagerInstallationMixin:
 
         if update_available:
             print(f"[NCAM] Update verfügbar! Neuer Hash: {remote_hash[:7]}")
-            btn.setText("🚀 NCam Update!")
+            btn.setText("NCam Update!")
             btn.setStyleSheet(
                 "background-color: orange; color: black; font-weight: bold; border-radius: 8px;"
             )
@@ -875,7 +875,7 @@ class PatchManagerInstallationMixin:
             self.ncam_worker.finished_signal.connect(self.on_ncam_finished)
             self.ncam_worker.start()
         except Exception as e:
-            self.on_ncam_finished(False, f"Fehler beim Erstellen des Ordners: {str(e)}")
+            self.on_ncam_finished(False, f"Errore durante la creazione della cartella: {str(e)}")
 
     def on_ncam_finished(self, success, message):
         """Nach Abschluss des Workers für NCam."""
@@ -1737,7 +1737,7 @@ class PatchManagerInstallationMixin:
                 QMessageBox.critical(
                     self,
                     "S3 / WSL2",
-                    "WSL2-Einrichtung oder S3-Start fehlgeschlagen:\n"
+                    "Configurazione WSL2 o avvio di S3 non riusciti:\n"
                     f"{exc}",
                 )
                 return
@@ -1892,7 +1892,7 @@ class PatchManagerInstallationMixin:
                 launch_tool_menu("s4", s4_path, log=_setup_log)
                 return
             except Exception as exc:
-                QMessageBox.critical(self, "S4 / WSL2", f"WSL2-Einrichtung oder S4-Start fehlgeschlagen:\n{exc}")
+                QMessageBox.critical(self, "S4 / WSL2", f"Configurazione WSL2 o avvio di S4 non riusciti:\n{exc}")
                 return
         sub_folder = "simplebuild4"
 
@@ -1938,7 +1938,7 @@ class PatchManagerInstallationMixin:
         # 3. Ausführung
         if s4_exec:
             if hasattr(self, "append_info") and hasattr(self, "info_text"):
-                msg = f"🚀 S4 Menü: {s4_exec}"
+                msg = f"S4 Menü: {s4_exec}"
                 self.append_info(self.info_text, msg, "info")
 
             # --- BC FIX FÜR DIE GLOBALEN USER-PROFILEDATEIEN ---
@@ -1978,7 +1978,7 @@ class PatchManagerInstallationMixin:
             err_msg = (
                 "❌ Fehler: SimpleBuild 4 Startdatei nicht gefunden!"
                 if is_de
-                else "❌ Error: SimpleBuild 4 executable not found!"
+                else "❌ Errore: eseguibile SimpleBuild 4 non trovato!"
             )
             if hasattr(self, "info_text") and self.info_text:
                 self.info_text.append(f'<br><span style="color:red;"><b>{err_msg}</b></span>')
@@ -2018,7 +2018,7 @@ class PatchManagerInstallationMixin:
                 launch_tool_menu("ncam", ncam_path, log=_setup_log)
                 return
             except Exception as exc:
-                QMessageBox.critical(self, "NCam Bonecrew / WSL2", f"WSL2-Einrichtung oder NCam-Start fehlgeschlagen:\n{exc}")
+                QMessageBox.critical(self, "NCam Bonecrew / WSL2", f"Configurazione WSL2 o avvio di NCam non riusciti:\n{exc}")
                 return
         sub_folder = "s3_ncam_bonecrew"
 
@@ -2043,14 +2043,14 @@ class PatchManagerInstallationMixin:
         # 2. Ausführung
         if ncam_exec:
             if hasattr(self, "append_info") and hasattr(self, "info_text"):
-                msg = f"🚀 NCam Menü: {ncam_exec}"
+                msg = f"Menu NCam: {ncam_exec}"
                 self.append_info(self.info_text, msg, "info")
 
             # --- BC FIX ÜBER DIE GLOBALEN USER-PROFILEDATEIEN ---
             # Startet Terminal exakt wie das funktionierende S3-Menü
             self.open_terminal(s3_path=ncam_exec, use_sudo=not is_win)
         else:
-            err_msg = f"❌ NCam nicht gefunden in: {ncam_path}"
+            err_msg = f"❌ NCam non trovato in: {ncam_path}"
             if hasattr(self, "info_text") and self.info_text:
                 self.info_text.append(f'<br><span style="color:orange;"><b>{err_msg}</b></span>')
 
@@ -2139,9 +2139,9 @@ class PatchManagerInstallationMixin:
         timestamp = datetime.now().strftime("%H:%M:%S")
 
         # Lokalisierte Texte
-        T_START = "System-Check..." if is_de else "System Check..."
-        T_DONE = "Check bereit!" if is_de else "Check ready!"
-        T_ERR = "Fehler!" if is_de else "Error!"
+        T_START = "System-Check..." if is_de else "Controllo del sistema..."
+        T_DONE = "Check bereit!" if is_de else "Controllo completato!"
+        T_ERR = "Fehler!" if is_de else "Errore!"
 
         # --- SOUND BEIM ÖFFNEN (Start) ---
         if "safe_play" in globals():
@@ -2173,7 +2173,7 @@ class PatchManagerInstallationMixin:
             msg_init = (
                 f"Starte System-Check... [{timestamp}]"
                 if is_de
-                else f"Starting system check... [{timestamp}]"
+                else f"Avvio del controllo del sistema... [{timestamp}]"
             )
             self.append_info(msg_init, "info")
 
@@ -2192,7 +2192,7 @@ class PatchManagerInstallationMixin:
                     (
                         "✅ Alle benötigten System-Tools sind bereit."
                         if is_de
-                        else "✅ All required tools are ready."
+                        else "✅ Tutti gli strumenti necessari sono disponibili."
                     ),
                     "success",
                 )
@@ -2219,7 +2219,7 @@ class PatchManagerInstallationMixin:
                     (
                         f"⚠️ Fehlende Tools: {missing_str}"
                         if is_de
-                        else f"⚠️ Missing tools: {missing_str}"
+                        else f"⚠️ Strumenti mancanti: {missing_str}"
                     ),
                     "warning",
                 )
@@ -2229,7 +2229,7 @@ class PatchManagerInstallationMixin:
         except Exception as e:
             if "safe_play" in globals():
                 safe_play("dialog-error.oga")
-            self.append_info(f"❌ Check-Fehler: {str(e)}", "error")
+            self.append_info(f"❌ Errore durante il controllo: {str(e)}", "error")
             if pbar:
                 pbar.setStyleSheet("QProgressBar { color: red; font-weight: 700; }")
 
@@ -2320,11 +2320,11 @@ class PatchManagerInstallationMixin:
                 else "Terminal wird geöffnet..."
             )
             if is_de
-            else (f"Starting {proj_name} menu..." if s3_path else "Opening terminal...")
+            else (f"Avvio del menu {proj_name}..." if s3_path else "Apertura del terminale...")
         )
         # Das Öffnen des Menüs ist kein abgeschlossener Build. Die Anzeige
         # darf daher nicht fälschlich einen erfolgreichen Build suggerieren.
-        T_DONE = "Terminal geöffnet – Build läuft extern" if is_de else "Terminal opened – build runs externally"
+        T_DONE = "Terminal geöffnet – Build läuft extern" if is_de else "Terminale aperto – compilazione nel terminale esterno"
 
         # Vorabprüfung: bekannte Startdateien und Arbeitsverzeichnis validieren,
         # bevor ein externes Terminal geöffnet wird. Unter Windows wird der Pfad
@@ -2334,7 +2334,7 @@ class PatchManagerInstallationMixin:
             if not os.path.isdir(start_dir):
                 raise_msg = (
                     f"Arbeitsverzeichnis nicht gefunden: {start_dir}"
-                    if is_de else f"Working directory not found: {start_dir}"
+                    if is_de else f"Cartella di lavoro non trovata: {start_dir}"
                 )
                 if hasattr(self, "append_info") and getattr(self, "info_text", None):
                     self.append_info(self.info_text, f"❌ {raise_msg}", "error")
@@ -2345,7 +2345,7 @@ class PatchManagerInstallationMixin:
             if not os.path.isfile(s3_path):
                 raise_msg = (
                     f"Startdatei nicht gefunden: {s3_path}"
-                    if is_de else f"Startup file not found: {s3_path}"
+                    if is_de else f"File di avvio non trovato: {s3_path}"
                 )
                 if hasattr(self, "append_info") and getattr(self, "info_text", None):
                     self.append_info(self.info_text, f"❌ {raise_msg}", "error")
@@ -2662,7 +2662,7 @@ class PatchManagerInstallationMixin:
             if hasattr(self, "append_info"):
                 self.append_info(
                     self.info_text,
-                    f"❌ Fehler: {str(e)}",
+                    f"❌ Errore: {str(e)}",
                     "error",
                 )
 
@@ -3033,7 +3033,7 @@ class PatchManagerInstallationMixin:
         except Exception as exc:
             QMessageBox.critical(
                 self,
-                "Neustart fehlgeschlagen" if is_de else "Restart failed",
+                "Neustart fehlgeschlagen" if is_de else "Riavvio non riuscito",
                 str(exc),
             )
             return False

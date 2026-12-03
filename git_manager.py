@@ -112,9 +112,9 @@ def find_git_executable():
                 return os.path.abspath(path)
 
     raise RuntimeError(
-        "Git wurde nicht gefunden.\n\n"
-        "Bitte Git installieren und sicherstellen, "
-        "dass 'git' im PATH verfügbar ist."
+        "Git non trovato.\n\n"
+        "Installa Git e assicurati che "
+        "'git' sia disponibile nel PATH."
     )
 
 
@@ -175,21 +175,21 @@ def git_command(
     except FileNotFoundError as exc:
 
         raise RuntimeError(
-            "Git konnte nicht gestartet werden.\n\n"
-            f"Git-Pfad:\n{git_executable}"
+            "Impossibile avviare Git.\n\n"
+            f"Percorso Git:\n{git_executable}"
         ) from exc
 
     except subprocess.TimeoutExpired as exc:
 
         raise RuntimeError(
-            "Der Git-Befehl wurde wegen eines "
-            "Timeouts abgebrochen."
+            "Il comando Git è stato interrotto per "
+            "superamento del tempo limite."
         ) from exc
 
     except OSError as exc:
 
         raise RuntimeError(
-            "Fehler beim Starten von Git:\n"
+            "Errore durante l’avvio di Git:\n"
             f"{exc}"
         ) from exc
 
@@ -206,7 +206,7 @@ def git_command(
         error_text = (
             stderr
             or stdout
-            or f"Git Returncode: {result.returncode}"
+            or f"Codice di uscita Git: {result.returncode}"
         )
 
         # --------------------------------------------------------
@@ -251,7 +251,7 @@ def git_command(
             pass
 
         raise RuntimeError(
-            "Git-Befehl fehlgeschlagen:\n\n"
+            "Comando Git non riuscito:\n\n"
             + " ".join(command)
             + "\n\n"
             + error_text
@@ -313,11 +313,11 @@ def check_git_available():
         error_text = (
             result.stderr
             or result.stdout
-            or "Unbekannter Fehler"
+            or "Errore sconosciuto"
         ).strip()
 
         raise RuntimeError(
-            "Git konnte nicht ausgeführt werden.\n\n"
+            "Impossibile eseguire Git.\n\n"
             + error_text
         )
 
@@ -451,7 +451,7 @@ def _git_remote_default_branch(url, timeout=30):
 
     if not url or not str(url).strip():
         raise RuntimeError(
-            "Git-Repository-URL fehlt."
+            "URL del repository Git mancante."
         )
 
     url = str(url).strip()
@@ -473,7 +473,7 @@ def _git_remote_default_branch(url, timeout=30):
 
     except Exception as exc:
         raise RuntimeError(
-            "Git-Repository ist nicht erreichbar.\n"
+            "Repository Git non raggiungibile.\n"
             f"Repository: {url}\n"
             f"Timeout: {timeout}s\n"
             f"{exc}"
@@ -538,10 +538,10 @@ def _git_remote_default_branch(url, timeout=30):
     # ---------------------------------------------------------
 
     raise RuntimeError(
-        "Default-Branch konnte nicht ermittelt werden.\n"
+        "Impossibile determinare il ramo predefinito.\n"
         f"Repository: {url}\n"
-        "Git meldet keinen gültigen HEAD-Branch "
-        "und weder 'master' noch 'main' konnten gefunden werden."
+        "Git non restituisce un ramo HEAD valido "
+        "e non sono stati trovati né 'master' né 'main'."
     )
 
 def _git_add_remote(repo_dir, name, url):
@@ -561,17 +561,17 @@ def _git_add_remote(repo_dir, name, url):
 
     if not repo_dir:
         raise RuntimeError(
-            "Git-Repository-Verzeichnis fehlt."
+            "Cartella del repository Git mancante."
         )
 
     if not name or not str(name).strip():
         raise RuntimeError(
-            "Git-Remote-Name fehlt."
+            "Nome del remote Git mancante."
         )
 
     if not url or not str(url).strip():
         raise RuntimeError(
-            f"Git-URL für Remote '{name}' fehlt."
+            f"URL Git del remote '{name}' mancante."
         )
 
     name = str(name).strip()
@@ -588,8 +588,8 @@ def _git_add_remote(repo_dir, name, url):
         )
     except Exception as exc:
         raise RuntimeError(
-            "Vorhandene Git-Remotes konnten nicht "
-            "ermittelt werden.\n"
+            "Impossibile determinare "
+            "i remote Git esistenti.\n"
             f"Repository: {repo_dir}\n"
             f"{exc}"
         ) from exc
@@ -619,8 +619,8 @@ def _git_add_remote(repo_dir, name, url):
 
         except Exception as exc:
             raise RuntimeError(
-                f"Git-Remote '{name}' konnte nicht "
-                "aktualisiert werden.\n"
+                f"Impossibile operare sul remote Git '{name}': "
+                "aggiornamento non riuscito.\n"
                 f"URL: {url}\n"
                 f"{exc}"
             ) from exc
@@ -644,8 +644,8 @@ def _git_add_remote(repo_dir, name, url):
 
         except Exception as exc:
             raise RuntimeError(
-                f"Git-Remote '{name}' konnte nicht "
-                "angelegt werden.\n"
+                f"Impossibile operare sul remote Git '{name}': "
+                "creazione non riuscita.\n"
                 f"URL: {url}\n"
                 f"{exc}"
             ) from exc
@@ -669,17 +669,17 @@ def _git_fetch_branch(repo_dir, remote, branch, timeout=30):
 
     if not repo_dir:
         raise RuntimeError(
-            "Git-Repository-Verzeichnis fehlt."
+            "Cartella del repository Git mancante."
         )
 
     if not remote:
         raise RuntimeError(
-            "Git-Remote fehlt."
+            "Remote Git mancante."
         )
 
     if not branch:
         raise RuntimeError(
-            "Git-Branch fehlt."
+            "Ramo Git mancante."
         )
 
     # Branch-Namen dürfen keine problematischen Steuerzeichen
@@ -721,7 +721,7 @@ def _git_fetch_branch(repo_dir, remote, branch, timeout=30):
 
     except Exception as exc:
         raise RuntimeError(
-            f"Git-Fetch fehlgeschlagen.\n"
+            f"Fetch Git non riuscito.\n"
             f"Remote: {remote}\n"
             f"Branch: {branch}\n"
             f"Timeout: {timeout}s\n"
@@ -747,7 +747,7 @@ def _git_fetch_branch(repo_dir, remote, branch, timeout=30):
 
     except Exception as exc:
         raise RuntimeError(
-            f"Der gefetchte Branch konnte nicht aufgelöst werden.\n"
+            f"Impossibile risolvere il ramo scaricato.\n"
             f"Remote: {remote}\n"
             f"Branch: {branch}\n"
             f"Ref: {ref}\n"
@@ -784,12 +784,12 @@ def _git_tree_sha(repo_dir, ref):
 
     if not repo_dir:
         raise RuntimeError(
-            "Git-Repository-Verzeichnis fehlt."
+            "Cartella del repository Git mancante."
         )
 
     if not ref or not str(ref).strip():
         raise RuntimeError(
-            "Git-Referenz fehlt."
+            "Riferimento Git mancante."
         )
 
     ref = str(ref).strip()
@@ -807,7 +807,7 @@ def _git_tree_sha(repo_dir, ref):
 
     except Exception as exc:
         raise RuntimeError(
-            "Git-Referenz konnte nicht aufgelöst werden.\n"
+            "Impossibile risolvere il riferimento Git.\n"
             f"Repository: {repo_dir}\n"
             f"Ref: {ref}\n"
             f"{exc}"

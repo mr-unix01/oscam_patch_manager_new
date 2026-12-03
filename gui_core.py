@@ -182,9 +182,6 @@ class PatchManagerCoreMixin:
             "header_btn_s4": "Seleziona la cartella delle patch S4.",
             "header_btn_patch_ncam": "Copia la patch nella cartella S3/NCam configurata.",
             "header_btn_patch_s4": "Copia la patch nella cartella S4 configurata.",
-            "btn_s3": "Clic sinistro: avvia S3. Clic destro: modifica il percorso di installazione.",
-            "btn_s4": "Clic sinistro: avvia S4. Clic destro: modifica il percorso di installazione.",
-            "btn_ncam": "Clic sinistro: avvia NCam. Clic destro: modifica il percorso di installazione.",
             "info_button": "Mostra le informazioni sul programma.",
             "matrix_btn": "Attiva o disattiva la modalità Matrix.",
             "oscam_source_button": "Visualizza o modifica l'URL del repository sorgente OSCam.",
@@ -329,7 +326,7 @@ class PatchManagerCoreMixin:
             self.btn_theme.setStyleSheet(
                 "background-color: #DDD; color: #222; border: 1px solid #BBB; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
-            self.btn_theme.setText("Light Mode")
+            self.btn_theme.setText("Tema chiaro")
 
             pbar = getattr(self, "progress_bar", None)
             if pbar:
@@ -351,7 +348,7 @@ class PatchManagerCoreMixin:
             self.btn_theme.setStyleSheet(
                 "background-color: #3D3D3D; color: #EEE; border: 1px solid #555; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
-            self.btn_theme.setText("Dark Mode")
+            self.btn_theme.setText("Tema scuro")
 
             pbar = getattr(self, "progress_bar", None)
             if pbar:
@@ -380,7 +377,7 @@ class PatchManagerCoreMixin:
             self.btn_theme.setStyleSheet(
                 "background-color: #000000; color: #00FF00; border: 1px solid #00FF00; border-radius: 4px; font-size: 18px; font-weight: bold;"
             )
-            self.btn_theme.setText("Matrix Mode")
+            self.btn_theme.setText("Tema Matrix")
 
             pbar = getattr(self, "progress_bar", None)
             if pbar:
@@ -857,7 +854,7 @@ class PatchManagerCoreMixin:
                 "Git",
                 "Git wurde nicht gefunden."
                 if is_de else
-                "Git was not found."
+                "Git non trovato."
             )
             return False
 
@@ -883,7 +880,7 @@ class PatchManagerCoreMixin:
             out = (result.stdout or "").strip()
             err = (result.stderr or "").strip()
             if check and result.returncode != 0:
-                raise RuntimeError(err or out or "Git command failed")
+                raise RuntimeError(err or out or "Comando Git non riuscito")
             return out
 
         try:
@@ -910,9 +907,9 @@ class PatchManagerCoreMixin:
                         "Bitte zuerst committen/stashen oder den Ordner bereinigen.\n"
                         "Es werden von diesem Dialog keine Dateien gelöscht."
                     ) if is_de else (
-                        "The Streamboard working tree contains local changes.\n\n"
-                        "Please commit/stash them or clean the repository first.\n"
-                        "This dialog will not delete any files."
+                        "La directory di lavoro Streamboard contiene modifiche locali.\n\n"
+                        "Prima esegui un commit o uno stash delle modifiche, oppure ripristina una directory di lavoro pulita.\n"
+                        "Questa finestra non eliminerà alcun file."
                     )
                 )
                 return False
@@ -1263,7 +1260,7 @@ class PatchManagerCoreMixin:
                 raise RuntimeError(
                     "Der gewünschte Commit konnte nicht aus Streamboard geladen werden."
                     if is_de else
-                    "The requested commit could not be fetched from Streamboard."
+                    "Impossibile scaricare il commit richiesto da Streamboard."
                 )
 
             # Exakt diesen Commit auschecken. Kein Reset --hard und kein git clean.
@@ -1280,7 +1277,7 @@ class PatchManagerCoreMixin:
                 raise RuntimeError(
                     "Der ausgewählte Commit konnte nicht exakt ausgecheckt werden."
                     if is_de else
-                    "The selected commit could not be checked out exactly."
+                    "Impossibile selezionare esattamente il commit richiesto."
                 )
 
             self.selected_streamboard_commit = selected
@@ -1330,7 +1327,7 @@ class PatchManagerCoreMixin:
                 QMessageBox.critical(
                     self,
                     "Streamboard Git",
-                    f"Fehler:\n{exc}"
+                    f"Errore:\n{exc}"
                 )
             except Exception:
                 pass
@@ -1426,7 +1423,7 @@ class PatchManagerCoreMixin:
                 "Git",
                 "Git wurde nicht gefunden."
                 if is_de else
-                "Git was not found."
+                "Git non trovato."
             )
             return False
 
@@ -1452,7 +1449,7 @@ class PatchManagerCoreMixin:
             out = (result.stdout or "").strip()
             err = (result.stderr or "").strip()
             if check and result.returncode != 0:
-                raise RuntimeError(err or out or "Git command failed")
+                raise RuntimeError(err or out or "Comando Git non riuscito")
             return out
 
         try:
@@ -1503,9 +1500,9 @@ class PatchManagerCoreMixin:
                         "Bitte zuerst committen/stashen oder den Ordner bereinigen.\n"
                         "Es werden von diesem Dialog keine Dateien gelöscht."
                     ) if is_de else (
-                        "The OSCam-Emu working tree contains local changes.\n\n"
-                        "Please commit/stash them or clean the repository first.\n"
-                        "This dialog will not delete any files."
+                        "La directory di lavoro OSCam-Emu contiene modifiche locali.\n\n"
+                        "Prima esegui un commit o uno stash delle modifiche, oppure ripristina una directory di lavoro pulita.\n"
+                        "Questa finestra non eliminerà alcun file."
                     )
                 )
                 return False
@@ -1854,7 +1851,7 @@ class PatchManagerCoreMixin:
                 raise RuntimeError(
                     "Der gewünschte OSCam-Emu-Commit konnte nicht aus dem Repository geladen werden."
                     if is_de else
-                    "The requested OSCam-Emu commit could not be fetched from the repository."
+                    "Impossibile scaricare il commit OSCam-Emu richiesto dal repository."
                 )
 
             # Exakt diesen Commit auschecken.
@@ -1873,7 +1870,7 @@ class PatchManagerCoreMixin:
                 raise RuntimeError(
                     "Der ausgewählte OSCam-Emu-Commit konnte nicht exakt ausgecheckt werden."
                     if is_de else
-                    "The selected OSCam-Emu commit could not be checked out exactly."
+                    "Impossibile selezionare esattamente il commit OSCam-Emu richiesto."
                 )
 
             # Commit und das dazugehörige Repository gemeinsam merken.
@@ -1919,7 +1916,7 @@ class PatchManagerCoreMixin:
                 QMessageBox.critical(
                     self,
                     "OSCam-Emu Git",
-                    f"Fehler:\n{exc}"
+                    f"Errore:\n{exc}"
                 )
             except Exception:
                 pass

@@ -62,7 +62,7 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
                     current_cfg = json.load(f)
             except Exception as exc:
                 raise ValueError(
-                    "Vorhandene config.json ist ungültig und wurde nicht überschrieben: "
+                    "Il file config.json esistente non è valido e non è stato sovrascritto: "
                     + str(exc)
                 ) from exc
 
@@ -202,7 +202,7 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
         return True
 
     except Exception as e:
-        print(f"Fehler beim Speichern: {e}")
+        print(f"Errore durante il salvataggio: {e}")
         return False
 
 # ===================== CONFIG =====================
@@ -331,7 +331,7 @@ def load_config(gui_instance=None):
             with open(CONFIG_FILE, "w", encoding="utf-8") as f:
                 json.dump(default_cfg, f, indent=4, ensure_ascii=False)
         except Exception as e:
-            print(f"⚠️ Fehler beim Erstellen der Config: {e}")
+            print(f"⚠️ Errore durante la creazione della configurazione: {e}")
         return default_cfg.copy()
 
     try:
@@ -402,7 +402,7 @@ def load_config(gui_instance=None):
                 with open(CONFIG_FILE, "w", encoding="utf-8") as f:
                     json.dump(cfg, f, indent=4, ensure_ascii=False)
             except Exception as e:
-                print(f"⚠️ Fehler beim Speichern der Config: {e}")
+                print(f"⚠️ Errore durante il salvataggio della configurazione: {e}")
 
         # --- Globale Variablen setzen ---
         globals()["EMUREPO"] = cfg["EMUREPO"]
@@ -465,7 +465,7 @@ def load_config(gui_instance=None):
         return cfg
 
     except Exception as e:
-        print(f"⚠️ Kritischer Config Fehler: {e}")
+        print(f"⚠️ Errore critico di configurazione: {e}")
         return default_cfg.copy()
 
 # ===================== INFOSCREEN =====================

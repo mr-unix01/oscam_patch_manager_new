@@ -576,12 +576,12 @@ def run_bash(cmd, cwd=None, info_widget=None, lang="DE", logger=None):
         try:
             os.makedirs(cwd, exist_ok=True)
         except Exception as e:
-            log(f"Fehler: Verzeichnis konnte nicht erstellt werden {cwd}: {e}", "error")
+            log(f"Errore: impossibile creare la cartella {cwd}: {e}", "error")
             return -1
 
     # --- ÜBERSETZTER START-LOG (ERSETZT DAS ALTE 'Executing:...') ---
     exec_msg = t.get("executing_cmd", "Führe Befehl aus:")
-    log(f"🚀 {exec_msg} {cmd}", "warning")
+    log(f"{exec_msg} {cmd}", "warning")
 
     try:
         env = os.environ.copy()
@@ -621,12 +621,12 @@ def run_bash(cmd, cwd=None, info_widget=None, lang="DE", logger=None):
 
         if return_code != 0:
             # Fehlermeldung übersetzen
-            err_msg = t.get("cmd_failed", "Befehl fehlgeschlagen mit Code")
+            err_msg = t.get("cmd_failed", "Comando non riuscito con codice")
             log(f"❌ {err_msg} {return_code}", "error")
 
         return return_code
 
     except Exception as e:
-        log(f"run_bash error: {e}", "error")
+        log(f"Errore run_bash: {e}", "error")
         return -1
 

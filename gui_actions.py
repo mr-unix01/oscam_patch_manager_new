@@ -804,7 +804,7 @@ class PatchManagerActionsMixin:
         if elapsed > 0.5:
             speed_kb = (current / 1024) / elapsed
             speed_text = (
-                f"🚀 Upload: {speed_kb:.2f} KB/s ({current/1024:.1f} KB übertragen)"
+                f"Upload: {speed_kb:.2f} KB/s ({current/1024:.1f} KB trasferiti)"
             )
 
             # Schreibt die Info in das Log-Fenster (überschreibt die letzte Zeile nicht,
@@ -899,7 +899,7 @@ class PatchManagerActionsMixin:
 
             if not isinstance(config, dict):
                 raise ValueError(
-                    "config.json enthält kein gültiges JSON-Objekt."
+                    "config.json non contiene un oggetto JSON valido."
                 )
 
             for key in custom_keys:
@@ -907,7 +907,7 @@ class PatchManagerActionsMixin:
 
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(
-                        f"Der Konfigurationswert '{key}' fehlt."
+                        f"Il valore di configurazione '{key}' è mancante."
                     )
 
                 custom_path = Path(value.strip()).expanduser()
@@ -920,13 +920,13 @@ class PatchManagerActionsMixin:
                 # Projektordner selbst und übergeordnete Ordner ablehnen.
                 if normalized_path(custom_path) == project_norm:
                     raise ValueError(
-                        f"Der Ordner '{key}' verweist auf das gesamte Projekt."
+                        f"La cartella '{key}' punta all’intero progetto."
                     )
 
                 if is_inside(project_dir, custom_path):
                     raise ValueError(
-                        f"Der Ordner '{key}' ist ein übergeordneter "
-                        f"Projektordner: {custom_path}"
+                        f"La cartella '{key}' è una cartella superiore "
+                        f"del progetto: {custom_path}"
                     )
 
                 # Externe Build-Verzeichnisse sind erlaubt.
@@ -937,24 +937,24 @@ class PatchManagerActionsMixin:
                         or is_inside(existing_path, custom_path)
                     ):
                         raise ValueError(
-                            f"Die konfigurierten Ordner überschneiden sich: "
-                            f"{custom_path} und {existing_path}"
+                            f"Le cartelle configurate si sovrappongono: "
+                            f"{custom_path} e {existing_path}"
                         )
 
                 protected_custom_paths.append(custom_path)
 
             if len(protected_custom_paths) != 3:
                 raise ValueError(
-                    "Die drei konfigurierten Ordner müssen eindeutig sein."
+                    "Le tre cartelle configurate devono essere distinte."
                 )
 
         except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
             QMessageBox.critical(
                 self,
-                "Konfigurationsfehler",
-                "Das Update wurde aus Sicherheitsgründen nicht gestartet.\n\n"
-                "Die drei Ordner aus config.json konnten nicht sicher "
-                "ermittelt werden.\n\n"
+                "Errore di configurazione",
+                "Aggiornamento non avviato per motivi di sicurezza.\n\n"
+                "Impossibile identificare in modo sicuro le tre cartelle "
+                "indicate in config.json.\n\n"
                 f"Details: {exc}",
             )
             return False
@@ -1040,7 +1040,7 @@ class PatchManagerActionsMixin:
             msg_box = QMessageBox(self)
             msg_box.setWindowTitle(
                 "Administratorrechte erforderlich"
-                if is_de else "Administrator privileges required"
+                if is_de else "Privilegi di amministratore necessari"
             )
             msg_box.setText(
                 (
@@ -1050,13 +1050,13 @@ class PatchManagerActionsMixin:
                 )
                 if is_de else
                 (
-                    "The update requires write access. Restart the application "
-                    "with administrator privileges and continue automatically?"
+                    "L’aggiornamento richiede permessi di scrittura. Riavviare il programma "
+                    "con privilegi di amministratore e proseguire automaticamente?"
                 )
             )
 
             yes_button = msg_box.addButton(
-                "Ja" if is_de else "Yes",
+                "Ja" if is_de else "Sì",
                 QMessageBox.ButtonRole.YesRole,
             )
             no_button = msg_box.addButton(
@@ -1171,7 +1171,7 @@ class PatchManagerActionsMixin:
 
                 if bad_file is not None:
                     raise RuntimeError(
-                        f"Backup-Prüfung fehlgeschlagen: {bad_file}"
+                        f"Verifica del backup non riuscita: {bad_file}"
                     )
 
                 backup_contents = set(backup_archive.namelist())
@@ -1204,12 +1204,12 @@ class PatchManagerActionsMixin:
 
             QMessageBox.critical(
                 self,
-                "Backup-Fehler",
-                "Das Backup konnte nicht sicher erstellt werden:\n"
+                "Errore di backup",
+                "Impossibile creare il backup in modo sicuro:\n"
                 f"{backup_error}\n\n"
-                "Das Update wurde nicht gestartet. "
-                "Ein eventuell vorhandenes backup.zip wurde nicht absichtlich "
-                "durch ein unvollständiges Archiv ersetzt.",
+                "L’aggiornamento non è stato avviato. "
+                "L’eventuale backup.zip esistente non è stato volutamente "
+                "sostituito con un archivio incompleto.",
             )
             return False
 
@@ -1231,7 +1231,7 @@ class PatchManagerActionsMixin:
             # --------------------------------------------------
             # 7. GitHub-Archiv herunterladen
             # --------------------------------------------------
-            update_progress(10, "GitHub wird heruntergeladen...")
+            update_progress(10, "Scaricamento dei file da GitHub...")
 
             response = requests.get(
                 download_url,
@@ -1240,7 +1240,7 @@ class PatchManagerActionsMixin:
             )
             response.raise_for_status()
 
-            update_progress(20, "Download abgeschlossen. ZIP wird geprüft...")
+            update_progress(20, "Scaricamento completato. Verifica dell’archivio ZIP...")
 
             # --------------------------------------------------
             # 8. Archiv prüfen und Update-Dateien ermitteln
@@ -1254,7 +1254,7 @@ class PatchManagerActionsMixin:
                 ]
 
                 if not file_members:
-                    raise RuntimeError("Das GitHub-Archiv ist leer.")
+                    raise RuntimeError("L’archivio GitHub è vuoto.")
 
                 # GitHub-Archive müssen genau einen gemeinsamen Stammordner haben.
                 first_parts = PurePosixPath(
@@ -1262,7 +1262,7 @@ class PatchManagerActionsMixin:
                 ).parts
 
                 if not first_parts:
-                    raise RuntimeError("Ungültige Archivstruktur.")
+                    raise RuntimeError("Struttura dell’archivio non valida.")
 
                 root_name = first_parts[0]
                 updates = []
@@ -1280,7 +1280,7 @@ class PatchManagerActionsMixin:
                         or any(":" in part for part in parts)
                     ):
                         raise RuntimeError(
-                            f"Unsicherer Dateipfad im Update: {member}"
+                            f"Percorso non sicuro nell’aggiornamento: {member}"
                         )
 
                     relative_parts = parts[1:]
@@ -1292,7 +1292,7 @@ class PatchManagerActionsMixin:
 
                     if any(part in ("", ".", "..") for part in relative_parts):
                         raise RuntimeError(
-                            f"Ungültiger Dateipfad im Update: {member}"
+                            f"Percorso non valido nell’aggiornamento: {member}"
                         )
 
                     target = (
@@ -1301,7 +1301,7 @@ class PatchManagerActionsMixin:
 
                     if not is_inside(target, project_dir):
                         raise RuntimeError(
-                            f"Datei liegt außerhalb des Projektordners: {target}"
+                            f"File esterno alla cartella del progetto: {target}"
                         )
 
                     # Geschützte Verzeichnisse und Dateien nie aktualisieren.
@@ -1310,19 +1310,19 @@ class PatchManagerActionsMixin:
 
                     if target.exists() and not target.is_file():
                         raise RuntimeError(
-                            f"Zielpfad ist keine Datei: {target}"
+                            f"Il percorso di destinazione non è un file: {target}"
                         )
 
                     updates.append((member, target))
 
                 if not updates:
                     raise RuntimeError(
-                        "Keine aktualisierbaren Projektdateien gefunden."
+                        "Nessun file del progetto da aggiornare trovato."
                     )
 
                 update_progress(
                     23,
-                    f"{len(updates)} Update-Dateien gefunden.",
+                    f"Trovati {len(updates)} file da aggiornare.",
                 )
 
                 # --------------------------------------------------
@@ -1340,12 +1340,12 @@ class PatchManagerActionsMixin:
                     else:
                         new_files.append(target)
 
-                update_progress(35, "Rollback-Backup abgeschlossen.")
+                update_progress(35, "Backup di ripristino completato.")
 
                 # --------------------------------------------------
                 # 10. Update installieren
                 # --------------------------------------------------
-                update_progress(40, "Projektdateien werden ersetzt...")
+                update_progress(40, "Sostituzione dei file del progetto...")
 
                 for index, (member, target) in enumerate(updates):
                     relative_target = target.relative_to(project_dir)
@@ -1400,7 +1400,7 @@ class PatchManagerActionsMixin:
 
                     if not target.is_file():
                         raise RuntimeError(
-                            f"Datei konnte nicht installiert werden: {target}"
+                            f"Impossibile installare il file: {target}"
                         )
 
                     progress = 40 + int(
@@ -1409,7 +1409,7 @@ class PatchManagerActionsMixin:
 
                     update_progress(
                         progress,
-                        f"Installiere Datei {index + 1}/{len(updates)}",
+                        f"Installazione file {index + 1}/{len(updates)}",
                     )
 
             # --------------------------------------------------
@@ -1458,7 +1458,7 @@ class PatchManagerActionsMixin:
             )
 
             yes_btn = msg_box.addButton(
-                "Ja" if is_de else "Yes",
+                "Ja" if is_de else "Sì",
                 QMessageBox.ButtonRole.YesRole,
             )
             no_btn = msg_box.addButton(
@@ -1509,21 +1509,21 @@ class PatchManagerActionsMixin:
 
                     if process.poll() is not None:
                         raise RuntimeError(
-                            "Der neue Prozess wurde sofort beendet "
+                            "Il nuovo processo è terminato immediatamente "
                             f"(Exit-Code {process.returncode})."
                         )
 
                 except Exception as restart_error:
                     QMessageBox.critical(
                         self,
-                        "Neustart fehlgeschlagen" if is_de else "Restart failed",
+                        "Neustart fehlgeschlagen" if is_de else "Riavvio non riuscito",
                         (
                             "Die aktualisierte Anwendung konnte nicht neu "
                             f"gestartet werden:\n{restart_error}"
                         )
                         if is_de else
                         (
-                            "The updated application could not be restarted:\n"
+                            "Impossibile riavviare il programma aggiornato:\n"
                             f"{restart_error}"
                         ),
                     )
@@ -1543,12 +1543,12 @@ class PatchManagerActionsMixin:
             if info is not None:
                 self.append_info(
                     info,
-                    f"❌ [{timestamp}] Update fehlgeschlagen: {error}",
+                    f"❌ [{timestamp}] Aggiornamento non riuscito: {error}",
                     "error",
                 )
                 self.append_info(
                     info,
-                    f"↩️ [{timestamp}] Rollback wird ausgeführt...",
+                    f"↩️ [{timestamp}] Ripristino in corso...",
                     "warning",
                 )
 
@@ -1573,25 +1573,25 @@ class PatchManagerActionsMixin:
                         f"{target}: {rollback_error}"
                     )
 
-            details = f"Update fehlgeschlagen:\n{error}"
+            details = f"Aggiornamento non riuscito:\n{error}"
 
             if rollback_errors:
                 details += (
-                    "\n\nRollback nicht vollständig!\n"
-                    f"Rollback-Backup:\n{backup_dir}\n\n"
+                    "\n\nRipristino incompleto!\n"
+                    f"Backup di ripristino:\n{backup_dir}\n\n"
                     + "\n".join(rollback_errors)
                 )
 
                 if info is not None:
                     self.append_info(
                         info,
-                        f"⚠️ [{timestamp}] Rollback unvollständig. "
-                        f"Backup prüfen: {backup_dir}",
+                        f"⚠️ [{timestamp}] Ripristino incompleto. "
+                        f"Verificare il backup: {backup_dir}",
                         "error",
                     )
             else:
                 details += (
-                    "\n\nDie geänderten Dateien wurden wiederhergestellt."
+                    "\n\nI file modificati sono stati ripristinati."
                 )
 
                 shutil.rmtree(backup_dir, ignore_errors=True)
@@ -1599,13 +1599,13 @@ class PatchManagerActionsMixin:
                 if info is not None:
                     self.append_info(
                         info,
-                        f"✅ [{timestamp}] Rollback abgeschlossen.",
+                        f"✅ [{timestamp}] Ripristino completato.",
                         "success",
                     )
 
             QMessageBox.critical(
                 self,
-                "Update-Fehler",
+                "Errore di aggiornamento",
                 details,
             )
 
@@ -1626,16 +1626,16 @@ class PatchManagerActionsMixin:
 
         msg_box = QMessageBox(self)
         msg_box.setIcon(QMessageBox.Icon.Question)
-        msg_box.setWindowTitle("Update" if is_de else "Update Available")
+        msg_box.setWindowTitle("Update" if is_de else "Aggiornamento disponibile")
         message = (
             f"Update {latest_version} verfügbar. Jetzt installieren?"
             if is_de
-            else f"Update {latest_version} available. Install now?"
+            else f"Aggiornamento {latest_version} disponibile. Installarlo ora?"
         )
         msg_box.setText(message)
 
         yes_btn = msg_box.addButton(
-            "Ja" if is_de else "Yes", QMessageBox.ButtonRole.YesRole
+            "Ja" if is_de else "Sì", QMessageBox.ButtonRole.YesRole
         )
         no_btn = msg_box.addButton(
             "Nein" if is_de else "No", QMessageBox.ButtonRole.NoRole
@@ -1654,7 +1654,7 @@ class PatchManagerActionsMixin:
                     f"QProgressBar {{ text-align: center; font-weight: 900; color: black; background: #111; border: 2px solid #222; }} "
                     f"QProgressBar::chunk {{ background: {rainbow}; }}"
                 )
-                pbar.setFormat("🚀 Avvio in corso..." if is_de else "🚀 Avvio in corso...")
+                pbar.setFormat("Avvio in corso..." if is_de else "Avvio in corso...")
                 pbar.setValue(5)
                 pbar.show()
                 QApplication.processEvents()
@@ -1709,7 +1709,7 @@ class PatchManagerActionsMixin:
                     detail = (
                         "Der Befehl hat keine weiteren Fehlerdetails ausgegeben."
                         if getattr(self, "current_language", "DE") == "DE"
-                        else "The command did not provide additional error details."
+                        else "Il comando non ha fornito ulteriori dettagli sull’errore."
                     )
                 command_text = " ".join(str(part) for part in command)
                 is_de = getattr(self, "current_language", "DE") == "DE"
@@ -1722,11 +1722,11 @@ class PatchManagerActionsMixin:
                         message += f"\nArbeitsverzeichnis: {cwd}"
                 else:
                     message = (
-                        f"❌ Command failed (exit code {result.returncode}): "
+                        f"❌ Comando non riuscito (codice di uscita {result.returncode}): "
                         f"{command_text}\n{detail}"
                     )
                     if cwd:
-                        message += f"\nWorking directory: {cwd}"
+                        message += f"\nCartella di lavoro: {cwd}"
                 self.log(message, "error")
                 return ""
 
@@ -1736,7 +1736,7 @@ class PatchManagerActionsMixin:
             message = (
                 f"❌ Programm/Befehl nicht gefunden: {e}"
                 if is_de
-                else f"❌ Program/command not found: {e}"
+                else f"❌ Programma/comando non trovato: {e}"
             )
             self.log(message, "error")
             return ""
@@ -1745,7 +1745,7 @@ class PatchManagerActionsMixin:
             message = (
                 f"❌ Systemfehler beim Ausführen des Befehls: {e}"
                 if is_de
-                else f"❌ System error while running command: {e}"
+                else f"❌ Errore di sistema durante l’esecuzione del comando: {e}"
             )
             self.log(message, "error")
             return ""
@@ -1830,15 +1830,15 @@ class PatchManagerActionsMixin:
         # START
         # -------------------------------
         if pbar:
-            set_progress(10, "📂 " + ("Ordner auswählen..." if is_de else "Select folder..."))
+            set_progress(10, "📂 " + ("Ordner auswählen..." if is_de else "Selezione cartella..."))
 
         # Nutzt Standard-Pfad falls OLD_PATCH_DIR nicht gesetzt
         start_dir = getattr(self, "OLD_PATCH_DIR", os.getcwd())
-        new_dir = QFileDialog.getExistingDirectory(self, "Select S3 Patch Folder", start_dir)
+        new_dir = QFileDialog.getExistingDirectory(self, "Seleziona la cartella delle patch S3", start_dir)
 
         if new_dir:
             if pbar:
-                set_progress(50, "🔄 " + ("Pfade aktualisieren..." if is_de else "Updating paths..."))
+                set_progress(50, "🔄 " + ("Pfade aktualisieren..." if is_de else "Aggiornamento dei percorsi..."))
         
             # Pfade aktualisieren
             self.OLD_PATCH_DIR = new_dir
@@ -1869,23 +1869,23 @@ class PatchManagerActionsMixin:
                 self.cfg = current_cfg
                 self.current_config = current_cfg
 
-                success_msg = f"✅ Ordner geändert: {new_dir}" if is_de else f"✅ Folder changed: {new_dir}"
+                success_msg = f"✅ Ordner geändert: {new_dir}" if is_de else f"✅ Cartella modificata: {new_dir}"
                 log(success_msg, "success")
                 if pbar:
-                    finalize_pbar("✅ " + ("Gespeichert!" if is_de else "Saved!"))
+                    finalize_pbar("✅ " + ("Gespeichert!" if is_de else "Salvato!"))
                 if "safe_play" in globals():
                     safe_play("complete.oga")
 
             except Exception as e:
-                log(f"❌ Fehler: {e}", "error")
+                log(f"❌ Errore: {e}", "error")
                 if pbar:
                     finalize_pbar("❌ " + str(e))
                 if "safe_play" in globals():
                     safe_play("dialog-error.oga")
         else:
-            log("ℹ️ Abgebrochen" if is_de else "ℹ️ Cancelled", "info")
+            log("ℹ️ Abgebrochen" if is_de else "ℹ️ Annullato", "info")
             if pbar:
-                finalize_pbar("ℹ️ " + ("Abgebrochen" if is_de else "Cancelled"))
+                finalize_pbar("ℹ️ " + ("Abgebrochen" if is_de else "Annullato"))
 
     def update_plugin_button_state(self):
         """Aktualisiert den Text und die Farbe des Update-Buttons."""
@@ -1969,7 +1969,7 @@ class PatchManagerActionsMixin:
             self.latest_version = version
 
             self.append_info(
-                self.info_text, f"Verfügbare GitHub-Version: v{version}", "info"
+                self.info_text, f"Versione disponibile su GitHub: v{version}", "info"
             )
 
             # Button-Zustand aktualisieren
@@ -1979,7 +1979,7 @@ class PatchManagerActionsMixin:
         except Exception as e:
             self.append_info(
                 self.info_text,
-                f"❌ Fehler beim Abrufen der GitHub-Version: {e}",
+                f"❌ Errore durante il recupero della versione GitHub: {e}",
                 "error",
             )
             self.latest_version = None
@@ -2159,7 +2159,7 @@ class PatchManagerActionsMixin:
                 log("update_no_update", "success")
 
         except Exception as e:
-            error_label = "Fehler" if is_de else "Error"
+            error_label = "Fehler" if is_de else "Errore"
             log("update_fail", "error", error=str(e))
             if pbar:
                 pbar.setStyleSheet("QProgressBar { color: red; font-weight: bold; }")

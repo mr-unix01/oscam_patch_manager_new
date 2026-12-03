@@ -115,21 +115,21 @@ def git_command(
     except FileNotFoundError as exc:
 
         raise RuntimeError(
-            "Git konnte nicht gestartet werden.\n\n"
-            f"Git-Pfad:\n{git_executable}"
+            "Impossibile avviare Git.\n\n"
+            f"Percorso Git:\n{git_executable}"
         ) from exc
 
     except subprocess.TimeoutExpired as exc:
 
         raise RuntimeError(
-            "Der Git-Befehl wurde wegen eines "
-            "Timeouts abgebrochen."
+            "Il comando Git è stato interrotto per "
+            "superamento del tempo limite."
         ) from exc
 
     except OSError as exc:
 
         raise RuntimeError(
-            "Fehler beim Starten von Git:\n"
+            "Errore durante l’avvio di Git:\n"
             f"{exc}"
         ) from exc
 
@@ -146,7 +146,7 @@ def git_command(
         error_text = (
             stderr
             or stdout
-            or f"Git Returncode: {result.returncode}"
+            or f"Codice di uscita Git: {result.returncode}"
         )
 
         # --------------------------------------------------------
@@ -191,7 +191,7 @@ def git_command(
             pass
 
         raise RuntimeError(
-            "Git-Befehl fehlgeschlagen:\n\n"
+            "Comando Git non riuscito:\n\n"
             + " ".join(command)
             + "\n\n"
             + error_text
@@ -289,13 +289,13 @@ def get_patch_header(
 
     if not os.path.isdir(streamboard_repo):
         raise RuntimeError(
-            "Streamboard-Repository existiert nicht:\n"
+            "Repository Streamboard inesistente:\n"
             f"{streamboard_repo}"
         )
 
     if not os.path.isdir(emu_repo):
         raise RuntimeError(
-            "OSCam-Emu-Repository existiert nicht:\n"
+            "Repository OSCam-Emu inesistente:\n"
             f"{emu_repo}"
         )
 
@@ -327,12 +327,12 @@ def get_patch_header(
 
             if result is None:
                 raise RuntimeError(
-                    f"Git lieferte kein Ergebnis: {args}"
+                    f"Git non ha restituito risultati: {args}"
                 )
 
             if result.returncode not in allowed_returncodes:
                 raise RuntimeError(
-                    f"Git-Befehl fehlgeschlagen: {args}\n"
+                    f"Comando Git non riuscito: {args}\n"
                     f"{result.stderr or result.stdout or ''}"
                 )
 
@@ -353,7 +353,7 @@ def get_patch_header(
 
         if result.returncode not in allowed_returncodes:
             raise RuntimeError(
-                f"Git-Befehl fehlgeschlagen: {args}\n"
+                f"Comando Git non riuscito: {args}\n"
                 f"{result.stderr or result.stdout or ''}"
             )
 
@@ -409,7 +409,7 @@ def get_patch_header(
         exact_stream_commit,
     ):
         raise RuntimeError(
-            "Ungültige Streamboard-Commit-ID:\n"
+            "ID del commit Streamboard non valido:\n"
             f"{exact_stream_commit!r}"
         )
 
@@ -443,7 +443,7 @@ def get_patch_header(
 
         if not content.strip():
             raise RuntimeError(
-                f"{filename} ist leer oder konnte nicht gelesen werden."
+                f"{filename} è vuoto o non leggibile."
             )
 
         return content
@@ -474,7 +474,7 @@ def get_patch_header(
 
     if not version_match:
         raise RuntimeError(
-            "CS_VERSION wurde in globals.h nicht gefunden.\n"
+            "CS_VERSION non trovato in globals.h.\n"
             f"Commit: {exact_stream_commit}"
         )
 
@@ -486,20 +486,20 @@ def get_patch_header(
 
     if not version or not revision:
         raise RuntimeError(
-            f"Ungültiges CS_VERSION-Format: {cs_version!r}"
+            f"Formato CS_VERSION non valido: {cs_version!r}"
         )
 
     if not revision.isdigit():
         raise RuntimeError(
-            "Die Streamboard-Revision in CS_VERSION ist "
-            f"nicht numerisch: {revision!r}"
+            "La revisione Streamboard in CS_VERSION "
+            f"non è numerica: {revision!r}"
         )
 
     write_log(
-        f"[PATCH HEADER] OSCam-Version: {version}"
+        f"[PATCH HEADER] Versione OSCam: {version}"
     )
     write_log(
-        f"[PATCH HEADER] Streamboard-Revision: {revision}"
+        f"[PATCH HEADER] Revisione Streamboard: {revision}"
     )
     write_log(
         f"[PATCH HEADER] CS_VERSION: {cs_version}"
@@ -537,7 +537,7 @@ def get_patch_header(
 
         except OSError as exc:
             write_log(
-                f"[PATCH HEADER] Emu-Version nicht lesbar: {exc}"
+                f"[PATCH HEADER] Versione Emu non leggibile: {exc}"
             )
 
     # Fallback: Wenn keine EMU_VERSION definiert ist, die
@@ -553,11 +553,11 @@ def get_patch_header(
 
     if not emu_rev:
         raise RuntimeError(
-            "Die OSCam-Emu-Version konnte nicht ermittelt werden."
+            "Impossibile determinare la versione OSCam-Emu."
         )
 
     write_log(
-        f"[PATCH HEADER] Emulator-Version: {emu_rev}"
+        f"[PATCH HEADER] Versione emulatore: {emu_rev}"
     )
 
     # ============================================================
@@ -578,7 +578,7 @@ def get_patch_header(
 
     if not commit_date:
         raise RuntimeError(
-            "Git hat kein Commit-Datum geliefert."
+            "Git non ha restituito la data del commit."
         )
 
     try:
@@ -588,7 +588,7 @@ def get_patch_header(
         patch_date = dt.strftime("%Y-%m-%d")
     except ValueError as exc:
         raise RuntimeError(
-            f"Ungültiges Commit-Datum: {commit_date!r}"
+            f"Data del commit non valida: {commit_date!r}"
         ) from exc
 
     # ============================================================
@@ -632,7 +632,7 @@ def get_patch_header(
 
 
     write_log(
-        "[PATCH HEADER] Header erfolgreich erzeugt:"
+        "[PATCH HEADER] Intestazione generata correttamente:"
     )
     write_log(header)
 
@@ -663,12 +663,12 @@ def ensure_git_repository(
 
     if not repo_dir:
         raise RuntimeError(
-            f"{description}: Repository-Pfad fehlt."
+            f"{description}: percorso del repository mancante."
         )
 
     if not repo_url:
         raise RuntimeError(
-            f"{description}: Repository-URL fehlt."
+            f"{description}: URL del repository mancante."
         )
 
     repo_dir = os.path.abspath(
@@ -680,7 +680,7 @@ def ensure_git_repository(
     git_executable = find_git_executable()
 
     if not git_executable:
-        raise RuntimeError("Git wurde nicht gefunden.")
+        raise RuntimeError("Git non trovato.")
 
     def is_valid_git_repo(path):
         return is_valid_git_repository(path)
@@ -703,25 +703,25 @@ def ensure_git_repository(
     if os.path.exists(repo_dir):
         if not os.path.isdir(repo_dir):
             raise RuntimeError(
-                f"{description}: Der Repository-Pfad ist "
-                f"kein Verzeichnis:\n{repo_dir}"
+                f"{description}: il percorso del repository "
+                f"non è una cartella:\n{repo_dir}"
             )
 
         try:
             has_entries = any(os.scandir(repo_dir))
         except OSError as exc:
             raise RuntimeError(
-                f"{description}: Verzeichnis kann nicht gelesen werden:\n"
+                f"{description}: impossibile leggere la cartella:\n"
                 f"{repo_dir}\n{exc}"
             ) from exc
 
         if has_entries:
             raise RuntimeError(
-                f"{description}: Der Ordner ist kein gültiges "
-                f"Git-Repository und nicht leer:\n\n"
+                f"{description}: la cartella non è un "
+                f"repository Git valido e non è vuota:\n\n"
                 f"{repo_dir}\n\n"
-                "Bitte den Inhalt sichern und den Ordner manuell "
-                "prüfen. Es werden keine Dateien automatisch gelöscht."
+                "Esegui un backup del contenuto e verifica manualmente "
+                "la cartella. Nessun file verrà eliminato automaticamente."
             )
 
     # --------------------------------------------------------
@@ -762,7 +762,7 @@ def ensure_git_repository(
                 if not os.path.lexists(repo_dir):
                     return
 
-                last_error = "Zielverzeichnis ist weiterhin vorhanden."
+                last_error = "La cartella di destinazione è ancora presente."
 
             except OSError as exc:
                 last_error = str(exc)
@@ -770,9 +770,9 @@ def ensure_git_repository(
             time.sleep(0.5)
 
         raise RuntimeError(
-            f"{description}: Fehlgeschlagenes Clone-Verzeichnis "
-            f"konnte nicht gelöscht werden: {repo_dir}\n"
-            f"Letzter Fehler: {last_error}"
+            f"{description}: la cartella della clonazione non riuscita "
+            f"non può essere eliminata: {repo_dir}\n"
+            f"Ultimo errore: {last_error}"
         )
 
     # --------------------------------------------------------
@@ -808,11 +808,11 @@ def ensure_git_repository(
     ])
 
     log(
-        f"[GIT] {description} fehlt – klone Repository:\n"
+        f"[GIT] Repository {description} assente – clonazione in corso:\n"
         f"      URL: {repo_url}\n"
-        f"      Ziel: {repo_dir}\n"
-        f"      Clone-Tiefe: "
-        f"{depth if depth is not None else 'vollständig'}"
+        f"      Destinazione: {repo_dir}\n"
+        f"      Profondità della clonazione: "
+        f"{depth if depth is not None else 'completa'}"
     )
 
     # --------------------------------------------------------
@@ -879,24 +879,24 @@ def ensure_git_repository(
         lang = os.environ.get("LANG", "de").lower()[:2]
         if lang == "en":
             timeout_message = (
-                f"{description}: Git clone timed out after "
-                f"{clone_timeout} seconds.\n"
+                f"{description}: clonazione Git interrotta dopo "
+                f"{clone_timeout} secondi per superamento del tempo limite.\n"
                 f"URL: {repo_url}\n"
-                f"Target: {repo_dir}"
+                f"Destinazione: {repo_dir}"
             )
         else:
             timeout_message = (
-                f"{description}: Git-Clone hat das Zeitlimit "
-                f"von {clone_timeout} Sekunden überschritten.\n"
+                f"{description}: clonazione Git interrotta dopo "
+                f"{clone_timeout} secondi per superamento del tempo limite.\n"
                 f"URL: {repo_url}\n"
-                f"Ziel: {repo_dir}"
+                f"Destinazione: {repo_dir}"
             )
         raise RuntimeError(timeout_message) from exc
 
     except OSError as exc:
         cleanup_failed_clone()
         raise RuntimeError(
-            f"{description}: Git-Clone konnte nicht gestartet werden.\n"
+            f"{description}: impossibile avviare la clonazione Git.\n"
             f"{exc}"
         ) from exc
 
@@ -905,13 +905,13 @@ def ensure_git_repository(
         details = (
             result.stderr
             or result.stdout
-            or "Unbekannter Git-Fehler"
+            or "Errore Git sconosciuto"
         ).strip()
 
         raise RuntimeError(
-            f"{description}: Git-Clone fehlgeschlagen.\n\n"
+            f"{description}: clonazione Git non riuscita.\n\n"
             f"Repository: {repo_url}\n"
-            f"Ziel: {repo_dir}\n\n"
+            f"Destinazione: {repo_dir}\n\n"
             f"{details}"
         )
 
@@ -922,12 +922,12 @@ def ensure_git_repository(
     if not is_valid_git_repo(repo_dir):
         cleanup_failed_clone()
         raise RuntimeError(
-            f"{description}: Nach dem Klonen wurde kein gültiges "
-            f"Git-Repository gefunden:\n{repo_dir}"
+            f"{description}: dopo la clonazione non è stato trovato un "
+            f"repository Git valido:\n{repo_dir}"
         )
 
     log(
-        f"[GIT] {description} erfolgreich geklont: {repo_dir}"
+        f"[GIT] Repository {description} clonato correttamente: {repo_dir}"
     )
 
     return repo_dir
@@ -2369,6 +2369,33 @@ def create_patch(
         # Vorhandene Hilfsfunktionen nicht doppelt einfügen.
         helper_prefix = "" if helpers_present else helper_block
 
+        # Allineamento del parser alla nuova interfaccia Streamboard.
+        check_request_pattern = re.compile(
+            r"(?ms)^static int8_t check_request\([^\n]*\)\n\{.*?^\}[ \t]*(?=\n|\Z)"
+        )
+        base_checks = list(check_request_pattern.finditer(base_source))
+        target_checks = list(check_request_pattern.finditer(current_source))
+
+        if len(base_checks) != 1 or len(target_checks) != 1:
+            raise RuntimeError(
+                "Impossibile individuare univocamente check_request nella base e nella destinazione."
+            )
+
+        base_check = base_checks[0]
+        target_check = target_checks[0]
+
+        if "int32_t *frame_len" not in base_check.group(0).splitlines()[0]:
+            raise RuntimeError(
+                "Interfaccia Streamboard prevista per check_request non trovata."
+            )
+
+        helper_prefix = check_request_pattern.sub("", helper_prefix)
+        current_source = (
+            current_source[:target_check.start()]
+            + base_check.group(0)
+            + current_source[target_check.end():]
+        )
+
         # ---------------------------------------------------------
         # 2. readRequest aus der Basis übernehmen.
         #    Das größere EMU-Limit von 204800 Bytes bleibt erhalten.
@@ -2388,20 +2415,21 @@ def create_patch(
         request_block = request_match.group(0)
 
         max_size_pattern = re.compile(
-            r"(?m)^([ \t]*)const int32_t max_request_size = "
+            r"(?m)^([ \t]*)(?P<qualifier>const )?int32_t max_request_size = "
             r"cfg\.http_max_request_size > 0 \? "
             r"cfg\.http_max_request_size : 102400;[ \t]*$"
         )
 
         def emu_max_size(match):
             indent = match.group(1)
+            qualifier = match.group("qualifier") or ""
             return (
                 f"{indent}#ifdef WITH_EMU\n"
-                f"{indent}const int32_t max_request_size = "
+                f"{indent}{qualifier}int32_t max_request_size = "
                 f"cfg.http_max_request_size > 0 ? "
                 f"cfg.http_max_request_size : 204800;\n"
                 f"{indent}#else\n"
-                f"{indent}const int32_t max_request_size = "
+                f"{indent}{qualifier}int32_t max_request_size = "
                 f"cfg.http_max_request_size > 0 ? "
                 f"cfg.http_max_request_size : 102400;\n"
                 f"{indent}#endif"
@@ -2518,7 +2546,7 @@ def create_patch(
                 "poll() senza limite di attesa ancora presente in module-webif.c."
             )
 
-        if "const int32_t max_request_size = cfg.http_max_request_size > 0 ? cfg.http_max_request_size : 204800;" not in current_source:
+        if "int32_t max_request_size = cfg.http_max_request_size > 0 ? cfg.http_max_request_size : 204800;" not in current_source:
             raise RuntimeError(
                 "Il limite EMU delle richieste di 204800 byte non è stato mantenuto."
             )
@@ -3641,7 +3669,7 @@ def create_patch(
         ensure_git_repository(
             emu_dir,
             EMU_SOURCE_URL,
-            description="OSCam-Emu-Originalquelle",
+            description="sorgente originale OSCam-Emu",
             clone_timeout=120
         )
 
@@ -4924,7 +4952,7 @@ def backup_old_patch(
 
     if not new_patch:
         return fail(
-            "PATCH_FILE ist nicht definiert."
+            "PATCH_FILE non è definito."
             if is_de
             else
             "PATCH_FILE is not defined."
@@ -5598,7 +5626,7 @@ def add_patch_header(
 
     if not os.path.isfile(patch_file):
         raise RuntimeError(
-            "Patch-Datei nicht gefunden:\n"
+            "File patch non trovato:\n"
             f"{patch_file}"
         )
 
@@ -5861,7 +5889,7 @@ def _sync_validated_emu_upload_repo(source_dir, target_dir):
     target_dir = os.path.abspath(target_dir)
 
     if not os.path.isdir(source_dir):
-        raise RuntimeError(f"Synchronisierungsquelle fehlt: {source_dir}")
+        raise RuntimeError(f"Sorgente di sincronizzazione mancante: {source_dir}")
 
     if not os.path.exists(os.path.join(source_dir, ".git")):
         raise RuntimeError("Die Synchronisierungsquelle besitzt kein Git-Repository.")
@@ -5892,10 +5920,10 @@ def _sync_validated_emu_upload_repo(source_dir, target_dir):
         shutil.copytree(source_dir, staging, symlinks=True)
 
         if not os.path.exists(os.path.join(staging, ".git")):
-            raise RuntimeError("Git-Verzeichnis fehlt in der temporären Kopie.")
+            raise RuntimeError("Cartella .git mancante nella copia temporanea.")
 
         if head(staging) != source_head:
-            raise RuntimeError("Git-HEAD der temporären Kopie stimmt nicht überein.")
+            raise RuntimeError("HEAD Git della copia temporanea non corrispondente.")
 
         if os.path.exists(target_dir):
             os.replace(target_dir, backup)
@@ -5915,7 +5943,7 @@ def _sync_validated_emu_upload_repo(source_dir, target_dir):
             if moved_old and os.path.exists(backup):
                 os.replace(backup, target_dir)
                 moved_old = False
-            raise RuntimeError("Git-HEAD nach der Übernahme stimmt nicht überein.")
+            raise RuntimeError("HEAD Git non corrispondente dopo il trasferimento.")
 
         return source_head, backup if moved_old else ""
 
@@ -6312,11 +6340,11 @@ def patch_oscam_emu_git(
             error_text = (
                 result.stderr.strip()
                 or result.stdout.strip()
-                or f"Git Returncode: {result.returncode}"
+                or f"Codice di uscita Git: {result.returncode}"
             )
 
             raise RuntimeError(
-                "Git-Befehl fehlgeschlagen:\n\n"
+                "Comando Git non riuscito:\n\n"
                 + " ".join(
                     ["git"] + list(args)
                 )
@@ -6383,7 +6411,7 @@ def patch_oscam_emu_git(
 
         if not directory:
             raise RuntimeError(
-                "Löschen abgebrochen: Kein Verzeichnispfad angegeben."
+                "Eliminazione annullata: percorso della cartella non specificato."
             )
 
         directory = os.path.abspath(
@@ -6505,8 +6533,8 @@ def patch_oscam_emu_git(
                 if attempt < retries:
 
                     log(
-                        f"⚠️ Löschen fehlgeschlagen "
-                        f"(Versuch {attempt}/{retries})...",
+                        f"⚠️ Eliminazione non riuscita "
+                        f"(tentativo {attempt}/{retries})...",
                         "warning"
                     )
 
@@ -6520,9 +6548,9 @@ def patch_oscam_emu_git(
                     )
 
         raise RuntimeError(
-            "Verzeichnis konnte nicht gelöscht werden.\n\n"
+            "Impossibile eliminare la cartella.\n\n"
             f"{directory}\n\n"
-            f"Fehler:\n{last_error}"
+            f"Errore:\n{last_error}"
         )
 
     # ============================================================
@@ -6545,8 +6573,8 @@ def patch_oscam_emu_git(
             0,
             tr(
                 "patch_emu_git_start",
-                "🚀 OSCam-Emu-Git Patch-Prozess wird gestartet...",
-                "🚀 Starting OSCam-Emu Git patch process..."
+                "OSCam-Emu-Git Patch-Prozess wird gestartet...",
+                "Starting OSCam-Emu Git patch process..."
             )
         )
 
@@ -6585,13 +6613,13 @@ def patch_oscam_emu_git(
         if not patch_dir:
 
             raise RuntimeError(
-                "PATCHED_EMU_GIT_DIR ist nicht definiert."
+                "PATCHED_EMU_GIT_DIR non è definito."
             )
 
         if not patch_file:
 
             raise RuntimeError(
-                "PATCH_FILE ist nicht definiert."
+                "PATCH_FILE non è definito."
             )
 
         patch_dir = os.path.abspath(
@@ -6765,7 +6793,7 @@ def patch_oscam_emu_git(
             except Exception as exc:
                 last_clone_error = exc
                 log(
-                    f"⚠️ Streamboard-Quelle fehlgeschlagen: "
+                    f"⚠️ Sorgente Streamboard non disponibile: "
                     f"{candidate_url} ({exc})"
                 )
 
@@ -6776,14 +6804,14 @@ def patch_oscam_emu_git(
 
         if last_clone_error is not None:
             raise RuntimeError(
-                "Keine Streamboard-Quelle konnte geklont werden.\\n\\n"
-                f"Zuletzt versuchte URL:\\n{stream_candidates[-1]}\\n\\n"
-                f"Arbeitsverzeichnis:\\n{temp_dir}\\n\\n"
-                f"Fehler:\\n{last_clone_error}"
+                "Impossibile clonare una sorgente Streamboard.\\n\\n"
+                f"Ultimo URL provato:\\n{stream_candidates[-1]}\\n\\n"
+                f"Cartella di lavoro:\\n{temp_dir}\\n\\n"
+                f"Errore:\\n{last_clone_error}"
             ) from last_clone_error
 
         log(
-            "✓ Streamboard erfolgreich geklont.",
+            "✓ Streamboard clonato correttamente.",
             "success"
         )
 
@@ -6806,8 +6834,8 @@ def patch_oscam_emu_git(
 
         if commit_check.returncode != 0:
             log(
-                "[PATCH] Basis-Commit fehlt im Klon. "
-                "Hole ihn aus der Header-Quelle..."
+                "[PATCH] Commit di base assente nel clone. "
+                "Recupero dalla sorgente indicata nell’intestazione..."
             )
 
             run_git(
@@ -6837,9 +6865,9 @@ def patch_oscam_emu_git(
 
         if stream_head.lower() != patch_base_commit.lower():
             raise RuntimeError(
-                "Der exakte Patch-Basis-Commit konnte nicht ausgecheckt werden.\\n"
-                f"Erwartet: {patch_base_commit}\\n"
-                f"Erhalten: {stream_head}"
+                "Impossibile selezionare il commit di base esatto della patch.\\n"
+                f"Atteso: {patch_base_commit}\\n"
+                f"Ottenuto: {stream_head}"
             )
 
         log(
@@ -6892,8 +6920,8 @@ def patch_oscam_emu_git(
         if not stream_head:
 
             raise RuntimeError(
-                "Streamboard-HEAD konnte nicht "
-                "ermittelt werden."
+                "Impossibile determinare "
+                "HEAD di Streamboard."
             )
 
         log(
@@ -6929,17 +6957,17 @@ def patch_oscam_emu_git(
         except Exception as exc:
 
             raise RuntimeError(
-                "Der Patch passt NICHT auf den "
-                "aktuellen Streamboard-Stand.\n\n"
+                "La patch NON è compatibile con "
+                "la revisione Streamboard corrente.\n\n"
                 f"Streamboard HEAD:\n"
                 f"{stream_head}\n\n"
                 f"Patch:\n"
                 f"{patch_file}\n\n"
-                f"Git-Fehler:\n{exc}"
+                f"Errore Git:\n{exc}"
             ) from exc
 
         log(
-            "✓ Patch-Prüfung erfolgreich.",
+            "✓ Verifica della patch riuscita.",
             "success"
         )
 
@@ -6971,13 +6999,13 @@ def patch_oscam_emu_git(
         except Exception as exc:
 
             raise RuntimeError(
-                "OSCam-Emu Patch konnte nicht "
-                "angewendet werden.\n\n"
+                "Impossibile applicare "
+                "la patch OSCam-Emu.\n\n"
                 f"{exc}"
             ) from exc
 
         log(
-            "✓ OSCam-Emu Patch erfolgreich angewendet.",
+            "✓ Patch OSCam-Emu applicata correttamente.",
             "success"
         )
 
@@ -7225,8 +7253,8 @@ def patch_oscam_emu_git(
         except Exception:
 
             log(
-                "⚠️ Direkte Übernahme nicht möglich – "
-                "verwende Kopierverfahren.",
+                "⚠️ Trasferimento diretto non possibile – "
+                "utilizzo della procedura di copia.",
                 "warning"
             )
 
@@ -7274,8 +7302,8 @@ def patch_oscam_emu_git(
             except Exception as exc:
 
                 log(
-                    "⚠️ Altes Repository konnte noch "
-                    "nicht entfernt werden:\n"
+                    "⚠️ Non è stato ancora possibile "
+                    "rimuovere il vecchio repository:\n"
                     f"{exc}",
                     "warning"
                 )
@@ -7298,7 +7326,7 @@ def patch_oscam_emu_git(
         ):
 
             raise RuntimeError(
-                "PATCHED_EMU_GIT_DIR wurde nicht erstellt:\n"
+                "PATCHED_EMU_GIT_DIR non è stato creato:\n"
                 f"{patch_dir}"
             )
 
@@ -7310,8 +7338,8 @@ def patch_oscam_emu_git(
         ):
 
             raise RuntimeError(
-                "Das fertige Repository besitzt "
-                "kein .git-Verzeichnis:\n"
+                "Il repository risultante "
+                "non contiene la cartella .git:\n"
                 f"{patch_dir}"
             )
 
@@ -7326,8 +7354,8 @@ def patch_oscam_emu_git(
         if not final_head:
 
             raise RuntimeError(
-                "Finaler Repository-HEAD konnte "
-                "nicht ermittelt werden."
+                "Impossibile determinare "
+                "HEAD finale del repository."
             )
 
         # Upload-Ordner erst nach erfolgreicher Validierung synchronisieren.
@@ -7423,9 +7451,9 @@ def patch_oscam_emu_git(
         )
 
         log(
-            "🚀 Der Ordner kann jetzt mit "
+            "La cartella può ora essere caricata su GitHub con "
             "github_upload_oscam_emu_folder() "
-            "zu GitHub hochgeladen werden.",
+            ".",
             "success"
         )
 

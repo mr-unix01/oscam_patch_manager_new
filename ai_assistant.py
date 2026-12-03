@@ -219,9 +219,9 @@ class AIWorker(QThread):
                 detail = exc.read().decode("utf-8", errors="replace")
             except Exception:
                 detail = str(exc)
-            self.failed.emit(f"API-Fehler HTTP {exc.code}:\n{detail[:1800]}")
+            self.failed.emit(f"Errore API HTTP {exc.code}:\n{detail[:1800]}")
         except Exception as exc:
-            self.failed.emit(f"Verbindungs- oder Antwortfehler:\n{exc}")
+            self.failed.emit(f"Errore di connessione o di risposta:\n{exc}")
 
 
 

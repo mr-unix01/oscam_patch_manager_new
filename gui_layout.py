@@ -653,8 +653,8 @@ class PatchManagerLayoutMixin:
                 self.start_s3_menu,
                 "black",
                 "SP_FileDialogDetailedView",
-                "🚀 <b>S3 Menü:</b> Öffnet das Standard s3_simplebuild Terminal.",
-                "🚀 <b>Menu S3:</b> Apre il terminale S3 Simplebuild.",
+                "<b>S3 Menü:</b> Öffnet das Standard s3_simplebuild Terminal.",
+                "<b>Menu S3:</b> Apre il terminale S3 Simplebuild.",
             ),
             (
                 "s4_menu",
@@ -663,8 +663,8 @@ class PatchManagerLayoutMixin:
                 self.start_s4_menu,
                 "black",
                 "SP_FileDialogDetailedView",
-                "🚀 <b>S4 Menü:</b> Öffnet das S4 Simplebuild Terminal.",
-                "🚀 <b>Menu S4:</b> Apre il terminale S4 Simplebuild.",
+                "<b>S4 Menü:</b> Öffnet das S4 Simplebuild Terminal.",
+                "<b>Menu S4:</b> Apre il terminale S4 Simplebuild.",
             ),
             (
                 "ncam_menu",
@@ -904,9 +904,10 @@ class PatchManagerLayoutMixin:
             # -----------------------------------------------------
             # TOOLTIP
             # -----------------------------------------------------
-            btn.setToolTip(
-                tt_de if is_de else tt_en
-            )
+            tooltip = tt_de if is_de else tt_en
+            tooltip = re.sub(r"^[^<\w]+(?=<b>)", "", tooltip)
+            tooltip = tooltip.replace("</b> ", "</b><br>", 1)
+            btn.setToolTip(tooltip)
 
             btn.setStyleSheet(
                 btn.styleSheet()
@@ -1194,7 +1195,7 @@ class PatchManagerLayoutMixin:
                             self.append_info(
                                 self.info_text,
                                 "Patch-Erstellung läuft bereits."
-                                if is_de else "Patch creation is already running.",
+                                if is_de else "La creazione della patch è già in corso.",
                                 "warning"
                             )
                             return current
@@ -1215,7 +1216,7 @@ class PatchManagerLayoutMixin:
                         (
                             f"Patch-Erstellung fehlgeschlagen: {message}"
                             if str(getattr(self, "LANG", "de")).lower().startswith("de")
-                            else f"Patch creation failed: {message}"
+                            else f"Creazione della patch non riuscita: {message}"
                         ),
                         "error"
                     )
@@ -1256,7 +1257,7 @@ class PatchManagerLayoutMixin:
                             "patch_creation_finished",
                             "Patch-Erstellung beendet."
                             if lang == "de"
-                            else "Patch creation finished."
+                            else "Creazione della patch completata."
                         ),
                         "success"
                     )
@@ -1509,8 +1510,8 @@ class PatchManagerLayoutMixin:
                         self.append_info(
                             self.info_text,
                             (
-                                "❌ Fehler beim Starten "
-                                "des Patch-Checks:\n"
+                                "❌ Errore durante l’avvio "
+                                "della verifica della patch:\n"
                                 f"{exc}"
                             ),
                             "error"

@@ -281,6 +281,11 @@ from gui_settings import PatchManagerSettingsMixin
 from gui_core import PatchManagerCoreMixin
 
 
+def log_error(stage, exc):
+    """Registra un errore non bloccante."""
+    print(f"[ERRORE] {stage}: {exc}", flush=True)
+
+
 class PatchManagerGUI(
     PatchManagerActionsMixin,
     PatchManagerGitMixin,
@@ -1395,7 +1400,7 @@ class PatchManagerGUI(
             )
 
             pbar.setFormat(
-                "🚀 Inizializzazione del sistema...   %p%"
+                "Inizializzazione del sistema...   %p%"
             )
             pbar.show()
 
@@ -1535,7 +1540,7 @@ class PatchManagerGUI(
                 "font-family:Arial Black;"
                 "font-size:18pt;"
                 "'>"
-                f"❌ System Check Error:<br>{message}"
+                f"❌ Errore durante il controllo del sistema:<br>{message}"
                 "</div>"
             )
         )
@@ -2594,7 +2599,8 @@ class PatchManagerGUI(
             # Nur bei tatsächlicher Farbänderung Theme-Modus neu setzen
             if "matrix" in str(current_color_name).lower():
                 config_obj["theme_mode"] = "matrix"
-            else:
+            elif not getattr(self, "is_loading", False):
+                # All'avvio va rispettato il theme_mode salvato.
                 config_obj["theme_mode"] = "standard"
 
 
@@ -2649,11 +2655,11 @@ class PatchManagerGUI(
 
                     if lang.startswith("de"):
                         color_msg = (
-                            f"🎨 Farbe eingestellt: <b>{current_color_name}</b>"
+                            f"🎨 Farbe eingestellt: {current_color_name}"
                         )
                     else:
                         color_msg = (
-                            f"🎨 Colore selezionato: <b>{current_color_name}</b>"
+                            f"🎨 Colore selezionato: {current_color_name}"
                         )
 
                     # WICHTIG:
@@ -2725,6 +2731,15 @@ class PatchManagerGUI(
             self.apply_global_button_style()
         except Exception as exc:
             print(f"[change_colors] Button-Theme/Tooltips konnten nicht aktualisiert werden: {exc}")
+
+        # Il file dice già "standard": anche lo schermo deve uscire da Matrix.
+        if (
+            config_changed
+            and getattr(self, "_matrix_active", False)
+            and not getattr(self, "is_loading", False)
+            and config_obj.get("theme_mode") == "standard"
+        ):
+            self.toggle_matrix(force_state="standard")
 
         # Aggiornamento icone Lucide dopo il cambio tema
         from icons import refresh_lucide_icons
@@ -3418,7 +3433,7 @@ class PatchManagerGUI(
 
         self.selected_s3_repository = saved_repo_name
 
-        self.s3_repo_label = QLabel("S3 Git-Quelle:")
+        self.s3_repo_label = QLabel("Sorgente Git S3:")
         self.s3_repo_label.setAlignment(
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
         )
@@ -4441,7 +4456,7 @@ class PatchManagerGUI(
         # ---------------------------------------------------------
         # BUTTONS
         # ---------------------------------------------------------
-        self.btn_matrix = QPushButton(self.TEXT.get("matrix_mode", "📟 MATRIX MODE"))
+        self.btn_matrix = QPushButton(self.TEXT.get("matrix_mode", "MODALITÀ MATRIX"))
         self.btn_matrix.setFixedSize(260 if hd_mode else 300, self.UI_BUTTON_H)
         self.btn_matrix.setStyleSheet(
             "QPushButton { background-color: #000; color: #00FF41; border: 1px solid #008F11; border-radius: 6px; font-size: 14px; font-weight: bold; } QPushButton:hover { background-color: #008F11; color: black; }"
@@ -5349,14 +5364,15 @@ class PatchManagerGUI(
         cfg = getattr(self, "current_config", {})
         saved_theme = cfg.get("theme_mode", "standard")
 
+        # Lo stile normale va applicato sempre: uscendo da Matrix si torna a questo.
+        self.setStyleSheet(self.styleSheet() + neon_style)
+
         # 2. Matrix erzwingen
         if saved_theme == "matrix":
             # Wir setzen is_loading auf True, um Sounds/Logs beim Start zu blockieren
             was_loading = getattr(self, "is_loading", False)
             self.is_loading = True
 
-            # WICHTIG: Erst das normale Stylesheet löschen, dann Matrix setzen
-            self.setStyleSheet("")
             self.toggle_matrix(force_state="matrix")
 
             # Uhr-Update
@@ -5364,9 +5380,6 @@ class PatchManagerGUI(
                 self.analog_clock.update()
 
             self.is_loading = was_loading
-        else:
-            # Falls nicht Matrix, Standard-Neon setzen
-            self.setStyleSheet(self.styleSheet() + neon_style)
 
         # TEMPORÄRE LAYOUT-DIAGNOSE: tatsächliche Höhen nach dem Anzeigen messen
         def _debug_layout_sizes():

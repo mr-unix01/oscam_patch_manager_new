@@ -13,7 +13,7 @@ from datetime import datetime
 # APP CONFIG
 # ============================================================
 
-APP_VERSION = "2.2.24"
+APP_VERSION = "2.2.25"
 
 # ============================================================
 # PLUGIN / WORKING DIRECTORY
@@ -229,8 +229,8 @@ def ensure_git_repository(
 
     if not git_executable:
         raise RuntimeError(
-            "Git wurde nicht gefunden. Bitte Git installieren "
-            "oder den Git-Pfad zur PATH-Umgebungsvariable hinzufügen."
+            "Git non trovato. Installa Git "
+            "oppure aggiungi il percorso di Git alla variabile PATH."
         )
 
     def git_is_valid(path):
@@ -248,7 +248,7 @@ def ensure_git_repository(
     if os.path.exists(repo_dir):
         if not os.path.isdir(repo_dir):
             raise RuntimeError(
-                f"{description}: Repository-Pfad ist kein Verzeichnis:\n"
+                f"{description}: il percorso del repository non è una cartella:\n"
                 f"{repo_dir}"
             )
 
@@ -257,16 +257,16 @@ def ensure_git_repository(
                 has_entries = next(entries, None) is not None
         except OSError as exc:
             raise RuntimeError(
-                f"{description}: Repository-Ordner kann nicht "
-                f"gelesen werden:\n{repo_dir}\n{exc}"
+                f"{description}: impossibile leggere "
+                f"la cartella del repository:\n{repo_dir}\n{exc}"
             ) from exc
 
         if has_entries:
             raise RuntimeError(
-                f"{description}: Ordner existiert, ist aber kein "
-                f"gültiges Git-Repository und nicht leer:\n{repo_dir}\n"
-                "Bitte den Ordner prüfen oder manuell sichern und "
-                "bereinigen. Er wurde nicht gelöscht."
+                f"{description}: la cartella esiste ma non è un "
+                f"repository Git valido e non è vuota:\n{repo_dir}\n"
+                "Verifica la cartella oppure esegui manualmente un backup e "
+                "ripuliscila. Non è stata eliminata."
             )
 
     parent_dir = os.path.dirname(repo_dir)
@@ -287,9 +287,9 @@ def ensure_git_repository(
 
     command.extend([str(repo_url), repo_dir])
 
-    log(f"[GIT] {description}: Repository wird geklont.")
+    log(f"[GIT] {description}: clonazione del repository in corso.")
     log(f"[GIT] URL: {repo_url}")
-    log(f"[GIT] Ziel: {repo_dir}")
+    log(f"[GIT] Destinazione: {repo_dir}")
 
     try:
         result = subprocess.run(
@@ -307,38 +307,38 @@ def ensure_git_repository(
 
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(
-            f"{description}: Git-Clone nach "
-            f"{clone_timeout} Sekunden abgebrochen.\n"
+            f"{description}: clonazione Git interrotta dopo "
+            f"{clone_timeout} secondi per superamento del tempo limite.\n"
             f"URL: {repo_url}"
         ) from exc
 
     except OSError as exc:
         raise RuntimeError(
-            f"{description}: Git konnte nicht gestartet werden.\n"
+            f"{description}: impossibile avviare Git.\n"
             f"{exc}"
         ) from exc
 
     if result.returncode != 0:
         details = (
             result.stderr or result.stdout or
-            "Unbekannter Git-Fehler"
+            "Errore Git sconosciuto"
         ).strip()
 
         raise RuntimeError(
-            f"{description}: Git-Clone fehlgeschlagen.\n"
+            f"{description}: clonazione Git non riuscita.\n"
             f"URL: {repo_url}\n"
-            f"Ziel: {repo_dir}\n"
+            f"Destinazione: {repo_dir}\n"
             f"{details}"
         )
 
     if not git_is_valid(repo_dir):
         raise RuntimeError(
-            f"{description}: Nach dem Klonen ist das Ziel "
-            f"kein gültiges Git-Repository:\n{repo_dir}"
+            f"{description}: dopo la clonazione la destinazione "
+            f"non è un repository Git valido:\n{repo_dir}"
         )
 
     log(
-        f"[GIT] {description}-Repository erfolgreich geklont:"
+        f"[GIT] Repository {description} clonato correttamente:"
     )
     log(f"      {repo_dir}")
 

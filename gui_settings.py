@@ -546,15 +546,18 @@ class PatchManagerSettingsMixin:
         }
 
         cmd = commands.get(tool_id, "N/A")
-        title = "Tool Status" if lang == "de" else "Tool Status"
+        title = "Stato dello strumento" if lang == "it" else "Tool Status"
 
         # 2. TEXT-ZUSAMMENSTELLUNG (WEICHE)
         if is_installed:
             # FALL: TOOL IST INSTALLIERT (GRÜN)
-            tool_path = path if path else "System / Python"
+            tool_path = path if path else ("Sistema / Python" if lang == "it" else "System / Python")
             if lang == "de":
                 msg = f"Das Tool <b style='color:#00FF00;'>{tool_id.upper()}</b> ist bereits installiert.<br><br>"
                 msg += f"Pfad: <code style='background-color:#222; color:#00ADFF; padding:3px;'>{tool_path}</code>"
+            elif lang == "it":
+                msg = f"Lo strumento <b style='color:#00FF00;'>{tool_id.upper()}</b> è già installato.<br><br>"
+                msg += f"Percorso: <code style='background-color:#222; color:#00ADFF; padding:3px;'>{tool_path}</code>"
             else:
                 msg = f"Tool <b style='color:#00FF00;'>{tool_id.upper()}</b> is already installed.<br><br>"
                 msg += f"Path: <code style='background-color:#222; color:#00ADFF; padding:3px;'>{tool_path}</code>"
@@ -566,6 +569,12 @@ class PatchManagerSettingsMixin:
                     msg += f"Installieren Sie es über das Terminal mit:<br><br><code style='background-color:#222; color:#00FF00; padding:5px;'>{cmd}</code>"
                 else:
                     msg += "Bitte installieren Sie das erforderliche Paket manuell."
+            elif lang == "it":
+                msg = f"Lo strumento <b style='color:#F37804;'>{tool_id.upper()}</b> non è stato trovato nel sistema.<br><br>"
+                if platform.system() == "Linux" and cmd != "N/A":
+                    msg += f"Installalo dal terminale con:<br><br><code style='background-color:#222; color:#00FF00; padding:5px;'>{cmd}</code>"
+                else:
+                    msg += "Installa manualmente il pacchetto necessario."
             else:
                 msg = f"Tool <b style='color:#F37804;'>{tool_id.upper()}</b> not found in system.<br><br>"
                 if platform.system() == "Linux" and cmd != "N/A":
@@ -586,7 +595,7 @@ class PatchManagerSettingsMixin:
         copy_btn = None
         if not is_installed and cmd != "N/A":
             copy_btn = box.addButton(
-                "Befehl kopieren" if lang == "de" else "Copy Command",
+                "Copia comando" if lang == "it" else "Befehl kopieren" if lang == "de" else "Copy Command",
                 QMessageBox.ButtonRole.ActionRole,
             )
 
@@ -638,7 +647,7 @@ class PatchManagerSettingsMixin:
         try:
             # Prüft erst den Button-Text, falls vorhanden, sonst die Config
             if hasattr(self, "btn_matrix") and self.btn_matrix:
-                is_matrix = "EXIT" in self.btn_matrix.text()
+                is_matrix = getattr(self, "_matrix_active", False)
             else:
                 is_matrix = self.cfg.get("theme_mode") == "matrix"
         except:
@@ -684,19 +693,19 @@ class PatchManagerSettingsMixin:
                 config = json.load(f)
             if isinstance(config, dict):
                 return config
-            print(f"[CONFIG] Ungültiges Format in {CONFIG_FILE}: erwartet wurde ein JSON-Objekt.")
+            print(f"[CONFIG] Formato non valido in {CONFIG_FILE}: era previsto un oggetto JSON.")
             return {}
         except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
-            print(f"[CONFIG] Konfigurationsdatei kann nicht gelesen werden: {exc}")
+            print(f"[CONFIG] Impossibile leggere il file di configurazione: {exc}")
             # Originaldatei sichern und niemals automatisch durch {} ersetzen.
             try:
                 stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 backup = f"{CONFIG_FILE}.invalid_{stamp}.bak"
                 shutil.copy2(CONFIG_FILE, backup)
-                print(f"[CONFIG] Fehlerhafte Datei gesichert unter: {backup}")
-                print("[CONFIG] Originaldatei bleibt unverändert. Bitte Sicherung prüfen.")
+                print(f"[CONFIG] File danneggiato salvato in: {backup}")
+                print("[CONFIG] Il file originale rimane invariato. Verifica la copia di sicurezza.")
             except OSError as backup_exc:
-                print(f"[CONFIG] Konnte Konfiguration nicht sichern: {backup_exc}")
+                print(f"[CONFIG] Impossibile creare una copia di sicurezza della configurazione: {backup_exc}")
             return {}
 
     def update_blink_speed(self, value):
@@ -971,14 +980,8 @@ class PatchManagerSettingsMixin:
         # "EXIT MATRIX" bedeutet: Matrix ist aktiv -> Standard einschalten.
         # Andernfalls: Matrix einschalten.
         if force_state is None:
-            if (
-                "exit matrix" in button_text
-                or "matrix verlassen" in button_text
-                or "matrix beenden" in button_text
-            ):
-                target_mode = "standard"
-            else:
-                target_mode = "matrix"
+            # Non dipende dalla scritta del pulsante, che è tradotta.
+            target_mode = "standard" if getattr(self, "_matrix_active", False) else "matrix"
         else:
             target_mode = str(force_state).strip().lower()
 
@@ -1056,6 +1059,7 @@ class PatchManagerSettingsMixin:
                 )
 
                 cfg["theme_mode"] = "matrix"
+                self._matrix_active = True
                 self.current_config = cfg
 
                 # Header anpassen
@@ -1113,10 +1117,11 @@ class PatchManagerSettingsMixin:
 
                 # Button zeigt wieder die Aktivierungsaktion an
                 btn.setText(
-                    t.get("matrix_btn_enter", "📟 MATRIX MODE")
+                    t.get("matrix_btn_enter", "MODALITÀ MATRIX")
                 )
 
                 cfg["theme_mode"] = "standard"
+                self._matrix_active = False
                 self.current_config = cfg
 
                 # Header wiederherstellen
@@ -1230,7 +1235,7 @@ class PatchManagerSettingsMixin:
         """Steuert das Blinken von Text und LEDs."""
         self._blink_state = not self._blink_state
         # 2. LEDs blinken lassen (Matrix-Check inklusive)
-        is_matrix = "EXIT" in self.btn_matrix.text()
+        is_matrix = getattr(self, "_matrix_active", False)
 
         for led in self.status_leds:
             if self._blink_state:
@@ -1694,10 +1699,13 @@ class PatchManagerSettingsMixin:
         # --------------------------------------------------
         matrix_btn = getattr(self, "btn_matrix", None)
         if matrix_btn is not None:
-            matrix_btn.setText(tr("MATRIX Beenden", "ESCI DA MATRIX"))
+            if getattr(self, "_matrix_active", False):
+                matrix_btn.setText(tr("MATRIX Beenden", "ESCI DA MATRIX"))
+            else:
+                matrix_btn.setText(tr("MATRIX-MODUS", "MODALITÀ MATRIX"))
             matrix_btn.setMinimumSize(240, 50)
             matrix_btn.setToolTip(
-                tr("Verlässt den Matrix-Modus.", "Esce dalla modalità Matrix.")
+                tr("Matrix-Modus ein- oder ausschalten.", "Attiva o disattiva la modalità Matrix.")
             )
             matrix_btn.setToolTipDuration(10000)
             apply_button_style(matrix_btn, "#00FFFF")
@@ -1851,9 +1859,9 @@ class PatchManagerSettingsMixin:
         safe_ui("btn_open_temp", "setText", get_t("open_temp_repo_button"))
         safe_ui("btn_open_emu", "setText", get_t("open_emu_git_button"))
 
-        safe_ui("btn_s3", "setText", get_t("install_s3", "🚀 Install S3"))
-        safe_ui("btn_s4", "setText", get_t("install_s4", "🚀 Install S4"))
-        safe_ui("btn_ncam", "setText", get_t("install_ncam", "🚀 Install NCam"))
+        safe_ui("btn_s3", "setText", get_t("install_s3", "Install S3"))
+        safe_ui("btn_s4", "setText", get_t("install_s4", "Install S4"))
+        safe_ui("btn_ncam", "setText", get_t("install_ncam", "Install NCam"))
 
         # --- D) FUNKTIONS-BUTTONS ---
         safe_ui("btn_check_tools", "setText", get_t("check_tools_button"))
@@ -1938,7 +1946,7 @@ class PatchManagerSettingsMixin:
         safe_ui("clear_console_button", "setToolTip", get_t("clear_console_tooltip", "Nur die sichtbare Konsolenausgabe leeren; Logdateien bleiben unverändert" if lang == "de" else "Clear only the visible console output; log files remain unchanged"))
         safe_ui("analyze_build_logs_button", "setToolTip", get_t("analyze_build_logs_tooltip", "Das neueste Build-Protokoll auf typische Fehler und Warnungen prüfen" if lang == "de" else "Check the newest build log for common errors and warnings"))
         safe_ui("diagnostics_button", "setToolTip", get_t("system_diagnostics_tooltip", "System, Tool-Verzeichnisse und vorhandene Build-Logs prüfen; startet keinen Build" if lang == "de" else "Check system, tool directories and existing build logs; does not start a build"))
-        safe_ui("log_history_button", "setToolTip", get_t("build_log_history_tooltip", "Alle Build-Logs nach Status, Zeit und Fehlerhinweisen vergleichen" if lang == "de" else "Compare all build logs by status, time and error indicators"))
+        safe_ui("log_history_button", "setToolTip", get_t("log_history_tooltip", "Alle Build-Logs nach Status, Zeit und Fehlerhinweisen vergleichen" if lang == "de" else "Compare all build logs by status, time and error indicators"))
 
         
 

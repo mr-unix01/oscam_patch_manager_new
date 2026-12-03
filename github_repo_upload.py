@@ -136,7 +136,7 @@ def github_upload_oscam_emu_folder(
             errors="replace"
         )
         if check and result.returncode != 0:
-            message = (result.stderr or result.stdout or "Unbekannter Git-Fehler").strip()
+            message = (result.stderr or result.stdout or "Errore Git sconosciuto").strip()
             raise RuntimeError(message)
         return result
 
@@ -186,11 +186,11 @@ def github_upload_oscam_emu_folder(
             except Exception:
                 pass
 
-        progress(5, "⏳ GitHub-Upload wird vorbereitet...")
+        progress(5, "⏳ Preparazione del caricamento su GitHub...")
 
         cfg = load_github_config(include_token=True)
         if not isinstance(cfg, dict):
-            raise RuntimeError("GitHub-Konfiguration ist ungültig.")
+            raise RuntimeError("Configurazione GitHub non valida.")
 
         username = str(cfg.get("username") or "").strip()
         token = str(cfg.get("token") or "").strip()
@@ -202,13 +202,13 @@ def github_upload_oscam_emu_folder(
             raise RuntimeError("Nome utente o token GitHub mancante nella configurazione.")
 
         if not user_name or not user_email:
-            raise RuntimeError("Git user.name oder user.email fehlt in der Config.")
+            raise RuntimeError("user.name o user.email di Git mancante nella configurazione.")
 
         if not source_dir or not os.path.isdir(source_dir):
-            raise RuntimeError(f"Quellordner existiert nicht: {source_dir}")
+            raise RuntimeError(f"Cartella sorgente inesistente: {source_dir}")
 
         if any(c.isspace() for c in branch):
-            raise RuntimeError("Ungültiger Git-Branch.")
+            raise RuntimeError("Ramo Git non valido.")
 
         check_branch = subprocess.run(
             ["git", "check-ref-format", "--branch", branch],
@@ -218,7 +218,7 @@ def github_upload_oscam_emu_folder(
             text=True
         )
         if check_branch.returncode != 0:
-            raise RuntimeError("Der konfigurierte Git-Branch ist ungültig.")
+            raise RuntimeError("Il ramo Git configurato non è valido.")
 
         # Sicherstellen, dass die Quelle tatsächlich ein Git-Repository ist.
         source_top = subprocess.run(
@@ -229,10 +229,10 @@ def github_upload_oscam_emu_folder(
             text=True
         )
         if source_top.returncode != 0:
-            raise RuntimeError("Der OSCam-Emu-Quellordner ist kein Git-Repository.")
+            raise RuntimeError("La cartella sorgente OSCam-Emu non è un repository Git.")
 
         if os.path.realpath(source_top.stdout.strip()) != os.path.realpath(source_dir):
-            raise RuntimeError("Der konfigurierte Quellordner ist nicht die Repository-Wurzel.")
+            raise RuntimeError("La cartella sorgente configurata non è la radice del repository.")
 
         # Inhaltliche Änderungen und unversionierte Dateien nicht stillschweigend hochladen.
         diff_check = subprocess.run(
@@ -241,8 +241,8 @@ def github_upload_oscam_emu_folder(
         )
         if diff_check.returncode != 0:
             raise RuntimeError(
-                "Das Quellrepository enthält inhaltliche Änderungen. "
-                "Upload aus Sicherheitsgründen abgebrochen."
+                "Il repository sorgente contiene modifiche. "
+                "Caricamento interrotto per motivi di sicurezza."
             )
 
         untracked = subprocess.run(
@@ -253,11 +253,11 @@ def github_upload_oscam_emu_folder(
             text=True
         )
         if untracked.returncode != 0:
-            raise RuntimeError("Unversionierte Dateien konnten nicht geprüft werden.")
+            raise RuntimeError("Impossibile verificare i file non tracciati.")
         if untracked.stdout.strip():
             raise RuntimeError(
-                "Das Quellrepository enthält unversionierte Dateien. "
-                "Bitte zuerst prüfen."
+                "Il repository sorgente contiene file non tracciati. "
+                "Verificali prima di procedere."
             )
 
         source_head = subprocess.run(
@@ -268,7 +268,7 @@ def github_upload_oscam_emu_folder(
             text=True
         )
         if source_head.returncode != 0:
-            raise RuntimeError("Quell-Commit konnte nicht ermittelt werden.")
+            raise RuntimeError("Impossibile determinare il commit sorgente.")
         source_head = source_head.stdout.strip()
 
         # Submodul-Gitlink aus dem Quell-HEAD lesen.
@@ -280,7 +280,7 @@ def github_upload_oscam_emu_folder(
             text=True
         )
         if wiki_result.returncode != 0:
-            raise RuntimeError("Wiki-Submodul konnte nicht geprüft werden.")
+            raise RuntimeError("Impossibile verificare il sottomodulo Wiki.")
 
         wiki_sha = None
         for line in wiki_result.stdout.splitlines():
@@ -330,22 +330,22 @@ def github_upload_oscam_emu_folder(
             "GIT_TERMINAL_PROMPT": "0"
         })
 
-        progress(15, "🔎 GitHub-Ziel wird geprüft...")
-        log(f"Quelle: {source_dir}")
-        log(f"GitHub-Ziel: {target_url}")
+        progress(15, "🔎 Verifica della destinazione GitHub...")
+        log(f"Sorgente: {source_dir}")
+        log(f"Destinazione GitHub: {target_url}")
         log(f"Branch: {branch}")
 
         initial_sha = remote_sha(temp_root, branch)
         if not initial_sha:
             raise RuntimeError(
-                f"Der GitHub-Branch '{branch}' existiert nicht. "
-                "Es wird kein neuer Branch automatisch angelegt."
+                f"Il ramo GitHub '{branch}' non esiste. "
+                "Nessun nuovo ramo verrà creato automaticamente."
             )
 
         # Separate Arbeitskopie – niemals im Quellrepository arbeiten.
         repo_dir = os.path.join(temp_root, "github_worktree")
 
-        progress(25, "📥 GitHub-Repository wird temporär geklont...")
+        progress(25, "📥 Clonazione temporanea del repository GitHub...")
         run_git(
             [
                 "clone",
@@ -362,8 +362,8 @@ def github_upload_oscam_emu_folder(
         cloned_head = run_git(["rev-parse", "HEAD"], repo_dir).stdout.strip()
         if cloned_head != initial_sha:
             raise RuntimeError(
-                "GitHub wurde während des Klonens verändert. "
-                "Bitte Upload erneut starten."
+                "Il repository GitHub è cambiato durante la clonazione. "
+                "Riavvia il caricamento."
             )
 
         # Vorhandenes GitHub-README sichern.
@@ -380,7 +380,7 @@ def github_upload_oscam_emu_folder(
             shutil.copytree(github_dir, saved_github_dir, symlinks=True)
 
         # Git-Archiv des geprüften Quell-HEAD erstellen.
-        progress(40, "📦 OSCam-Emu-Quellstand wird vorbereitet...")
+        progress(40, "📦 Preparazione dei sorgenti OSCam-Emu...")
         archive = subprocess.run(
             ["git", "archive", "--format=tar", "HEAD"],
             cwd=source_dir,
@@ -411,7 +411,7 @@ def github_upload_oscam_emu_folder(
                     os.path.join(repo_dir, member.name)
                 )
                 if os.path.commonpath([root, destination]) != root:
-                    raise RuntimeError("Ungültiger Pfad im Quellarchiv.")
+                    raise RuntimeError("Percorso non valido nell’archivio sorgente.")
             tar.extractall(path=repo_dir, members=members)
 
         # Originalen .github-Ordner aus dem GitHub-Ziel wiederherstellen.
@@ -442,15 +442,15 @@ def github_upload_oscam_emu_folder(
 
         staged = run_git(["diff", "--cached", "--quiet"], repo_dir, check=False)
         if staged.returncode == 0:
-            progress(100, "ℹ️ Keine Änderungen – GitHub ist bereits aktuell.")
-            log("Keine Änderungen zum Hochladen.", "success")
+            progress(100, "ℹ️ Nessuna modifica – GitHub è già aggiornato.")
+            log("Nessuna modifica da caricare.", "success")
             play_sound(True)
             return
 
         if staged.returncode != 1:
-            raise RuntimeError("Änderungen im temporären Klon konnten nicht geprüft werden.")
+            raise RuntimeError("Impossibile verificare le modifiche nel clone temporaneo.")
 
-        progress(65, "📝 Upload-Commit wird erstellt...")
+        progress(65, "📝 Creazione del commit da caricare...")
         run_git(
             [
                 "-c", f"user.name={user_name}",
@@ -463,39 +463,39 @@ def github_upload_oscam_emu_folder(
         local_commit = run_git(["rev-parse", "HEAD"], repo_dir).stdout.strip()
 
         # Unmittelbar vor dem Push prüfen, ob das Ziel noch unverändert ist.
-        progress(80, "🔐 GitHub-Stand wird vor dem Push erneut geprüft...")
+        progress(80, "🔐 Nuova verifica dello stato di GitHub prima del push...")
         current_sha = remote_sha(temp_root, branch)
         if current_sha != initial_sha:
             raise RuntimeError(
-                "GitHub wurde zwischenzeitlich verändert. "
-                "Der Push wurde zum Schutz vor Überschreiben abgebrochen."
+                "Il repository GitHub è cambiato nel frattempo. "
+                "Push interrotto per evitare sovrascritture."
             )
 
-        progress(90, "🚀 Änderungen werden zu GitHub übertragen...")
+        progress(90, "Trasferimento delle modifiche su GitHub...")
         run_git(
             ["push", "origin", f"HEAD:refs/heads/{branch}"],
             repo_dir
         )
 
         # Remote-Ergebnis verifizieren.
-        progress(96, "🔍 Upload wird überprüft...")
+        progress(96, "🔍 Verifica del caricamento...")
         final_sha = remote_sha(temp_root, branch)
         if final_sha != local_commit:
             raise RuntimeError(
-                "Push wurde ausgeführt, aber die abschließende "
-                "GitHub-Prüfung stimmt nicht mit dem lokalen Commit überein."
+                "Il push è stato eseguito, ma la verifica finale "
+                "di GitHub non corrisponde al commit locale."
             )
 
         progress(
             100,
             tr(
                 "github_upload_success",
-                "✅ OSCam-Emu erfolgreich zu GitHub hochgeladen!",
-                "✅ OSCam-Emu successfully uploaded to GitHub!"
+                "✅ OSCam-Emu caricato correttamente su GitHub!",
+                "✅ OSCam-Emu caricato correttamente su GitHub!"
             )
         )
         log(f"GitHub-Commit: {final_sha}", "success")
-        log("Das lokale Quellrepository wurde nicht verändert.", "success")
+        log("Il repository sorgente locale non è stato modificato.", "success")
         play_sound(True)
 
     except Exception as exc:

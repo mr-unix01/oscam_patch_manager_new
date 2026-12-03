@@ -3078,7 +3078,7 @@ class PatchManagerPatchMixin:
 
         start_msg = self.get_t(
             "executing_git_apply",
-            "🚀 Applicazione della patch..."
+            "Applicazione della patch..."
         ).format(
             patch=os.path.basename(
                 patch_file

@@ -884,20 +884,20 @@ class PatchManagerGitMixin:
                 update_p(100)
 
             elif result == "not_found":
-                msg = "ℹ️ " + ("Ordner bereits leer." if lang == "de" else "Folder already empty.")
+                msg = "ℹ️ " + ("Ordner bereits leer." if lang == "de" else "Cartella già vuota.")
                 if hasattr(self, "append_info"):
                     self.append_info(info_widget, msg, "info")
             
-                bar_txt = "ℹ️ Bereits leer" if lang == "de" else "ℹ️ Already empty"
+                bar_txt = "ℹ️ Bereits leer" if lang == "de" else "ℹ️ Già vuota"
                 update_p(100, text=bar_txt)
 
             else:
-                raise Exception("Deletion failed")
+                raise Exception("Eliminazione non riuscita")
 
         except Exception as e:
             if hasattr(self, "append_info"):
-                self.append_info(info_widget, f"❌ Fehler: {e}", "error")
-            bar_txt = "❌ Fehler" if lang == "de" else "❌ Error"
+                self.append_info(info_widget, f"❌ Errore: {e}", "error")
+            bar_txt = "❌ Fehler" if lang == "de" else "❌ Errore"
             update_p(100, is_err=True, text=bar_txt)
 
         finally:
@@ -1435,7 +1435,7 @@ class PatchManagerGitMixin:
                 silent=True,
             )
             if not saved:
-                raise RuntimeError("Die Konfiguration konnte nicht gespeichert werden.")
+                raise RuntimeError("Impossibile salvare la configurazione.")
 
             self.append_info(
                 self.info_text,
@@ -1465,27 +1465,27 @@ class PatchManagerGitMixin:
 
             if revision and str(revision).isdigit():
                 self.append_info(
-                    f"OSCam-Revision aktualisiert: {revision}",
+                    f"Revisione OSCam aggiornata: {revision}",
                     "success",
                 )
 
-            self.header_label.setText(" System aktuell")
+            self.header_label.setText(" Sistema aggiornato")
 
             # Erfolgsmeldung in den Infoscreen (Level 'success' für Grün)
-            self.append_info("OSCam Repo wurde erfolgreich aktualisiert!", "success")
+            self.append_info("Repository OSCam aggiornato correttamente!", "success")
 
             # Falls Git Änderungen meldet, diese als 'white' oder 'raw' anzeigen
             if process.stdout and "Already up to date" not in process.stdout:
                 self.append_info(process.stdout.strip(), "white")
 
         except subprocess.CalledProcessError as e:
-            self.header_label.setText(" Update Fehler!")
+            self.header_label.setText(" Errore di aggiornamento!")
             # Fehlermeldung in den Infoscreen (Level 'error' für Rot)
-            self.append_info(f"Git Fehler: {e.stderr.strip()}", "error")
+            self.append_info(f"Errore Git: {e.stderr.strip()}", "error")
 
         except Exception as e:
-            self.header_label.setText(" Fehler!")
-            self.append_info(f"Unerwarteter Fehler: {str(e)}", "error")
+            self.header_label.setText(" Errore!")
+            self.append_info(f"Errore inatteso: {str(e)}", "error")
 
     def log_to_info(self, message, color="white"):
         """Hilfsmethode zum Schreiben in den Infoscreen (QTextEdit)."""

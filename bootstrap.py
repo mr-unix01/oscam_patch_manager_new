@@ -115,14 +115,14 @@ def check_python():
         # Falls Windows, geben wir dem User den passenden winget-Befehl zur Selbsthilfe aus
         if platform.system() == "Windows":
             print("\n" + "="*60)
-            print("⚠️ [FEHLER] Python 3.9 oder höher wird zwingend benötigt!")
-            print(f"Aktuelle Version: {sys.version_info.major}.{sys.version_info.minor}")
-            print("\nTipp für Windows 11: Öffne die Eingabeaufforderung (cmd) als Admin")
-            print("und tippe folgenden Befehl ein, um Python zu aktualisieren:")
+            print("⚠️ [ERRORE] È necessario Python 3.9 o superiore!")
+            print(f"Versione corrente: {sys.version_info.major}.{sys.version_info.minor}")
+            print("\nSuggerimento per Windows 11: apri il prompt dei comandi (cmd) come amministratore")
+            print("e digita il seguente comando per aggiornare Python:")
             print("winget install --id Python.Python.3.11")
             print("="*60 + "\n")
         else:
-            print("Python 3.9+ required")
+            print("È necessario Python 3.9 o superiore")
         sys.exit(1)
 
 def ensure_pip():
@@ -145,8 +145,8 @@ def check_git_windows():
         return
 
     print("\n" + "="*60)
-    print("[AUTO-INSTALL] Git für Windows fehlt und wird jetzt installiert...")
-    print("[AUTO-INSTALL] Bitte warten, dieser Vorgang dauert ca. 1-2 Minuten...")
+    print("[AUTO-INSTALL] Git per Windows non trovato. Installazione in corso...")
+    print("[AUTO-INSTALL] Attendi, questa operazione richiede circa 1-2 minuti...")
     print("="*60 + "\n")
 
     # Winget-Befehl für eine absolut unbemerkte (silent) Hintergrund-Installation
@@ -164,8 +164,8 @@ def check_git_windows():
     try:
         # Führt die Installation im Hintergrund aus (erfordert Adminrechte)
         subprocess.run(winget_cmd, capture_output=True, text=True, check=True)
-        print("[✓] Git für Windows erfolgreich installiert!")
-        print("[SYSTEM] Aktualisiere Umgebungsvariablen im RAM...")
+        print("[✓] Git per Windows installato correttamente!")
+        print("[SYSTEM] Aggiornamento delle variabili di ambiente in memoria...")
 
         # Windows-Pfad live in der laufenden Python-Sitzung aktualisieren, 
         # damit Git SOFORT einsatzbereit ist (kein Programm-Neustart nötig).
@@ -180,11 +180,11 @@ def check_git_windows():
         time.sleep(2)  # Kurze Atempause für die Festplatte
 
     except subprocess.CalledProcessError as e:
-        print("[!] Automatische Git-Installation via winget fehlgeschlagen.")
-        print(f"[!] Fehler-Details: {e.stderr}")
-        print("[!] Bitte installiere Git manuell über https://git-scm.com")
+        print("[!] Installazione automatica di Git tramite winget non riuscita.")
+        print(f"[!] Dettagli dell’errore: {e.stderr}")
+        print("[!] Installa Git manualmente da https://git-scm.com")
     except Exception as e:
-        print(f"[!] Unerwarteter Fehler bei der Git-Installation: {e}")
+        print(f"[!] Errore inatteso durante l’installazione di Git: {e}")
 
 def install_python_packages():
     # WICHTIG: Bevor wir Python-Pakete prüfen oder installieren, 
@@ -199,13 +199,13 @@ def install_python_packages():
     if not missing:
         return
 
-    print("Installing missing Python packages:", missing)
+    print("Installazione dei pacchetti Python mancanti:", missing)
     
     # Pip aktualisieren
     try:
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "pip"])
     except Exception:
-        print("[WARNUNG] Konnte pip nicht aktualisieren, fahre mit Paketinstallation fort...")
+        print("[AVVISO] Impossibile aggiornare pip. Proseguo con l’installazione dei pacchetti...")
 
     # Fehlende Pakete installieren
     for p in missing:
@@ -244,7 +244,7 @@ def check_tools():
         if not shutil.which(t):
             missing.append(t)
     if missing:
-        print("Missing tools:", missing)
+        print("Strumenti mancanti:", missing)
 
 def is_admin():
     try:
@@ -260,7 +260,7 @@ def raise_file_limit():
         target = min(4096, hard)
         if soft < target:
             resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
-            print(f"[SYSTEM] File-Limit von {soft} auf {target} erhöht.")
+            print(f"[SYSTEM] Limite dei file aperti aumentato da {soft} a {target}.")
     except ImportError:
         # Dummy-Klasse für Windows
         class resource:
@@ -270,7 +270,7 @@ def raise_file_limit():
             @staticmethod
             def setrlimit(*args): pass
     except Exception as e:
-        print(f"[WARNUNG] Konnte File-Limit nicht erhöhen: {e}")
+        print(f"[AVVISO] Impossibile aumentare il limite dei file aperti: {e}")
 
 # ============================================================
 # SETTINGS
@@ -314,7 +314,7 @@ def save_setting(key, value):
         _SETTINGS_CACHE = current
 
     except Exception as e:
-        print(f"Fehler beim Speichern: {e}")
+        print(f"Errore durante il salvataggio: {e}")
 
 # ============================================================
 # FONT INSTALLER
@@ -325,7 +325,7 @@ def auto_install_emoji_font():
         url = "https://github.com/speedy005/Oscam-Emu-patch-Manager/raw/master/Noto_Color_Emoji.zip"
         os_type = platform.system()
         try:
-            print("[SYSTEM] Prüfe Emoji-Schriftart...")
+            print("[SYSTEM] Verifica del carattere emoji...")
             import requests
 
             response = requests.get(url, timeout=20)
@@ -346,7 +346,7 @@ def auto_install_emoji_font():
                         f.write(font_data)
                     ctypes.windll.gdi32.AddFontResourceW(target_path)
                     ctypes.windll.user32.SendMessageW(0xFFFF, 0x001D, 0, 0)
-                    print("[✓] Font installiert (Windows User-Level)")
+                    print("[✓] Carattere installato (utente Windows)")
 
             elif os_type == "Linux":
                 font_dir = os.path.expanduser("~/.local/share/fonts")
@@ -356,10 +356,10 @@ def auto_install_emoji_font():
                     with open(target_path, "wb") as f:
                         f.write(font_data)
                     subprocess.run(["fc-cache", "-f"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    print("[✓] Font installiert (Linux Local-Level)")
+                    print("[✓] Carattere installato (utente Linux)")
 
         except Exception as e:
-            print(f"[!] Font-Installation Fehler: {e}")
+            print(f"[!] Errore durante l’installazione del carattere: {e}")
 
     threading.Thread(target=_run_install, daemon=True).start()
 
@@ -383,13 +383,13 @@ def verify_tools(tools_to_check):
         "hashcat": ["hashcat", "--version"] if shutil.which("hashcat") else ["hashcat64", "--version"]
     }
 
-    print("\n[ ] Starte Funktionstest der Tools...")
+    print("\n[ ] Avvio della verifica degli strumenti...")
 
     for tool in tools_to_check:
         cmd = check_commands.get(tool, [tool, "--version"])
         if not shutil.which(cmd[0]):
             results[tool] = False
-            print(f"[!] {tool} nicht im PATH gefunden.")
+            print(f"[!] {tool} non trovato nel PATH.")
             continue
         try:
             process = subprocess.run(
@@ -403,7 +403,7 @@ def verify_tools(tools_to_check):
             print(f"{'[✓]' if results[tool] else '[!]'} {tool}")
         except (subprocess.TimeoutExpired, OSError):
             results[tool] = False
-            print(f"[!] {tool} Fehler: Start fehlgeschlagen.")
+            print(f"[!] {tool}: avvio non riuscito.")
     return results
 
 # ============================================================
@@ -416,7 +416,7 @@ def ensure_dependencies():
 
     missing = [p for p in REQUIRED_PACKAGES if importlib.util.find_spec(p) is None]
     if missing:
-        print("Missing python packages:", missing)
+        print("Pacchetti Python mancanti:", missing)
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "pip"])
         for p in missing:
             subprocess.check_call([sys.executable, "-m", "pip", "install", p])
@@ -448,7 +448,7 @@ def bootstrap():
     auto_install_emoji_font()
     if platform.system() == "Linux":
         raise_file_limit()
-    print("[SYSTEM] Bootstrap abgeschlossen ✅")
+    print("[SYSTEM] Inizializzazione completata ✅")
     
 from datetime import datetime, timezone
 from PyQt6.QtGui import QFont, QColor, QTextCursor, QIcon

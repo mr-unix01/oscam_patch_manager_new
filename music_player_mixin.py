@@ -19,11 +19,11 @@ class MusicPlayerMixin:
             self._music_player_window.raise_()
             self._music_player_window.activateWindow()
         except Exception as exc:
-            print(f"[MUSIC PLAYER] Player konnte nicht geöffnet werden: {exc}")
+            print(f"[MUSIC PLAYER] Impossibile aprire il lettore: {exc}")
             QMessageBox.warning(
                 self,
-                "Music Player",
-                f"Der externe Player konnte nicht geladen werden:\\n{exc}"
+                "Lettore musicale",
+                f"Impossibile caricare il lettore esterno:\\n{exc}"
             )
 
     def _load_background_music_files(self):
@@ -39,7 +39,7 @@ class MusicPlayerMixin:
                 if path.is_file() and path.suffix.lower() in supported
             )
         except OSError as exc:
-            print(f"[MUSIC] sounds-Ordner kann nicht gelesen werden: {exc}")
+            print(f"[MUSIC] Impossibile leggere la cartella sounds: {exc}")
             return []
 
     def _refresh_background_music_titles(self):
@@ -89,7 +89,7 @@ class MusicPlayerMixin:
                 silent=True
             )
         except Exception as exc:
-            print(f"[MUSIC] Einstellungen konnten nicht gespeichert werden: {exc}")
+            print(f"[MUSIC] Impossibile salvare le impostazioni: {exc}")
             return False
 
     def on_background_music_selection_changed(self, index):
@@ -178,7 +178,7 @@ class MusicPlayerMixin:
             if button is not None:
                 button.setText(self.get_t("music_off", "🎵 Music off"))
         except Exception as exc:
-            print(f"[MUSIC] Wiedergabe konnte nicht gestartet werden: {exc}")
+            print(f"[MUSIC] Impossibile avviare la riproduzione: {exc}")
             if button is not None:
                 button.blockSignals(True)
                 button.setChecked(False)
@@ -257,7 +257,7 @@ class MusicPlayerMixin:
             settings.sync()
 
         except (AttributeError, RuntimeError, TypeError, ValueError) as exc:
-            print(f"[MUSIC] Speichern fehlgeschlagen: {exc}")
+            print(f"[MUSIC] Salvataggio non riuscito: {exc}")
 
     def _retry_background_music_restore(self):
         """Stellt die gespeicherte Position nach dem Laden des Mediums wieder her."""
@@ -285,18 +285,18 @@ class MusicPlayerMixin:
                 )
                 player.setPosition(target)
                 self._background_music_restore_pending = False
-                print(f"[MUSIC] Position wiederhergestellt: {target} ms")
+                print(f"[MUSIC] Posizione ripristinata: {target} ms")
                 QTimer.singleShot(500, self._save_background_music_state)
                 return
 
         except (AttributeError, RuntimeError, TypeError, ValueError) as exc:
-            print(f"[MUSIC] Restore-Versuch fehlgeschlagen: {exc}")
+            print(f"[MUSIC] Tentativo di ripristino non riuscito: {exc}")
 
         self._background_music_restore_attempts += 1
 
         if self._background_music_restore_attempts >= 40:
             self._background_music_restore_pending = False
-            print("[MUSIC] Wiederherstellung nach 20 Sekunden abgebrochen.")
+            print("[MUSIC] Ripristino interrotto dopo 20 secondi.")
             return
 
         QTimer.singleShot(500, self._retry_background_music_restore)

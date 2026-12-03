@@ -602,16 +602,23 @@ class PatchManagerLogsMixin:
                 for marker in important_markers
             )
 
+            console_font = widget.font()
+            if console_font.pixelSize() > 0:
+                font_size = f"{console_font.pixelSize()}px"
+            else:
+                point_size = console_font.pointSizeF()
+                font_size = f"{point_size if point_size > 0 else 11:g}pt"
+
             if lvl_str == "raw":
                 html_output += f'<div style="display:inline;">{safe_text}</div>'
             elif is_important:
                 html_output += (
-                    f'<div style="color:{current_color}; font-size:14px; '
+                    f'<div style="color:{current_color}; font-size:{font_size}; '
                     f'font-weight:700; display:inline;">{safe_text}</div>'
                 )
             else:
                 html_output += (
-                    f'<div style="color:{current_color}; display:inline;">'
+                    f'<div style="color:{current_color}; font-size:{font_size}; display:inline;">'
                     f'{safe_text}</div>'
                 )
 
@@ -872,6 +879,20 @@ class PatchManagerLogsMixin:
                     pass
                 return None
 
+        def display_status(value):
+            value = str(value)
+            if is_it:
+                for en, it in (
+                    ("Unknown (scan limit)", "Sconosciuto (limite scansione)"),
+                    ("Started – completion missing", "Avviato – non completato"),
+                    ("Successful", "Riuscito"),
+                    ("Failed", "Fallito"),
+                    ("Unknown", "Sconosciuto"),
+                    ("Read error", "Errore di lettura"),
+                ):
+                    value = value.replace(en, it)
+            return value
+
         def render_rows():
             nonlocal current_rows
             # Preserve selected log filenames when filters or a refresh rebuild the table.
@@ -935,16 +956,8 @@ class PatchManagerLogsMixin:
                               (f'{item["size"]:,} B' if isinstance(item["size"], int) else str(item["size"])),
                               str(item["errors"]), str(item["warnings"])]
                     for c, value in enumerate(values):
-                        if is_it and c == 1:
-                            for en, it in (
-                                ("Unknown (scan limit)", "Sconosciuto (limite scansione)"),
-                                ("Started – completion missing", "Avviato – non completato"),
-                                ("Successful", "Riuscito"),
-                                ("Failed", "Fallito"),
-                                ("Unknown", "Sconosciuto"),
-                                ("Read error", "Errore di lettura"),
-                            ):
-                                value = value.replace(en, it)
+                        if c == 1:
+                            value = display_status(value)
                         cell = QTableWidgetItem(value)
                         if c == 0:
                             tip = item["path"]
@@ -1033,7 +1046,7 @@ class PatchManagerLogsMixin:
             diff_layout = QVBoxLayout(diff_dialog)
             details = QLabel(
                 (f"ALT: {first['file']}  |  Status: {first['status']}\nNEU: {second['file']}  |  Status: {second['status']}" if is_de else
-                 f"FIRST: {first['file']}  |  Status: {first['status']}\nSECOND: {second['file']}  |  Status: {second['status']}")
+                 f"PRIMO: {first['file']}  |  Stato: {display_status(first['status'])}\nSECONDO: {second['file']}  |  Stato: {display_status(second['status'])}" if is_it else f"FIRST: {first['file']}  |  Status: {first['status']}\nSECOND: {second['file']}  |  Status: {second['status']}")
             )
             details.setWordWrap(True)
             diff_layout.addWidget(details)
@@ -1307,7 +1320,7 @@ class PatchManagerLogsMixin:
                 findings.append((f"Hinweis: nur die ersten {max_files} Logs geprüft." if is_de else
                                  f"Nota: verificati soltanto i primi {max_files} log." if is_it else f"Note: only the first {max_files} logs were checked."))
             header = (f"Geprüfte Logs: {checked}\nAuffällige Dateien: {len(findings)}\n\n" if is_de else
-                      f"Logs checked: {checked}\nFiles with findings: {len(findings)}\n\n")
+                      f"Log verificati: {checked}\nFile con anomalie: {len(findings)}\n\n" if is_it else f"Logs checked: {checked}\nFiles with findings: {len(findings)}\n\n")
             if findings:
                 result_text.setPlainText(header + "\n\n".join(findings))
             else:
@@ -1430,7 +1443,7 @@ class PatchManagerLogsMixin:
                     "=" * 72,
                     ("Datei: " if is_de else "File: ") + str(item["file"]),
                     ("Pfad: " if is_de else "Percorso: " if is_it else "Path: ") + str(item["path"]),
-                    ("Status: " if is_de else "Status: ") + str(item["status"]),
+                    ("Stato: " if is_it else "Status: ") + display_status(item["status"]),
                     ("Geändert: " if is_de else "Modificato: " if is_it else "Modified: ") + str(item["modified"]),
                     ("Größe: " if is_de else "Dimensione: " if is_it else "Size: ") + str(item["size"]),
                     ("Fehler-Treffer: " if is_de else "Errori rilevati: " if is_it else "Error matches: ") + str(item["errors"]),
@@ -1486,14 +1499,14 @@ class PatchManagerLogsMixin:
                 "=" * 72,
                 ("Logs in aktueller Filterauswahl: " if is_de else "Log nella selezione filtrata: " if is_it else "Logs in current filtered selection: ") + str(len(rows)),
                 ("Erstellt: " if is_de else "Generato: " if is_it else "Generated: ") + datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
-                ("Hinweis: Musterbasierte Erkennung; Treffer sind keine vollständige Compilerdiagnose." if is_de else "Note: pattern-based detection; matches are not a complete compiler diagnosis."),
+                ("Hinweis: Musterbasierte Erkennung; Treffer sind keine vollständige Compilerdiagnose." if is_de else "Nota: il rilevamento si basa su schemi testuali e non costituisce una diagnosi completa del compilatore." if is_it else "Note: pattern-based detection; matches are not a complete compiler diagnosis."),
                 "",
             ]
             for index, item in enumerate(rows, 1):
                 report.extend([
                     f"[{index}] {item.get('file', '')}",
                     ("Pfad: " if is_de else "Percorso: " if is_it else "Path: ") + str(item.get("path", "")),
-                    ("Status: " if is_de else "Status: ") + str(item.get("status", "")),
+                    ("Stato: " if is_it else "Status: ") + display_status(item.get("status", "")),
                     ("Fehler: " if is_de else "Errori: " if is_it else "Errors: ") + str(item.get("errors", "")) + " | " + ("Warnungen: " if is_de else "Avvisi: " if is_it else "Warnings: ") + str(item.get("warnings", "")),
                 ])
                 matched = []
@@ -1506,8 +1519,8 @@ class PatchManagerLogsMixin:
                                     matched.append("  … weitere Treffer ausgelassen …" if is_de else "  … ulteriori risultati omessi …" if is_it else "  … additional matches omitted …")
                                     break
                 except (OSError, KeyError) as exc:
-                    matched.append(("  Log nicht lesbar: " if is_de else "  Log unreadable: ") + str(exc))
-                report.extend(matched or (["  Keine passenden Fehler-/Warnungszeilen gefunden."] if is_de else ["  No matching error/warning lines found."]))
+                    matched.append(("  Log nicht lesbar: " if is_de else "  Log non leggibile: " if is_it else "  Log unreadable: ") + str(exc))
+                report.extend(matched or (["  Keine passenden Fehler-/Warnungszeilen gefunden."] if is_de else ["  Nessuna riga di errore o avviso corrispondente trovata."] if is_it else ["  No matching error/warning lines found."]))
                 report.append("")
             try:
                 # Exclusive creation avoids overwriting an existing report.
@@ -1561,7 +1574,7 @@ class PatchManagerLogsMixin:
         digest_button = QPushButton("Fehlerübersicht exportieren…" if is_de else "Esporta riepilogo errori…" if is_it else "Export error digest…")
         from icons import set_lucide_icon
         set_lucide_icon(digest_button, "download")
-        digest_button.setToolTip("Fehler-/Warnungstreffer der aktuell gefilterten Logs gesammelt exportieren." if is_de else "Errore di esportazione/warning matches for the currently filtered logs in one report." if is_it else "Export error/warning matches for the currently filtered logs in one report.")
+        digest_button.setToolTip("Fehler-/Warnungstreffer der aktuell gefilterten Logs gesammelt exportieren." if is_de else "Esporta in un unico report gli errori e gli avvisi dei log filtrati." if is_it else "Export error/warning matches for the currently filtered logs in one report.")
         digest_button.clicked.connect(lambda: safe_callback(export_filtered_error_digest))
         live_button = QPushButton("Live-Aktualisierung: AUS" if is_de else "Aggiornamento: OFF" if is_it else "Live refresh: OFF")
         from icons import set_lucide_icon

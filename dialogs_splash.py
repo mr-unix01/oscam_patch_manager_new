@@ -290,8 +290,8 @@ class GithubConfigDialog(QDialog):
         except Exception as exc:
             QMessageBox.critical(
                 self,
-                "GitHub-Konfiguration",
-                f"Speichern fehlgeschlagen:\n{exc}",
+                "Configurazione GitHub",
+                f"Salvataggio non riuscito:\n{exc}",
             )
 
 
@@ -333,7 +333,7 @@ class TaskWorker(QThread):
 
         except Exception as exc:
             self.info.emit(
-                f"Fehler bei der Hintergrundaufgabe: {exc}",
+                f"Errore nell’operazione in background: {exc}",
                 "error",
             )
             self.progress.emit(100)
@@ -839,7 +839,7 @@ class SplashBootstrapWorker(QThread):
                         process.kill()
                         process.wait()
 
-                        return -1, "", "Zeitüberschreitung"
+                        return -1, "", "Tempo limite superato"
 
                     time.sleep(0.1)
 
@@ -874,14 +874,14 @@ class SplashBootstrapWorker(QThread):
                 return
 
             self.progress_changed.emit(5)
-            self.status_changed.emit("PRÜFE SYSTEMUMGEBUNG ...")
+            self.status_changed.emit("VERIFICA AMBIENTE DI SISTEMA ...")
 
             if os.name == "nt":
                 if shutil.which("git"):
-                    self.status_changed.emit("GIT VERFÜGBAR")
+                    self.status_changed.emit("GIT DISPONIBILE")
                 else:
                     self.status_changed.emit(
-                        "GIT NICHT GEFUNDEN – PRÜFE PYTHON-PAKETE"
+                        "GIT NON TROVATO – VERIFICA PACCHETTI PYTHON"
                     )
 
             missing = []
@@ -922,7 +922,7 @@ class SplashBootstrapWorker(QThread):
                     return
 
                 self.status_changed.emit(
-                    f"INSTALLIERE {package.upper()} ..."
+                    f"INSTALLAZIONE DI {package.upper()} ..."
                 )
 
                 code, stdout, stderr = self._run_command([
@@ -944,8 +944,8 @@ class SplashBootstrapWorker(QThread):
 
                     self.completed.emit(
                         False,
-                        f"Installation von {package} fehlgeschlagen:\n"
-                        f"{details or 'Keine Fehlerdetails verfügbar.'}",
+                        f"Installazione di {package} non riuscita:\n"
+                        f"{details or 'Nessun dettaglio dell’errore disponibile.'}",
                     )
                     return
 
@@ -960,7 +960,7 @@ class SplashBootstrapWorker(QThread):
         except Exception as exc:
             self.completed.emit(
                 False,
-                f"Bootstrap-Fehler: {exc}",
+                f"Errore durante l’avvio: {exc}",
             )
 
 
@@ -2312,7 +2312,7 @@ class CinematicMatrixSplash(QWidget):
                 self._dashboard_last_bucket = bucket
                 if bucket > 0:
                     self._append_dashboard_log(
-                        f"BOOT PROGRESS: {bucket}%"
+                        f"AVANZAMENTO AVVIO: {bucket}%" if self.lang == "it" else f"BOOT PROGRESS: {bucket}%"
                     )
 
             if self.prog >= 50 and not self._dashboard_impact_played:
