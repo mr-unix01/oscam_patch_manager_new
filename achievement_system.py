@@ -74,7 +74,7 @@ ACHIEVEMENTS = [
         "description_it": "Completa 10 compilazioni con successo.",
         "event": "build_success",
         "target": 10,
-        "icon": "🚀",
+        "icon": "hammer",
     },
 ]
 
@@ -257,9 +257,26 @@ class AchievementDialog(QDialog):
             status = "SBLOCCATO" if is_it else "FREIGESCHALTET" if is_de else "UNLOCKED"
             locked = "Non ancora sbloccato" if is_it else "Noch gesperrt" if is_de else "Locked"
 
-            heading = QLabel(f'{item["icon"]}  {title_text}  {"✓" if item["unlocked"] else "🔒"}')
+            symbol = "" if item["icon"] == "hammer" else item["icon"] + "  "
+            heading = QLabel(f'{symbol}{title_text}  {"✓" if item["unlocked"] else "🔒"}')
             heading.setStyleSheet("font-weight: bold; font-size: 17px; border: none;")
-            card_layout.addWidget(heading)
+
+            if item["icon"] == "hammer":
+                from icons import lucide_icon
+                from PyQt6.QtWidgets import QHBoxLayout
+
+                title_row = QHBoxLayout()
+                title_row.setContentsMargins(0, 0, 0, 0)
+                title_row.setSpacing(6)
+
+                icon_label = QLabel()
+                icon_label.setFixedSize(20, 20)
+                icon_label.setPixmap(lucide_icon("hammer", "#00FFFF").pixmap(20, 20))
+                title_row.addWidget(icon_label)
+                title_row.addWidget(heading, 1)
+                card_layout.addLayout(title_row)
+            else:
+                card_layout.addWidget(heading)
 
             description_label = QLabel(description)
             description_label.setStyleSheet("font-size: 15px; border: none;")

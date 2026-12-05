@@ -3539,6 +3539,11 @@ class PatchManagerGUI(
 
         header_layout.addWidget(self.logo_label, 1)
 
+        # Decorazione natalizia stagionale
+        from christmas_theme import ChristmasOverlay
+        self.christmas_overlay = ChristmasOverlay(self.logo_label)
+
+
 
         self.original_pixmap = None
 
