@@ -874,7 +874,7 @@ class PatchManagerCoreMixin:
 
         def git_run(args, cwd=stream_dir, check=True, timeout=1200):
             run = subprocess.run
-            if args and args[0] in ("fetch", "checkout"):
+            if args and args[0] in ("fetch", "checkout", "stash"):
                 def run(*cmd_args, **cmd_kwargs):
                     return _run_revision_git_task(
                         self, subprocess.run,
@@ -910,23 +910,70 @@ class PatchManagerCoreMixin:
                     clone_timeout=1200,
                 )
 
-            # Sicherheitsprüfung: niemals uncommitted Änderungen überschreiben.
-            status = git_run(["status", "--porcelain"], timeout=60)
+            # Protezione delle modifiche locali Streamboard.
+            status = git_run(
+                ["status", "--porcelain", "--untracked-files=all"],
+                timeout=60
+            )
+
             if status:
-                QMessageBox.warning(
-                    self,
-                    "Streamboard",
-                    (
-                        "Das Streamboard-Arbeitsverzeichnis enthält lokale Änderungen.\n\n"
-                        "Bitte zuerst committen/stashen oder den Ordner bereinigen.\n"
-                        "Es werden von diesem Dialog keine Dateien gelöscht."
-                    ) if is_de else (
-                        "La directory di lavoro Streamboard contiene modifiche locali.\n\n"
-                        "Prima esegui un commit o uno stash delle modifiche, oppure ripristina una directory di lavoro pulita.\n"
-                        "Questa finestra non eliminerà alcun file."
-                    )
+                msg = QMessageBox(self)
+                msg.setWindowTitle("Streamboard")
+                msg.setIcon(QMessageBox.Icon.Warning)
+                msg.setText(
+                    "La directory di lavoro Streamboard contiene modifiche locali."
                 )
-                return False
+                msg.setInformativeText(
+                    "Vuoi salvare le modifiche in uno stash Git "
+                    "e proseguire con la selezione della revisione?\n\n"
+                    "Le modifiche rimarranno recuperabili."
+                )
+
+                save_btn = msg.addButton(
+                    "Salva e prosegui",
+                    QMessageBox.ButtonRole.AcceptRole
+                )
+                cancel_btn = msg.addButton(
+                    "Annulla",
+                    QMessageBox.ButtonRole.RejectRole
+                )
+
+                msg.setDefaultButton(cancel_btn)
+                msg.setEscapeButton(cancel_btn)
+                msg.exec()
+
+                if msg.clickedButton() != save_btn:
+                    return False
+
+                from datetime import datetime
+
+                stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                revision = git_run(["rev-parse", "--short", "HEAD"])
+                previous_stash = git_run(
+                    ["rev-parse", "--verify", "refs/stash"],
+                    check=False
+                )
+
+                git_run([
+                    "stash", "push", "-u", "-m",
+                    f"OSCam Streamboard {revision} - {stamp}"
+                ])
+
+                saved_stash = git_run(
+                    ["rev-parse", "--verify", "refs/stash"]
+                )
+
+                if saved_stash == previous_stash or git_run(
+                    ["status", "--porcelain", "--untracked-files=all"]
+                ):
+                    QMessageBox.warning(
+                        self, "Streamboard",
+                        "Impossibile confermare il salvataggio completo.\n"
+                        "Aggiornamento interrotto per sicurezza."
+                    )
+                    return False
+
+                print(f"[Streamboard] Stash salvato: {saved_stash}", flush=True)
 
             dialog = QDialog(self)
             dialog.setModal(True)
