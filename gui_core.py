@@ -238,6 +238,20 @@ class PatchManagerCoreMixin:
                         QToolTip {{ color: {fg}; background-color: {bg};
                             border: 2px solid {fg}; padding: 5px; }}
                     """)
+                if getattr(self, "_laptop_compact", False):
+                    parent = btn.parentWidget()
+                    while parent is not None:
+                        if parent in (
+                            getattr(self, "header_widget", None),
+                            getattr(self, "console_panel", None),
+                        ):
+                            btn.setStyleSheet(
+                                btn.styleSheet()
+                                + "\nQPushButton { font-size: 13px; padding: 2px 3px; }"
+                            )
+                            break
+                        parent = parent.parentWidget()
+
             except RuntimeError:
                 continue
 

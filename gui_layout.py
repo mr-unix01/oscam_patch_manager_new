@@ -137,12 +137,21 @@ class PatchManagerLayoutMixin:
                         available = max(45, btn.sizeHint().width() - 16)
                     # So groß wie möglich, aber so klein wie nötig, damit der
                     # komplette Text einzeilig in die vorhandene Buttonbreite passt.
+                    if getattr(self, "_laptop_compact", False):
+                        if not btn.icon().isNull():
+                            available = max(30, available - btn.iconSize().width() - 8)
+
                     min_point_size = 8 if id(btn) in option_button_ids else 7
                     for point_size in range(min(14, max(min_point_size, font.pointSize())), min_point_size - 1, -1):
                         font.setPointSize(point_size)
                         if QFontMetrics(font).horizontalAdvance(text) <= available:
                             break
                     btn.setFont(font)
+                if getattr(self, "_laptop_compact", False) and is_header_or_console:
+                    rule = "\nQPushButton, QToolButton { font-size: 13px; padding: 2px 3px; }"
+                    if rule not in btn.styleSheet():
+                        btn.setStyleSheet(btn.styleSheet() + rule)
+
                 btn.updateGeometry()
             except RuntimeError:
                 continue
@@ -338,7 +347,10 @@ class PatchManagerLayoutMixin:
         ):
             button = getattr(self, name, None)
             if button is not None:
-                button.setFixedSize(240, 50)
+                if getattr(self, "_laptop_compact", False):
+                    button.setFixedSize(200, 34)
+                else:
+                    button.setFixedSize(240, 50)
 
     def _fit_header_logo(self):
         """Skaliert das Banner proportional bis zur maximalen Größe."""
@@ -983,7 +995,7 @@ class PatchManagerLayoutMixin:
         self._options_grid_reflow = ResponsiveGridReflow(
             # Drei bis vier ausreichend breite Spalten statt vieler schmaler
             # Spalten; lange Beschriftungen bleiben dadurch lesbar.
-            container, options_grid, min_item_width=400, parent=self
+            container, options_grid, min_item_width=300 if getattr(self, "_laptop_compact", False) else 400, parent=self
         )
 
         # ---------------------------------------------------------
@@ -2165,7 +2177,7 @@ class PatchManagerLayoutMixin:
 
             # Bei schmalen Fenstern weniger Spalten, bei breiten mehr.
             self._patch_grid_reflow = ResponsiveGridReflow(
-                grid_container, grid_layout, min_item_width=360, parent=self
+                grid_container, grid_layout, min_item_width=300 if getattr(self, "_laptop_compact", False) else 360, parent=self
             )
 
             # =========================================================

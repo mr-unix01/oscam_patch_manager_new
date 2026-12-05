@@ -2910,7 +2910,7 @@ class PatchManagerGUI(
         # Responsive Breiten für Status- und Einstellungsleiste:
         # feste Pixelbreiten waren auf schmalen Fenstern unnötig platzintensiv.
         try:
-            compact = self.width() < 1150
+            compact = self.width() < 1150 or getattr(self, "_laptop_compact", False)
             if hasattr(self, "status_info_label"):
                 self.status_info_label.setFixedWidth(190)
                 self.status_info_label.setStyleSheet(
@@ -3208,8 +3208,13 @@ class PatchManagerGUI(
         screen_height = (
             screen.availableGeometry().height() if screen else 9999
         )
-        hd_mode = screen_height <= 800
-        compact_fhd = screen_height <= 1100
+        physical_height = (
+            screen_height * screen.devicePixelRatio()
+            if screen else screen_height
+        )
+        hd_mode = physical_height <= 800
+        compact_fhd = hd_mode or screen_height <= 1100
+        self._laptop_compact = hd_mode
 
         self.UI_BUTTON_H = 34 if hd_mode else 38 if compact_fhd else 50
         self.UI_BADGE_H = 34 if hd_mode else 40 if compact_fhd else 50
@@ -3261,7 +3266,7 @@ class PatchManagerGUI(
 
         header_widget = QFrame()
         self.header_widget = header_widget
-        header_widget.setMinimumHeight(85 if hd_mode else 125 if compact_fhd else 160)
+        header_widget.setMinimumHeight(120 if hd_mode else 125 if compact_fhd else 160)
         header_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         header_widget.setStyleSheet(
             """
@@ -3293,7 +3298,7 @@ class PatchManagerGUI(
 
         header_layout = QHBoxLayout(header_widget)
         self.header_layout = header_layout
-        header_layout.setContentsMargins(8, 6, 0, 6)
+        header_layout.setContentsMargins(8, 4 if hd_mode else 6, 0, 4 if hd_mode else 6)
         header_layout.setSpacing(6)
         header_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
@@ -4011,7 +4016,7 @@ class PatchManagerGUI(
         right_header_layout.setSpacing(4)
 
         # Versionsanzeige etwas nach rechts verschieben
-        right_header_layout.addSpacing(40)
+        right_header_layout.addSpacing(8 if hd_mode else 40)
 
         right_header_layout.addWidget(version_text_container)
 
@@ -4314,7 +4319,7 @@ class PatchManagerGUI(
 
         status_bar_layout = QHBoxLayout(status_bar_container)
         status_bar_layout.setContentsMargins(15, 0, 15, 0)
-        status_bar_layout.setSpacing(12)
+        status_bar_layout.setSpacing(4 if hd_mode else 12)
 
         # FIX 1: Feste Breite und statische Attribute verhindern das "Zucken" des Textes
         self.status_info_label = QLabel(self.TEXT.get("system_status", "SYSTEM STATUS:"))
@@ -4389,10 +4394,10 @@ class PatchManagerGUI(
             # Tool Container
             t_widget = QWidget()
             # FIX 2: Feste Breite für Container verhindert Layout-Verschiebungen in der Zeile
-            t_widget.setMinimumWidth(80)
+            t_widget.setMinimumWidth(0 if hd_mode else 80)
             t_lay = QHBoxLayout(t_widget)
             t_lay.setContentsMargins(0, 0, 0, 0)
-            t_lay.setSpacing(6)
+            t_lay.setSpacing(3 if hd_mode else 6)
 
             # SYSTEM LED (Wird nur EINMAL gefärbt)
             led = QLabel()
@@ -4411,7 +4416,7 @@ class PatchManagerGUI(
             c = label_colors.get(tool, "#FFF")
             lbl = QLabel(display_name)
             lbl.setStyleSheet(
-                f"color: {c}; font-size: 20px; font-weight: bold; font-family: 'Segoe UI';"
+                f"color: {c}; font-size: {16 if hd_mode else 20}px; font-weight: bold; font-family: 'Segoe UI';"
             )
 
             t_lay.addWidget(led)
@@ -4494,7 +4499,7 @@ class PatchManagerGUI(
         controls_group = QFrame()
         # FIX: Wir setzen eine feste Mindesthöhe für den gesamten Block,
         # damit er beim Start nicht zusammenfällt.
-        controls_group.setMinimumHeight(120)
+        controls_group.setMinimumHeight(100 if hd_mode else 120)
 
         controls_group.setStyleSheet(
             f"""
