@@ -233,6 +233,7 @@ def get_patch_header(
     modifier=None,
     streamboard_commit=None,
     log=print,
+    emu_commit=None,
 ):
     """
     Erstellt den OSCam-Emu-Patch-Header.
@@ -516,7 +517,25 @@ def get_patch_header(
         "module-emulator-osemu.h",
     )
 
-    if os.path.isfile(emu_header):
+    if emu_commit:
+        emu_content = git(
+            ["show", f"{emu_commit}:module-emulator-osemu.h"],
+            emu_repo,
+        ).stdout
+
+        emu_match = re.search(
+            r'(?m)^\s*#\s*define[ \t]+EMU_VERSION[ \t]+"?(\d+)"?[ \t\r]*$',
+            emu_content,
+        )
+
+        if not emu_match:
+            raise RuntimeError(
+                "EMU_VERSION non trovata nel commit integrato."
+            )
+
+        emu_rev = emu_match.group(1)
+
+    elif os.path.isfile(emu_header):
         try:
             with open(
                 emu_header,
@@ -2754,9 +2773,9 @@ def create_patch(
 
             log(
                 (
-                    "[PATCH] Creazione del directory di lavoro temporanea di validazione..."
+                    "[PATCH] Creazione della directory di lavoro temporanea di validazione..."
                     if is_de
-                    else "[PATCH] Creazione del directory di lavoro temporanea di validazione..."
+                    else "[PATCH] Creazione della directory di lavoro temporanea di validazione..."
                 )
             )
 
@@ -2775,9 +2794,9 @@ def create_patch(
 
             log(
                 (
-                    "[PATCH] Applicazione della patch nel directory di lavoro temporanea..."
+                    "[PATCH] Applicazione della patch nella directory di lavoro temporanea..."
                     if is_de
-                    else "[PATCH] Applicazione della patch nel directory di lavoro temporanea..."
+                    else "[PATCH] Applicazione della patch nella directory di lavoro temporanea..."
                 )
             )
 
@@ -3900,42 +3919,6 @@ def create_patch(
         # Alten Patch sichern
         # ========================================================
 
-        backup_patch = (
-            patch_file
-            + ".alt"
-        )
-
-        if os.path.isfile(
-            patch_file
-        ):
-
-            log(
-                "[PATCH] Patch precedente trovata."
-            )
-
-            log(
-                "[PATCH] Salvataggio del backup in:"
-            )
-
-            log(
-                f"        {backup_patch}"
-            )
-
-            try:
-
-                shutil.copy2(
-                    patch_file,
-                    backup_patch
-                )
-
-            except Exception as exc:
-
-                raise RuntimeError(
-                    "Impossibile salvare la patch precedente in "
-                    f"{backup_patch}:\n"
-                    + str(exc)
-                )
-
         # Generazione separata dalla patch precedente.
         import tempfile as patch_tempfile
 
@@ -4234,8 +4217,8 @@ def create_patch(
             log(
                 tr(
                     "log_target_worktree_prepared",
-                    "[PATCH] Directory di lavoro temporanea di destinazione esatto preparato:",
-                    "[PATCH] Directory di lavoro temporanea di destinazione esatto preparato:"
+                    "[PATCH] Directory di lavoro temporanea di destinazione preparata correttamente:",
+                    "[PATCH] Directory di lavoro temporanea di destinazione preparata correttamente:"
                 )
             )
             log(
@@ -4449,6 +4432,7 @@ def create_patch(
             ),
             modifier=PATCH_MODIFIER,
             streamboard_commit=stream_commit,
+            emu_commit=emu_commit,
         )
 
         if not patch_header or not str(patch_header).strip():
@@ -4636,6 +4620,15 @@ def create_patch(
 
         with open(final_patch_tmp, "wb") as handle:
             handle.write(final_patch_data)
+
+        if os.path.isfile(published_patch_file):
+            backup_patch = published_patch_file + ".alt"
+            staged_backup = patch_file + ".alt"
+
+            shutil.copy2(published_patch_file, staged_backup)
+            os.replace(staged_backup, backup_patch)
+
+            log("[PATCH] Patch precedente salvata: " + backup_patch)
 
         os.replace(final_patch_tmp, published_patch_file)
         patch_file = published_patch_file
@@ -7826,9 +7819,7 @@ def _patch_oscam_emu_git_impl(
         )
 
         log(
-            "La cartella può ora essere caricata su GitHub con "
-            "github_upload_oscam_emu_folder() "
-            ".",
+            "Il repository è pronto per il caricamento su GitHub.",
             "success"
         )
 

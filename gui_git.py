@@ -403,7 +403,7 @@ class PatchManagerGitMixin:
                     "📁 Lokales Git-Repository gefunden."
                     if is_de
                     else
-                    "📁 Local Git repository found.",
+                    "📁 Repository Git locale trovato.",
                     "info",
                 )
 

@@ -294,7 +294,11 @@ def integrate_source(repo_dir, stream_commit, emu_commit, git="git"):
         parent_list = parents.stdout.strip().split()
         verified_base = None
 
-        if len(parent_list) == 2:
+        if parent_list == [stream_commit]:
+            verified_base = stream_commit
+        elif len(parent_list) == 2 and parent_list[1] == stream_commit:
+            verified_base = stream_commit
+        elif len(parent_list) == 2:
             patch_parent = run(
                 "show", "-s", "--format=%P", parent_list[1]
             )

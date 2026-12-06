@@ -2308,7 +2308,7 @@ class PatchManagerActionsMixin:
             output.append(
                 f'<div style="font-family:{F_FAMILY}; font-size:{SZ_NORM}; '
                 f'color:{C_GREEN}; text-align:left;"><b>'
-                f'👤 {txt.get("patch_author", "Patch Autor")}: {author}'
+                f'👤 {txt.get("patch_author", "Patch Autor")}: {"Predefinito" if author == "Default" else author}'
                 f'</b></div>'
             )
             output.append(
