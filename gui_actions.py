@@ -491,12 +491,21 @@ class PatchManagerActionsMixin:
             )
             status_icon = "↻" if update_available else "✅"
 
+            def update_link(text):
+                if update_available and getattr(self, "_oscam_remote_sha", ""):
+                    return (
+                        '<a href="streamboard-update" '
+                        'style="color:#FFAA00; text-decoration:none;">'
+                        f'{text}</a>'
+                    )
+                return text
+
             def set_status_ui(rev_color=C_REV, opacity=1.0):
                 """Aktualisiert Status Label mit Farben, Fonts und optional Blink"""
                 if status_label:
                     html = (
                         f"{status_icon} <span style='font-size:{F_TIME_SIZE}; font-family:{F_TIME}; color:{C_TIME}; font-weight:{F_TIME_WEIGHT};'>[{timestamp}]</span> "
-                        f"<span style='font-size:{MSG_UPTODATE_SIZE}; font-family:{MSG_UPTODATE_FONT}; font-weight:{MSG_UPTODATE_WEIGHT}; color:{status_color};'>{msg}</span> "
+                        f"<span style='font-size:{MSG_UPTODATE_SIZE}; font-family:{MSG_UPTODATE_FONT}; font-weight:{MSG_UPTODATE_WEIGHT}; color:{status_color};'>{update_link(msg)}</span> "
                         f"<span style='color:{rev_color}; opacity:{opacity}; font-size:{F_REV_SIZE}; font-family:{F_REV}; font-weight:{F_REV_WEIGHT};'>({revision_text})</span>"
                     )
                     status_label.setText(html)
@@ -508,7 +517,7 @@ class PatchManagerActionsMixin:
                 if status_label:
                     html = (
                         f"↻ <span style='font-size:{F_TIME_SIZE}; font-family:{F_TIME}; color:{C_TIME}; font-weight:{F_TIME_WEIGHT};'>[{timestamp}]</span> "
-                        f"<span style='font-size:{MSG_UPDATE_SIZE}; font-family:{MSG_UPDATE_FONT}; font-weight:{MSG_UPDATE_WEIGHT}; color:{MSG_UPDATE_COLOR};'><b>{title}</b></span> "
+                        f"<span style='font-size:{MSG_UPDATE_SIZE}; font-family:{MSG_UPDATE_FONT}; font-weight:{MSG_UPDATE_WEIGHT}; color:{MSG_UPDATE_COLOR};'><b>{update_link(title)}</b></span> "
                         f"<span style='color:{C_REV}; font-size:{F_REV_SIZE}; font-family:{F_REV}; font-weight:{F_REV_WEIGHT};'>(r{old_rev} ➔ r{new_rev})</span>"
                     )
                     status_label.setText(html)

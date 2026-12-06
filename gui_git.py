@@ -1236,8 +1236,18 @@ class PatchManagerGitMixin:
                 f"Fehler beim Speichern der Revision: {e}"
             )
 
-    def start_oscam_update_check(self):
+    def start_oscam_update_check(self, *, periodic=False):
         """Startet die OSCam-Revisionsprüfung ohne die GUI zu blockieren."""
+
+        if periodic:
+            from PyQt6.QtWidgets import QApplication
+
+            if (
+                not self.isEnabled()
+                or QApplication.activeModalWidget() is not None
+                or getattr(self, "_opening_streamboard_update", False)
+            ):
+                return
 
         worker = getattr(self, "_oscam_revision_worker", None)
 
@@ -1247,6 +1257,7 @@ class PatchManagerGitMixin:
         self.current_rev = self.get_local_revision()
 
         self._oscam_revision_worker = OSCamRevisionCheckWorker()
+        self._oscam_revision_worker.periodic = periodic
         self._oscam_revision_worker.result_signal.connect(
             self._finish_oscam_update_check
         )
@@ -1257,11 +1268,31 @@ class PatchManagerGitMixin:
     def _finish_oscam_update_check(self, remote_rev):
         """Verarbeitet das Ergebnis des Revisions-Workers im GUI-Thread."""
 
+        periodic = getattr(
+            self._oscam_revision_worker, "periodic", False
+        )
+
+        if periodic:
+            from PyQt6.QtWidgets import QApplication
+
+            if (
+                not self.isEnabled()
+                or QApplication.activeModalWidget() is not None
+                or getattr(self, "_opening_streamboard_update", False)
+            ):
+                return
+
+            self.current_rev = self.get_local_revision()
+
         if remote_rev:
             try:
                 update_available = int(remote_rev) > int(self.current_rev)
                 self._oscam_update_available = update_available
                 self._oscam_check_completed = True
+                self._oscam_remote_sha = (
+                    getattr(self._oscam_revision_worker, "remote_sha", "")
+                    if update_available else ""
+                )
 
                 print(
                     f"[REVISION] Lokal: {self.current_rev}, "
@@ -1269,7 +1300,9 @@ class PatchManagerGitMixin:
                     flush=True
                 )
 
-                self.on_update_check_finished(update_available, remote_rev)
+                self.on_update_check_finished(
+                    update_available, remote_rev, refresh_only=periodic
+                )
                 return
 
             except (ValueError, TypeError):
@@ -1277,7 +1310,39 @@ class PatchManagerGitMixin:
 
         self._oscam_update_available = False
         self._oscam_check_completed = True
-        self.on_update_check_finished(False, remote_rev or None)
+        self._oscam_remote_sha = ""
+        self.on_update_check_finished(
+            False, remote_rev or None, refresh_only=periodic
+        )
+
+    def _open_latest_streamboard_revision(self, link):
+        from PyQt6.QtWidgets import QApplication
+
+        if link != "streamboard-update":
+            return
+
+        if QApplication.activeModalWidget() is not None:
+            return
+
+        if not self.isEnabled():
+            return
+
+        sha = getattr(self, "_oscam_remote_sha", "")
+
+        if not sha or not getattr(self, "_oscam_update_available", False):
+            return
+
+        if getattr(self, "_opening_streamboard_update", False):
+            return
+
+        self._opening_streamboard_update = True
+        try:
+            if self.checkout_streamboard_revision(preferred_sha=sha):
+                self._oscam_remote_sha = ""
+                self._oscam_update_available = False
+                self.start_oscam_update_check()
+        finally:
+            self._opening_streamboard_update = False
 
     def change_modifier_name(self):
         """Öffnet Autor-Dialog mit Regenbogen-Progress, Sound und DE/EN Support."""

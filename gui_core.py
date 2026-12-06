@@ -792,7 +792,7 @@ class PatchManagerCoreMixin:
             self.loading_overlay.setGeometry(self.rect())
 
 
-    def checkout_streamboard_revision(self):
+    def checkout_streamboard_revision(self, *, preferred_sha=None):
         """
         Wählt eine beliebige Streamboard-Git-Revision aus und checkt sie
         im lokalen STREAMREPO als detached HEAD aus.
@@ -837,6 +837,9 @@ class PatchManagerCoreMixin:
         )
         stream_choices = dict(STREAM_REPO_CHOICES)
         stream_url = str(get_selected_stream_repo_url()).strip()
+
+        if preferred_sha:
+            stream_url = "https://git.streamboard.info/common/oscam.git"
 
         
         if stream_url not in stream_choices.values():
@@ -1254,6 +1257,23 @@ class PatchManagerCoreMixin:
                 lambda _name: refresh_list()
             )
             refresh_list()
+
+            if preferred_sha:
+                for index in range(commit_list.count()):
+                    item = commit_list.item(index)
+                    if str(item.data(0x0100)) == preferred_sha:
+                        commit_list.setCurrentItem(item)
+                        commit_list.scrollToItem(item)
+                        use_list_selection()
+                        break
+                else:
+                    QMessageBox.warning(
+                        dialog,
+                        "Streamboard",
+                        "Il commit rilevato non è presente nell'elenco. "
+                        "Aggiorna l'elenco o seleziona manualmente una revisione."
+                    )
+
             buttons.accepted.connect(dialog.accept)
             buttons.rejected.connect(dialog.reject)
 

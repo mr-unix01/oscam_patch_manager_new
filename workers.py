@@ -796,13 +796,14 @@ class OSCamRevisionCheckWorker(QThread):
     )
 
     def run(self):
+        self.remote_sha = ""
         url = "https://git.streamboard.info/common/oscam.git"
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
 
         try:
             with tempfile.TemporaryDirectory(prefix="oscam_revision_") as repo:
                 subprocess.run(
-                    ["git", "clone", "--depth", "1",
+                    ["git", "clone", "--branch", "master", "--depth", "1",
                      "--no-tags", "--no-checkout", url, repo],
                     capture_output=True, text=True,
                     check=True, timeout=120, env=env
@@ -820,6 +821,15 @@ class OSCamRevisionCheckWorker(QThread):
 
                 if match:
                     revision = match.group(1)
+                    sha = subprocess.check_output(
+                        ["git", "-C", repo, "rev-parse", "HEAD"],
+                        text=True, timeout=15, env=env
+                    ).strip()
+
+                    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                        raise RuntimeError("SHA Streamboard non valido.")
+
+                    self.remote_sha = sha
                     print(f"[REVISIONE] Streamboard: r{revision}", flush=True)
                     self.result_signal.emit(revision)
                     return

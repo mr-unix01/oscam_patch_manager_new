@@ -694,6 +694,13 @@ class PatchManagerGUI(
 
         # 4. OSCam Monitor (8500ms)
         QTimer.singleShot(4500, self.start_oscam_update_check)
+
+        self._oscam_periodic_timer = QTimer(self)
+        self._oscam_periodic_timer.setInterval(15 * 60 * 1000)
+        self._oscam_periodic_timer.timeout.connect(
+            lambda: self.start_oscam_update_check(periodic=True)
+        )
+        self._oscam_periodic_timer.start()
         self.init_button_signals()
 
         self.is_loading = False  # Initialisierung abgeschlossen
@@ -2494,9 +2501,6 @@ class PatchManagerGUI(
                         border-radius: 6px;
                     }}
 
-                    QFrame:hover {{
-                        border: 2px solid {fg};
-                    }}
                     """
                 )
             except RuntimeError:
@@ -4982,10 +4986,6 @@ class PatchManagerGUI(
                 border: 1px solid #444444;
                 border-radius: 6px;
             }}
-            QFrame:hover {{
-                background-color: transparent;
-                border: 1px solid #777777;
-            }}
         """
         )
 
@@ -4996,6 +4996,14 @@ class PatchManagerGUI(
 
         # Status-Label (Zwingend WEISSE Schrift)
         self.status_label = QLabel("")
+        self.status_label.setOpenExternalLinks(False)
+        self.status_label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+        )
+        self.status_label.linkActivated.connect(
+            self._open_latest_streamboard_revision
+        )
         self.status_label.setStyleSheet(
             f"color: white; font-weight: bold; font-size: {14 if hd_mode else 18}px; background: transparent; border: none;"
         )
