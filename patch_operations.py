@@ -2566,7 +2566,7 @@ def create_patch(
             "[EMU] Limite delle richieste EMU: 204800 byte."
         )
 
-    def prepare_validation_target(repo_dir, emu_commit, repo_url):
+    def prepare_validation_target(repo_dir, emu_commit, repo_url, base_commit):
         temp_dir = tempfile.mkdtemp(prefix="oscam_patch_expected_")
         run_git(
             ["worktree", "add", "--detach", temp_dir, emu_commit],
@@ -2575,6 +2575,32 @@ def create_patch(
         try:
             repair_emu_webif_tls(repo_dir, temp_dir)
             normalize_emu_metadata(temp_dir, repo_url)
+
+            # Conserva il banner della base Streamboard.
+            banner = "oscam-emu-banner.png"
+
+            base_banner = run_git(
+                ["ls-tree", base_commit, "--", banner],
+                cwd=repo_dir, check=True, timeout=60
+            ).strip()
+
+            emu_banner = run_git(
+                ["ls-tree", emu_commit, "--", banner],
+                cwd=repo_dir, check=True, timeout=60
+            ).strip()
+
+            if base_banner or emu_banner:
+                run_git(
+                    [
+                        "restore",
+                        "--source=" + base_commit,
+                        "--staged",
+                        "--worktree",
+                        "--", banner
+                    ],
+                    cwd=temp_dir, check=True, timeout=60
+                )
+
             return temp_dir
         except Exception:
             try:
@@ -2790,7 +2816,8 @@ def create_patch(
             expected_worktree = prepare_validation_target(
                 emu_repo_dir,
                 emu_commit,
-                emu_repo_url
+                emu_repo_url,
+                stream_commit
             )
 
 
@@ -2911,6 +2938,8 @@ def create_patch(
                     "[PATCH] Stato finale dopo la patch: OK"
                 )
             )
+
+            return tree_a
 
         finally:
 
@@ -3668,7 +3697,7 @@ def create_patch(
         # Ordner sicher, ohne Nutzerdaten automatisch zu löschen.
         ensure_git_repository(
             emu_dir,
-            EMU_SOURCE_URL,
+            emu_repo_url,
             description="sorgente originale OSCam-Emu",
             clone_timeout=120
         )
@@ -3684,7 +3713,7 @@ def create_patch(
 
         sync_emu_origin(
             emu_dir,
-            EMU_SOURCE_URL
+            emu_repo_url
         )
 
         set_progress(
@@ -4029,6 +4058,129 @@ def create_patch(
         # Kein Merge!
         # ========================================================
 
+        # Integrazione verificata dei sorgenti prima della creazione della patch.
+        import json as integration_json
+        from pathlib import Path as IntegrationPath
+        from oscam_source_integration import (
+            integrate_source,
+            integrate_with_reference,
+            NoVerifiedCommonHistory
+        )
+
+        selected_emu_source_commit = emu_commit
+        git_exe = find_git_executable()
+
+        def integration_git(*args):
+            result = subprocess.run(
+                [git_exe, *args],
+                cwd=emu_dir,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=1200
+            )
+            if result.returncode:
+                raise RuntimeError(result.stdout + result.stderr)
+            return result.stdout.strip()
+
+        def canonical_repo(url):
+            url = url.strip().rstrip("/")
+            if url.endswith(".git"):
+                url = url[:-4]
+            return url
+
+        try:
+            integration = integrate_source(
+                emu_dir, stream_commit, emu_commit,
+                git=git_exe
+            )
+        except NoVerifiedCommonHistory:
+            reference_file = (
+                IntegrationPath(__file__).resolve().parent
+                / "oscam_source_references.json"
+            )
+
+            references = integration_json.loads(
+                reference_file.read_text(encoding="utf-8")
+            )
+
+            if references.get("schema_version") != 1:
+                raise RuntimeError(
+                    "Schema dei riferimenti sorgente sconosciuto."
+                )
+
+            matches = [
+                entry for entry in references["references"]
+                if canonical_repo(entry["emu_repository"])
+                == canonical_repo(emu_repo_url)
+                and entry["emu_commit"] == emu_commit
+            ]
+
+            if len(matches) != 1:
+                raise RuntimeError(
+                    "Nessun riferimento EMU verificato e univoco disponibile."
+                )
+
+            reference = matches[0]
+
+            integration_git(
+                "fetch", "--no-tags",
+                reference["reference_repository"],
+                reference["reference_commit"]
+            )
+
+            actual_base = integration_git(
+                "merge-base", "--all",
+                reference["reference_commit"],
+                stream_commit
+            )
+
+            if actual_base != reference["verified_stream_base"]:
+                raise RuntimeError(
+                    "La base del riferimento verificato non coincide."
+                )
+
+            integration = integrate_with_reference(
+                emu_dir,
+                stream_commit,
+                emu_commit,
+                reference["reference_commit"],
+                reference["emu_commit"],
+                git=git_exe
+            )
+
+        integration_modes = {
+            "already-integrated": "Sorgenti già integrati",
+            "three-way-merge": "Unione Git a tre vie",
+            "verified-reference-merge": "Unione con riferimento verificato"
+        }
+
+        log("[INTEGRAZIONE] Modalità: " + integration_modes.get(
+            integration["mode"], integration["mode"]
+        ))
+        log("[INTEGRAZIONE] Base: " + integration["base"])
+        log("[INTEGRAZIONE] Albero Git: " + integration["tree"])
+
+        if integration["mode"] != "already-integrated":
+            emu_commit = integration_git(
+                "-c", "user.name=OSCam Patch Manager",
+                "-c", "user.email=integration@example.invalid",
+                "commit-tree", integration["tree"],
+                "-p", selected_emu_source_commit,
+                "-p", stream_commit,
+                "-m", "Integrazione dei sorgenti OSCam selezionati"
+            )
+
+            if integration_git(
+                "rev-parse", emu_commit + "^{tree}"
+            ) != integration["tree"]:
+                raise RuntimeError(
+                    "L'albero Git integrato non corrisponde."
+                )
+
+        log("[INTEGRAZIONE] Commit di destinazione: " + emu_commit)
+
         log(
             tr(
                 "log_create_raw_patch",
@@ -4071,7 +4223,8 @@ def create_patch(
             target_worktree_for_patch = prepare_validation_target(
                 emu_dir,
                 emu_commit,
-                emu_repo_url
+                emu_repo_url,
+                stream_commit
             )
 
             log(
@@ -4314,7 +4467,10 @@ def create_patch(
         # Vorhandene Einträge werden nicht doppelt hinzugefügt.
         extra_header = [
             ("patch base commit:", stream_commit),
-            ("patch target commit:", emu_commit),
+            ("patch target commit:", selected_emu_source_commit),
+            ("patch integration commit:", emu_commit),
+            ("patch integration base:", integration["base"]),
+            ("patch integration tree:", integration["tree"]),
             ("patch streamboard url:", stream_url),
             ("patch emu repository url:", emu_repo_url),
             ("patch emu branch:", emu_repo_branch),
@@ -4423,7 +4579,7 @@ def create_patch(
             )
         )
 
-        validate_applied_patch(
+        validated_patch_tree = validate_applied_patch(
             stream_dir,
             stream_commit,
             emu_dir,
@@ -4431,6 +4587,55 @@ def create_patch(
             patch_file,
             emu_repo_url,
         )
+
+        if not re.fullmatch(r"[0-9a-f]{40}", validated_patch_tree):
+            raise RuntimeError("Albero Git validato non valido.")
+
+        with open(patch_file, "rb") as handle:
+            final_patch_data = handle.read()
+
+        body_match = re.search(rb"(?m)^diff --git ", final_patch_data)
+
+        if not body_match:
+            raise RuntimeError("Corpo della patch non trovato.")
+
+        header = final_patch_data[:body_match.start()]
+        body = final_patch_data[body_match.start():]
+
+        if b"patch validated tree:" in header:
+            raise RuntimeError("Intestazione dell'albero validato duplicata.")
+
+        header_nl = b"\r\n" if b"\r\n" in header else b"\n"
+
+        final_patch_data = (
+            header.rstrip(b"\r\n")
+            + header_nl
+            + b"patch validated tree: "
+            + validated_patch_tree.encode("ascii")
+            + header_nl * 2
+            + body
+        )
+
+        verified_lines = [
+            line for line in final_patch_data.split(b"diff --git ", 1)[0].splitlines()
+            if line.startswith(b"patch validated tree: ")
+        ]
+
+        if verified_lines != [
+            b"patch validated tree: " + validated_patch_tree.encode("ascii")
+        ]:
+            raise RuntimeError(
+                "Scrittura dell'intestazione dell'albero validato non riuscita."
+            )
+
+        final_patch_tmp = str(patch_file) + ".validated.tmp"
+
+        with open(final_patch_tmp, "wb") as handle:
+            handle.write(final_patch_data)
+
+        os.replace(final_patch_tmp, patch_file)
+
+        log("[PATCH] Albero Git di destinazione validato: " + validated_patch_tree)
 
         set_progress(
             90,
@@ -5049,7 +5254,7 @@ def backup_old_patch(
 
         print(
             "[BACKUP OLD PATCH] "
-            f"Zielordner aus self.{attr_name}: "
+            f"Cartella di destinazione da self.{attr_name}: "
             f"{target_dir}",
             flush=True
         )
@@ -5097,7 +5302,7 @@ def backup_old_patch(
 
                 print(
                     "[BACKUP OLD PATCH] "
-                    f"Zielordner aus config['{key}']: "
+                    f"Cartella di destinazione dalla configurazione['{key}']: "
                     f"{target_dir}",
                     flush=True
                 )
@@ -5127,7 +5332,7 @@ def backup_old_patch(
 
             print(
                 "[BACKUP OLD PATCH] "
-                "Zielordner aus bestehendem OLD_PATCH_FILE: "
+                "Cartella di destinazione dal file OLD_PATCH_FILE esistente: "
                 f"{target_dir}",
                 flush=True
             )
@@ -5137,7 +5342,7 @@ def backup_old_patch(
     # ---------------------------------------------------------
     if not target_dir:
         return fail(
-            "Kein Patch-Zielordner ist eingestellt."
+            "Nessuna cartella di destinazione della patch configurata."
         )
 
     # ---------------------------------------------------------
@@ -5173,7 +5378,7 @@ def backup_old_patch(
     # AUSGABE
     # ---------------------------------------------------------
     print(
-        "[BACKUP OLD PATCH] Zielordner:",
+        "[BACKUP PATCH PRECEDENTE] Destinazione:",
         flush=True
     )
 
@@ -5214,12 +5419,12 @@ def backup_old_patch(
 
     except Exception as exc:
         return fail(
-            f"Zielordner konnte nicht erstellt werden:\n{exc}"
+            f"Impossibile creare la cartella di destinazione:\n{exc}"
         )
 
     if not os.path.isdir(target_dir):
         return fail(
-            f"Zielordner existiert nicht:\n{target_dir}"
+            f"La cartella di destinazione non esiste:\n{target_dir}"
         )
 
     # ---------------------------------------------------------
@@ -5505,7 +5710,7 @@ def backup_old_patch(
     )
 
     print(
-        f"  Zielordner       : {target_dir}",
+        f"  Destinazione     : {target_dir}",
         flush=True
     )
 
@@ -5960,6 +6165,57 @@ def patch_oscam_emu_git(
     info_widget=None,
     progress_callback=None
 ):
+    """Mantiene protetta l'interfaccia durante le operazioni Git."""
+    from PyQt6.QtCore import QObject, QEvent, QThread
+    from PyQt6.QtWidgets import QApplication, QWidget
+
+    app = QApplication.instance()
+
+    if (
+        app is None
+        or QThread.currentThread() != app.thread()
+        or not isinstance(gui_instance, QWidget)
+    ):
+        return _patch_oscam_emu_git_impl(
+            gui_instance, info_widget, progress_callback
+        )
+
+    window = gui_instance.window()
+
+    if getattr(window, "_oscam_patch_in_progress", False):
+        return False
+
+    class CloseGuard(QObject):
+        def eventFilter(self, obj, event):
+            if event.type() == QEvent.Type.Close:
+                event.ignore()
+                return True
+            return super().eventFilter(obj, event)
+
+    guard = CloseGuard(window)
+    was_enabled = window.isEnabled()
+
+    window._oscam_patch_in_progress = True
+    window.installEventFilter(guard)
+
+    try:
+        window.setEnabled(False)
+
+        return _patch_oscam_emu_git_impl(
+            gui_instance, info_widget, progress_callback
+        )
+    finally:
+        window.removeEventFilter(guard)
+        window.setEnabled(was_enabled)
+        window._oscam_patch_in_progress = False
+        guard.deleteLater()
+
+
+def _patch_oscam_emu_git_impl(
+    gui_instance=None,
+    info_widget=None,
+    progress_callback=None
+):
     """
     Klont das aktuelle Streamboard-OSCam, wendet den
     oscam-emu.patch an und übernimmt das fertige Git-
@@ -6024,12 +6280,14 @@ def patch_oscam_emu_git(
     except Exception:
         lang = "de"
 
-    if lang not in ("de", "en"):
-        lang = "de"
+    if lang not in ("it", "de", "en"):
+        lang = "it"
 
     # ============================================================
     # TEXTS
     # ============================================================
+
+    from translations import TEXTS
 
     def tr(key, fallback_de, fallback_en=None):
         """
@@ -6179,7 +6437,7 @@ def patch_oscam_emu_git(
             except Exception as progress_error:
 
                 print(
-                    "ProgressBar-Fehler:",
+                    "Errore della barra di avanzamento:",
                     progress_error,
                     flush=True
                 )
@@ -6285,7 +6543,7 @@ def patch_oscam_emu_git(
     # GIT
     # ============================================================
 
-    def run_git(
+    def _run_git_blocking(
         args,
         cwd,
         allowed_returncodes=(0,),
@@ -6353,6 +6611,55 @@ def patch_oscam_emu_git(
             )
 
         return result
+
+    def run_git(
+        args,
+        cwd,
+        allowed_returncodes=(0,),
+        timeout=600
+    ):
+        from PyQt6.QtCore import QThread, QEventLoop, Qt
+
+        app = QApplication.instance()
+
+        if app is None or QThread.currentThread() != app.thread():
+            return _run_git_blocking(
+                args, cwd, allowed_returncodes, timeout
+            )
+
+        class GitWorker(QThread):
+            def __init__(self):
+                super().__init__()
+                self.result = None
+                self.error = None
+
+            def run(self):
+                try:
+                    self.result = _run_git_blocking(
+                        args, cwd, allowed_returncodes, timeout
+                    )
+                except Exception as exc:
+                    self.error = exc
+
+        worker = GitWorker()
+        loop = QEventLoop()
+
+        worker.finished.connect(
+            loop.quit,
+            Qt.ConnectionType.QueuedConnection
+        )
+
+        worker.start()
+
+        try:
+            loop.exec()
+        finally:
+            worker.wait()
+
+        if worker.error is not None:
+            raise worker.error
+
+        return worker.result
 
     # ============================================================
     # GIT OUTPUT
@@ -6587,7 +6894,7 @@ def patch_oscam_emu_git(
         )
 
         log(
-            "       OSCAM-EMU-GIT PATCHEN"
+            "       APPLICAZIONE PATCH OSCAM-EMU GIT"
         )
 
         log(
@@ -6644,7 +6951,7 @@ def patch_oscam_emu_git(
         # ========================================================
 
         log(
-            f"📂 Zielordner: {patch_dir}"
+            f"📂 Cartella di destinazione: {patch_dir}"
         )
 
         log(
@@ -6687,8 +6994,40 @@ def patch_oscam_emu_git(
 
         if not base_match or not url_match:
             raise RuntimeError(
-                "Patch-Header enthält keinen gültigen "
-                "Streamboard-Basis-Commit oder keine Repository-URL."
+                "L'intestazione della patch non contiene un commit "
+                "di base Streamboard valido o un URL del repository."
+            )
+
+        patch_header = patch_text.split("diff --git ", 1)[0]
+
+        validated_trees = [
+            line.strip()
+            for line in patch_header.splitlines()
+            if line.strip().lower().startswith("patch validated tree:")
+        ]
+
+        expected_patch_tree = None
+
+        if validated_trees:
+            if len(validated_trees) != 1:
+                raise RuntimeError(
+                    "Intestazione dell'albero Git validato duplicata."
+                )
+
+            tree_match = re.fullmatch(
+                r"patch validated tree:\s*([0-9a-f]{40})",
+                validated_trees[0]
+            )
+
+            if not tree_match:
+                raise RuntimeError(
+                    "Intestazione dell'albero Git validato non valida."
+                )
+
+            expected_patch_tree = tree_match.group(1)
+        else:
+            log(
+                "[PATCH] Patch precedente: albero Git validato non disponibile."
             )
 
         patch_base_commit = base_match.group(1)
@@ -6696,8 +7035,8 @@ def patch_oscam_emu_git(
 
         stream_url = patch_streamboard_url
 
-        log(f"[PATCH] Streamboard-Quelle aus Patch-Header: {stream_url}")
-        log(f"[PATCH] Exakter Basis-Commit: {patch_base_commit}")
+        log(f"[PATCH] Sorgente Streamboard dall'intestazione: {stream_url}")
+        log(f"[PATCH] Commit di base esatto: {patch_base_commit}")
 
         # ========================================================
         # GIT PRÜFEN
@@ -6759,7 +7098,7 @@ def patch_oscam_emu_git(
         )
 
         log(
-            "🌐 Klone aktuelles Streamboard-Repository..."
+            "🌐 Clonazione del repository Streamboard..."
         )
 
         # Erst die gewählte Streamboard-Quelle versuchen,
@@ -6772,14 +7111,16 @@ def patch_oscam_emu_git(
         last_clone_error = None
 
         for candidate_url in stream_candidates:
-            log(f"🌐 Versuche Streamboard-Quelle: {candidate_url}")
+            log(f"🌐 Tentativo con la sorgente Streamboard: {candidate_url}")
 
             try:
                 run_git(
                     [
                         "clone",
                         "-c",
-                        "http.sslVerify=false",
+                        "http.sslVerify=true",
+                        "-c", "core.autocrlf=false",
+                        "-c", "core.eol=lf",
                         candidate_url,
                         "."
                     ],
@@ -6871,7 +7212,7 @@ def patch_oscam_emu_git(
             )
 
         log(
-            f"[PATCH] Exakter Basis-Commit ausgecheckt: {stream_head}",
+            f"[PATCH] Commit di base esatto selezionato: {stream_head}",
             "success"
         )
 
@@ -6886,13 +7227,13 @@ def patch_oscam_emu_git(
             [
                 "config",
                 "core.autocrlf",
-                "true"
+                "false"
             ],
             cwd=temp_dir
         )
 
         log(
-            "✓ Git-Zeilenenden: core.autocrlf=true",
+            "✓ Terminazioni Git: core.autocrlf=false",
             "success"
         )
 
@@ -7033,7 +7374,7 @@ def patch_oscam_emu_git(
         if status:
 
             log(
-                "Geänderte Dateien:"
+                "File modificati:"
             )
 
             for line in status.splitlines():
@@ -7132,6 +7473,32 @@ def patch_oscam_emu_git(
             cwd=temp_dir
         )
 
+        actual_patch_base = git_output(
+            ["rev-parse", "HEAD"], cwd=temp_dir
+        ).strip()
+
+        if actual_patch_base != patch_base_commit:
+            raise RuntimeError(
+                "Il commit di base della patch non corrisponde."
+            )
+
+        if expected_patch_tree is not None:
+            actual_patch_tree = git_output(
+                ["write-tree"], cwd=temp_dir
+            ).strip()
+
+            if actual_patch_tree != expected_patch_tree:
+                raise RuntimeError(
+                    "L'albero Git della patch non corrisponde. "
+                    f"Atteso: {expected_patch_tree}; "
+                    f"Ottenuto: {actual_patch_tree}"
+                )
+
+            log(
+                "[PATCH] Albero Git validato confermato: "
+                + actual_patch_tree
+            )
+
         commit_message = (
             "Sync OSCam-Emu patch"
         )
@@ -7194,7 +7561,7 @@ def patch_oscam_emu_git(
             88,
             tr(
                 "patch_emu_git_replace",
-                "📦 Fertiges Repository wird übernommen...",
+                "📦 Acquisizione del repository finale...",
                 "📦 Installing patched repository..."
             )
         )
@@ -7217,7 +7584,7 @@ def patch_oscam_emu_git(
                 )
 
             log(
-                "📦 Altes Repository wird gesichert..."
+                "📦 Backup del repository precedente..."
             )
 
             try:
@@ -7361,7 +7728,7 @@ def patch_oscam_emu_git(
         # Upload-Ordner erst nach erfolgreicher Validierung synchronisieren.
         update_progress(
             97,
-            "🔄 Upload-Ordner wird sicher synchronisiert..."
+            "🔄 Sincronizzazione sicura della cartella di caricamento..."
         )
 
         upload_head, upload_backup = _sync_validated_emu_upload_repo(
@@ -7370,21 +7737,21 @@ def patch_oscam_emu_git(
         )
 
         log(
-            f"✓ Upload-Ordner synchronisiert: {PATCH_EMU_GIT_DIR}",
+            f"✓ Cartella di caricamento sincronizzata: {PATCH_EMU_GIT_DIR}",
             "success"
         )
         log(
-            f"✓ Upload-HEAD: {upload_head}",
+            f"✓ Commit da caricare: {upload_head}",
             "success"
         )
         if upload_backup:
             log(
-                f"🛡️ Vorheriger Upload-Ordner gesichert: {upload_backup}",
+                f"🛡️ Backup della cartella di caricamento precedente: {upload_backup}",
                 "success"
             )
 
         log(
-            f"✓ Fertiges Repository HEAD: {final_head}",
+            f"✓ Commit finale del repository: {final_head}",
             "success"
         )
 
@@ -7405,7 +7772,7 @@ def patch_oscam_emu_git(
 
         success_text = tr(
             "patch_emu_git_success",
-            "✅ OSCam-Emu-Git erfolgreich gepatcht",
+            "✅ Patch OSCam-Emu Git applicata correttamente",
             "✅ OSCam-Emu Git patched successfully"
         )
 
@@ -7436,7 +7803,7 @@ def patch_oscam_emu_git(
         )
 
         log(
-            f"📂 Upload-Ordner:\n{PATCH_EMU_GIT_DIR}",
+            f"📂 Cartella di caricamento:\n{PATCH_EMU_GIT_DIR}",
             "success"
         )
 
@@ -7446,7 +7813,7 @@ def patch_oscam_emu_git(
         )
 
         log(
-            f"📌 Patch-Commit:\n{revision}",
+            f"📌 Commit della patch:\n{revision}",
             "success"
         )
 
@@ -7531,8 +7898,8 @@ def patch_oscam_emu_git(
             except Exception as cleanup_exc:
 
                 log(
-                    "⚠️ Temporäres Repository "
-                    "konnte nicht entfernt werden:\n"
+                    "⚠️ Repository temporaneo "
+                    "impossibile da eliminare:\n"
                     f"{cleanup_exc}",
                     "warning"
                 )

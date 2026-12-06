@@ -860,6 +860,7 @@ class PatchManagerActionsMixin:
             "config.json",
             "settings.json",
             "github_config.json",
+            "github_upload_config.json",
             "install_counter.txt",
             "oscam_rev.txt",
         }

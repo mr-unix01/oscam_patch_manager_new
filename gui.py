@@ -4281,7 +4281,8 @@ class PatchManagerGUI(
 
         main_layout.addSpacing(12)
 
-        self.progress_bar = QProgressBar()
+        from progress_bar_text import OutlinedProgressBar
+        self.progress_bar = OutlinedProgressBar()
         self.progress_bar.setMinimumHeight(self.UI_PROGRESS_H + 8)
         self.progress_bar.setMaximumHeight(45)
         self.progress_bar.setRange(0, 100)

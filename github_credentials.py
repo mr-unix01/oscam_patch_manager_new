@@ -56,6 +56,8 @@ def load_github_config(include_token=False):
         "branch": "master",
         "emu_repo_url": "",
         "emu_branch": "master",
+        "emu_upload_repo_url": "",
+        "emu_upload_branch": "master",
         "username": "",
         "user_name": "speedy005",
         "user_email": "patch@oscam.local",

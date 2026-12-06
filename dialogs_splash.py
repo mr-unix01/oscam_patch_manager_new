@@ -186,6 +186,9 @@ class GithubConfigDialog(QDialog):
 
         self.emu_repo = QLineEdit()
         self.emu_branch = QLineEdit("master")
+        self.emu_upload_repo = QLineEdit()
+        self.emu_upload_repo.setPlaceholderText("https://github.com/utente/repository.git")
+        self.emu_upload_branch = QLineEdit("master")
 
         self.username = QLineEdit()
         self.token = QLineEdit()
@@ -203,6 +206,8 @@ class GithubConfigDialog(QDialog):
 
             self.emu_repo.setText(cfg.get("emu_repo_url", ""))
             self.emu_branch.setText(cfg.get("emu_branch", "master"))
+            self.emu_upload_repo.setText(cfg.get("emu_upload_repo_url", ""))
+            self.emu_upload_branch.setText(cfg.get("emu_upload_branch", "master"))
 
             self.username.setText(cfg.get("username", ""))
 
@@ -229,6 +234,8 @@ class GithubConfigDialog(QDialog):
             ("patch_branch_label", "Patch-Branch:", self.patch_branch),
             ("emu_repo_label", "EMU-Repository:", self.emu_repo),
             ("emu_branch_label", "EMU-Branch:", self.emu_branch),
+            ("emu_upload_repo_label", "Repository EMU di destinazione:", self.emu_upload_repo),
+            ("emu_upload_branch_label", "Branch di destinazione:", self.emu_upload_branch),
             ("github_username_label", "GitHub-Benutzer:", self.username),
             ("github_token_label", "GitHub-Token:", self.token),
             ("github_user_name_label", "Git-Name:", self.user_name),
@@ -277,6 +284,8 @@ class GithubConfigDialog(QDialog):
             "branch": self.patch_branch.text().strip(),
             "emu_repo_url": self.emu_repo.text().strip(),
             "emu_branch": self.emu_branch.text().strip(),
+            "emu_upload_repo_url": self.emu_upload_repo.text().strip(),
+            "emu_upload_branch": self.emu_upload_branch.text().strip(),
             "username": self.username.text().strip(),
             "token": self.token.text().strip(),
             "user_name": self.user_name.text().strip(),

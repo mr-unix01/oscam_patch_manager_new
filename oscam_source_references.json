@@ -1,0 +1,12 @@
+{
+    "schema_version": 1,
+    "references": [
+        {
+            "emu_repository": "https://github.com/speedy005/Oscam-emu",
+            "emu_commit": "3a70943c8665eab27570dc31e7b0d0be90671a7e",
+            "reference_repository": "https://github.com/oscam-mirror/oscam-emu.git",
+            "reference_commit": "81864ad5efd90f6fb56e40ad9e97e472d563406b",
+            "verified_stream_base": "92de06915a5904170ac3edec064dfabb7ade123f"
+        }
+    ]
+}
