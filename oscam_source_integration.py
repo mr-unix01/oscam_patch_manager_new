@@ -114,6 +114,22 @@ def _resolve_version_conflict(data):
 
 def _merge_trees(repo_dir, git, ours, theirs, options=()):
     """Esegue git merge-tree e risolve solo il conflitto banale su CS_VERSION."""
+    version = _git_bytes(git, repo_dir, "--version")
+    match = re.search(rb"git version (\d+)\.(\d+)", version.stdout)
+
+    if version.returncode != 0 or not match:
+        raise IntegrationError(
+            "Impossibile determinare la versione di Git."
+        )
+
+    if tuple(map(int, match.groups())) < (2, 38):
+        detected = version.stdout.decode("utf-8", errors="replace").strip()
+        raise IntegrationError(
+            f"Versione di Git non compatibile: {detected}.\n"
+            "È richiesto Git 2.38 o successivo.\n"
+            "Aggiornare Git e riprovare."
+        )
+
     merged = _git_bytes(
         git, repo_dir, "-c", "merge.conflictStyle=diff3",
         "merge-tree", "--write-tree", "-z", *options, ours, theirs

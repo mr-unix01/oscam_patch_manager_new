@@ -2574,7 +2574,7 @@ def create_patch(
             f.write(current_source)
 
         log(
-            "[EMU] WebIF-TLS e gestione delle richieste corretti nel "
+            "[EMU] WebIF-TLS e gestione delle richieste corretti nella "
             "directory di lavoro temporanea di destinazione."
         )
         log(
@@ -3393,6 +3393,12 @@ def create_patch(
 
                 if repo_path.lower().endswith(".git"):
                     repo_path = repo_path[:-4]
+
+                if (
+                    host in ("git.streamboard.tv", "git.streamboard.info")
+                    and repo_path == "common/oscam"
+                ):
+                    host = "git.streamboard.info"
 
                 return host + ("/" + repo_path if separator else "")
 

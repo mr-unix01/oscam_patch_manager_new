@@ -838,8 +838,6 @@ class PatchManagerCoreMixin:
         stream_choices = dict(STREAM_REPO_CHOICES)
         stream_url = str(get_selected_stream_repo_url()).strip()
 
-        if preferred_sha:
-            stream_url = "https://git.streamboard.info/common/oscam.git"
 
         
         if stream_url not in stream_choices.values():

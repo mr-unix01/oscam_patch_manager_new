@@ -1859,16 +1859,14 @@ class PatchManagerGUI(
         if not accepted or selected not in STREAM_REPO_CHOICES:
             return
         try:
-            config_path = globals().get("CONFIG_FILE", "config.json")
-            config = {}
-            if os.path.isfile(config_path):
-                with open(config_path, "r", encoding="utf-8") as handle:
-                    loaded = json.load(handle)
-                    if isinstance(loaded, dict):
-                        config = loaded
-            config["oscam_source"] = selected
-            with open(config_path, "w", encoding="utf-8") as handle:
-                json.dump(config, handle, indent=4, ensure_ascii=False)
+            if not save_config(
+                {"oscam_source": selected},
+                gui_instance=self,
+                silent=True
+            ):
+                raise RuntimeError(
+                    "Impossibile salvare la sorgente OSCam."
+                )
 
             globals()["STREAMREPO_URL"] = STREAM_REPO_CHOICES[selected]
             self.oscam_source_button.setText(
@@ -1882,6 +1880,8 @@ class PatchManagerGUI(
                 self.append_info(self.info_text, message, "success")
             elif hasattr(self, "info_text"):
                 self.info_text.append(message)
+            if selected != current:
+                self._refresh_oscam_source_status()
         except Exception as exc:
             QMessageBox.critical(
                 self,

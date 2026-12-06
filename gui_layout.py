@@ -1585,10 +1585,18 @@ class PatchManagerLayoutMixin:
                     pass
 
                 try:
-                    return self.apply_patch(
+                    result = self.apply_patch(
                         self.info_text,
                         self.progress_bar.setValue
                     )
+
+                    if result:
+                        from PyQt6.QtCore import QTimer
+                        QTimer.singleShot(
+                            0, self._refresh_oscam_source_status
+                        )
+
+                    return result
                 except Exception as exc:
                     try:
                         self.append_info(

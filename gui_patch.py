@@ -3111,6 +3111,145 @@ class PatchManagerPatchMixin:
 
         try:
 
+            import re
+            import subprocess
+            import tempfile
+            from datetime import datetime
+            from PyQt6.QtWidgets import QMessageBox
+
+            def git_run(args, env=None, check=True):
+                result = subprocess.run(
+                    ["git", *args],
+                    cwd=source_dir,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=120
+                )
+                if result.returncode:
+                    if check:
+                        raise RuntimeError(
+                            result.stderr.strip() or "Comando Git non riuscito."
+                        )
+                    return ""
+                return result.stdout.strip()
+
+            # Verifica del repository di destinazione.
+            root = git_run(["rev-parse", "--show-toplevel"])
+            if os.path.realpath(root) != os.path.realpath(source_dir):
+                raise RuntimeError("Repository Git di destinazione non valido.")
+
+            # Lettura del commit di base dall'intestazione.
+            bases = []
+            with open(patch_file, "rb") as handle:
+                for line in handle:
+                    if line.startswith(b"diff --git "):
+                        break
+                    match = re.fullmatch(
+                        rb"patch base commit: ([0-9a-fA-F]{40})",
+                        line.strip()
+                    )
+                    if match:
+                        bases.append(match.group(1).decode("ascii").lower())
+
+            if len(bases) != 1:
+                raise RuntimeError(
+                    "Commit di base della patch assente o ambiguo."
+                )
+
+            base = bases[0]
+            head = git_run(["rev-parse", "HEAD"])
+
+            if git_run(["cat-file", "-t", base], check=False) != "commit":
+                raise RuntimeError(
+                    f"Commit di base non disponibile localmente: {base}."
+                )
+
+            logger(f"[PATCH] Commit di base richiesto: {base}")
+            logger(f"[PATCH] HEAD locale: {head}")
+
+            # Controllo preventivo senza modificare i sorgenti.
+            with tempfile.TemporaryDirectory(prefix="oscam_apply_check_") as tmp:
+                env = dict(os.environ)
+                env["GIT_INDEX_FILE"] = os.path.join(tmp, "index")
+
+                git_run(["read-tree", base], env=env)
+                git_run(
+                    ["apply", "--cached", "--check", "--", patch_file],
+                    env=env
+                )
+
+            logger("[PATCH] Compatibilità con il commit di base: OK")
+
+            dirty = git_run([
+                "status", "--porcelain", "--untracked-files=all"
+            ])
+
+            if head != base or dirty:
+                message = (
+                    f"HEAD locale: {head[:12]}\n"
+                    f"Base della patch: {base[:12]}\n\n"
+                )
+
+                if dirty:
+                    message += (
+                        "Le modifiche locali saranno salvate "
+                        "in uno stash Git.\n\n"
+                    )
+
+                message += "Vuoi proseguire con l'applicazione della patch?"
+
+                answer = QMessageBox.question(
+                    self,
+                    "Applicazione patch",
+                    message,
+                    QMessageBox.StandardButton.Yes |
+                    QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No
+                )
+
+                if answer != QMessageBox.StandardButton.Yes:
+                    logger("[PATCH] Applicazione annullata.")
+                    update_p(0)
+                    return False
+
+            if dirty:
+                previous = git_run(
+                    ["rev-parse", "--verify", "refs/stash"],
+                    check=False
+                )
+
+                stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                git_run([
+                    "stash", "push", "-u", "-m",
+                    f"OSCam prima della patch {head[:12]} - {stamp}"
+                ])
+
+                saved = git_run(["rev-parse", "--verify", "refs/stash"])
+
+                if saved == previous or git_run([
+                    "status", "--porcelain", "--untracked-files=all"
+                ]):
+                    raise RuntimeError(
+                        "Impossibile confermare il salvataggio delle modifiche."
+                    )
+
+                logger(f"[PATCH] Stash salvato: {saved}")
+
+            if head != base:
+                git_run([
+                    "checkout", "--detach", "--no-overwrite-ignore", base
+                ])
+                logger(f"[PATCH] Revisione di base selezionata: {base}")
+
+            if git_run(["rev-parse", "HEAD"]) != base:
+                raise RuntimeError("La revisione di base non corrisponde.")
+
+            git_run(["apply", "--check", "--", patch_file])
+            logger("[PATCH] Verifica finale git apply --check: OK")
+
             self.append_info(
                 info_widget,
                 "🔧 Applicazione della patch in corso...",

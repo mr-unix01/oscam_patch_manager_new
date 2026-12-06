@@ -1236,6 +1236,23 @@ class PatchManagerGitMixin:
                 f"Fehler beim Speichern der Revision: {e}"
             )
 
+    def _refresh_oscam_source_status(self):
+        self._oscam_remote_sha = ""
+        self._oscam_update_available = False
+        self._oscam_check_completed = False
+        self._oscam_source_refresh_pending = True
+        self.last_remote_rev = None
+        self._last_oscam_info_html = None
+        self._pending_revision_update_line = None
+        self._pending_oscam_info_html = None
+
+        self.status_label.setText("Verifica revisione in corso...")
+        self.start_oscam_update_check(periodic=True)
+
+    def _restart_oscam_source_check(self):
+        if getattr(self, "_oscam_source_refresh_pending", False):
+            self.start_oscam_update_check(periodic=True)
+
     def start_oscam_update_check(self, *, periodic=False):
         """Startet die OSCam-Revisionsprüfung ohne die GUI zu blockieren."""
 
@@ -1256,8 +1273,15 @@ class PatchManagerGitMixin:
 
         self.current_rev = self.get_local_revision()
 
+        from paths import get_selected_stream_repo_url
+
         self._oscam_revision_worker = OSCamRevisionCheckWorker()
+        self._oscam_revision_worker.source_url = get_selected_stream_repo_url()
         self._oscam_revision_worker.periodic = periodic
+        self._oscam_source_refresh_pending = False
+        self._oscam_revision_worker.finished.connect(
+            self._restart_oscam_source_check
+        )
         self._oscam_revision_worker.result_signal.connect(
             self._finish_oscam_update_check
         )
@@ -1268,9 +1292,22 @@ class PatchManagerGitMixin:
     def _finish_oscam_update_check(self, remote_rev):
         """Verarbeitet das Ergebnis des Revisions-Workers im GUI-Thread."""
 
-        periodic = getattr(
-            self._oscam_revision_worker, "periodic", False
-        )
+        from paths import get_selected_stream_repo_url
+
+        worker = self._oscam_revision_worker
+        sender = self.sender()
+
+        if sender is not None and sender is not worker:
+            return
+
+        if worker.source_url != get_selected_stream_repo_url():
+            self._oscam_source_refresh_pending = True
+            return
+
+        if getattr(self, "_oscam_source_refresh_pending", False):
+            return
+
+        periodic = getattr(worker, "periodic", False)
 
         if periodic:
             from PyQt6.QtWidgets import QApplication

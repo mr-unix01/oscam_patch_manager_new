@@ -797,7 +797,7 @@ class OSCamRevisionCheckWorker(QThread):
 
     def run(self):
         self.remote_sha = ""
-        url = "https://git.streamboard.info/common/oscam.git"
+        url = self.source_url
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
 
         try:
