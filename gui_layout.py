@@ -1234,8 +1234,15 @@ class PatchManagerLayoutMixin:
                     )
                 )
                 def _patch_create_done(_result):
+                    if _result is not True:
+                        pbar = getattr(self, "progress_bar", None)
+                        if pbar is not None:
+                            pbar.setValue(0)
+                            pbar.setFormat("Creazione patch non riuscita")
+                        return
+
                     print(
-                        f"[PATCH-PROGRESS] done callback: result={_result!r}",
+                        f"[PATCH-PROGRESS] Fine operazione: risultato={_result!r}",
                         flush=True
                     )
 
@@ -1243,20 +1250,20 @@ class PatchManagerLayoutMixin:
                         pbar = getattr(self, "progress_bar", None)
                         if pbar is not None:
                             print(
-                                f"[PATCH-PROGRESS] before 100: "
+                                f"[PATCH-PROGRESS] Prima del 100%: "
                                 f"value={pbar.value()}, format={pbar.format()!r}",
                                 flush=True
                             )
                             pbar.setValue(100)
                             pbar.setFormat("%p%")
                             print(
-                                f"[PATCH-PROGRESS] after 100: "
+                                f"[PATCH-PROGRESS] Dopo il 100%: "
                                 f"value={pbar.value()}, format={pbar.format()!r}",
                                 flush=True
                             )
                     except Exception as exc:
                         print(
-                            f"[PATCH-PROGRESS] Could not set 100%: {exc!r}",
+                            f"[PATCH-PROGRESS] Impossibile impostare il 100%: {exc!r}",
                             flush=True
                         )
 
@@ -1306,7 +1313,7 @@ class PatchManagerLayoutMixin:
                                     (
                                     "Keine Patch-Version im Header gefunden."
                                     if lang == "de"
-                                    else "No patch version found in the header."
+                                    else "Nessuna versione della patch trovata nell'intestazione."
                                 ),
                                     "warning"
                                 )
@@ -1317,7 +1324,7 @@ class PatchManagerLayoutMixin:
                             (
                             f"Patch-Revision konnte nicht gelesen werden: {exc}"
                             if lang == "de"
-                            else f"Could not read patch revision: {exc}"
+                            else f"Impossibile leggere la revisione della patch: {exc}"
                         ),
                             "warning"
                         )

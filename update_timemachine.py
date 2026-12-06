@@ -150,10 +150,40 @@ class UpdateTimeMachineDialog(QDialog):
         layout.addLayout(footer)
 
     def _apply_theme(self):
+        from PyQt6.QtGui import QColor, QPalette
+
         bg = self.colors.get("window_bg", self.colors.get("bg", "#20242b"))
-        fg = self.colors.get("fg", "#eeeeee")
+        surface = self.colors.get("bg", bg)
         hover = self.colors.get("hover", "#3b4655")
         active = self.colors.get("active", "#52657a")
+
+        def readable_color(background):
+            c = QColor(background)
+            if not c.isValid():
+                return "#ffffff"
+
+            def linear(v):
+                return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+            luminance = (
+                0.2126 * linear(c.redF())
+                + 0.7152 * linear(c.greenF())
+                + 0.0722 * linear(c.blueF())
+            )
+
+            return "#ffffff" if luminance < 0.179 else "#000000"
+
+        fg = readable_color(bg)
+        field_fg = readable_color(surface)
+        button_fg = readable_color(hover)
+        active_fg = readable_color(active)
+
+        alternate = QColor(surface)
+        alternate = (
+            alternate.lighter(115)
+            if field_fg == "#ffffff"
+            else alternate.darker(110)
+        ).name()
 
         self.setStyleSheet(f"""
             QDialog {{
@@ -164,29 +194,53 @@ class UpdateTimeMachineDialog(QDialog):
                 color: {fg};
             }}
             QLineEdit, QComboBox, QTreeWidget, QTextEdit {{
-                background-color: {self.colors.get("bg", bg)};
-                color: {fg};
+                background-color: {surface};
+                color: {field_fg};
+                selection-background-color: #235d91;
+                selection-color: #ffffff;
                 border: 1px solid {hover};
                 border-radius: 5px;
                 padding: 5px;
             }}
+            QTreeWidget {{
+                alternate-background-color: {alternate};
+            }}
+            QTreeWidget::item:selected {{
+                background-color: #235d91;
+                color: #ffffff;
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {surface};
+                color: {field_fg};
+                selection-background-color: #235d91;
+                selection-color: #ffffff;
+            }}
             QPushButton {{
                 background-color: {hover};
-                color: {fg};
+                color: {button_fg};
                 border: 1px solid {active};
                 border-radius: 5px;
                 padding: 7px 12px;
             }}
             QPushButton:hover {{
                 background-color: {active};
+                color: {active_fg};
             }}
             QHeaderView::section {{
                 background-color: {hover};
-                color: {fg};
+                color: {button_fg};
                 padding: 5px;
                 border: 1px solid {active};
             }}
         """)
+
+        for widget in (self.search_input, self.preview):
+            palette = widget.palette()
+            palette.setColor(
+                QPalette.ColorRole.PlaceholderText,
+                QColor(field_fg)
+            )
+            widget.setPalette(palette)
 
     @staticmethod
     def _format_size(size):

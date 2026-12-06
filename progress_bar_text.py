@@ -46,23 +46,26 @@ class OutlinedProgressBar(QProgressBar):
         painter.setRenderHint(
             QPainter.RenderHint.TextAntialiasing, True
         )
-        painter.setFont(self.font())
+        font = self.font()
+        if font.pointSizeF() > 0:
+            font.setPointSizeF(font.pointSizeF() * 1.10)
+        elif font.pixelSize() > 0:
+            font.setPixelSize(round(font.pixelSize() * 1.10))
+        painter.setFont(font)
 
         rect = self.rect()
         alignment = Qt.AlignmentFlag.AlignCenter
 
-        painter.setPen(QColor("#000000"))
+        painter.setRenderHint(
+            QPainter.RenderHint.Antialiasing, True
+        )
 
-        for dx, dy in (
-            (-1, -1), (0, -1), (1, -1),
-            (-1, 0),            (1, 0),
-            (-1, 1),  (0, 1),   (1, 1)
-        ):
-            painter.drawText(
-                rect.translated(dx, dy),
-                alignment,
-                text
-            )
+        painter.setPen(QColor(0, 0, 0, 200))
+        painter.drawText(
+            rect.translated(1, 1),
+            alignment,
+            text
+        )
 
         painter.setPen(QColor("#FFFFFF"))
         painter.drawText(rect, alignment, text)

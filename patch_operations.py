@@ -2556,7 +2556,7 @@ def create_patch(
 
         log(
             "[EMU] WebIF-TLS e gestione delle richieste corretti nel "
-            "worktree temporaneo di destinazione."
+            "directory di lavoro temporanea di destinazione."
         )
         log(
             "[EMU] L'handshake TLS e la lettura delle richieste utilizzano "
@@ -2754,9 +2754,9 @@ def create_patch(
 
             log(
                 (
-                    "[PATCH] Creazione del worktree temporaneo di validazione..."
+                    "[PATCH] Creazione del directory di lavoro temporanea di validazione..."
                     if is_de
-                    else "[PATCH] Creazione del worktree temporaneo di validazione..."
+                    else "[PATCH] Creazione del directory di lavoro temporanea di validazione..."
                 )
             )
 
@@ -2775,9 +2775,9 @@ def create_patch(
 
             log(
                 (
-                    "[PATCH] Applicazione della patch nel worktree temporaneo..."
+                    "[PATCH] Applicazione della patch nel directory di lavoro temporanea..."
                     if is_de
-                    else "[PATCH] Applicazione della patch nel worktree temporaneo..."
+                    else "[PATCH] Applicazione della patch nel directory di lavoro temporanea..."
                 )
             )
 
@@ -2999,6 +2999,7 @@ def create_patch(
     # Start
     # ============================================================
 
+    patch_work_dir = None
     try:
 
         set_progress(
@@ -3935,18 +3936,18 @@ def create_patch(
                     + str(exc)
                 )
 
-            try:
+        # Generazione separata dalla patch precedente.
+        import tempfile as patch_tempfile
 
-                os.remove(
-                    patch_file
-                )
-
-            except Exception as exc:
-
-                raise RuntimeError(
-                    "Impossibile rimuovere la patch precedente:\n"
-                    + str(exc)
-                )
+        published_patch_file = patch_file
+        patch_work_dir = patch_tempfile.mkdtemp(
+            prefix=".oscam-patch-",
+            dir=os.path.dirname(published_patch_file)
+        )
+        patch_file = os.path.join(
+            patch_work_dir,
+            os.path.basename(published_patch_file)
+        )
 
         # ========================================================
         # Exakten Streamboard Commit im EMU-Repo verfügbar machen
@@ -4162,6 +4163,9 @@ def create_patch(
         log("[INTEGRAZIONE] Base: " + integration["base"])
         log("[INTEGRAZIONE] Albero Git: " + integration["tree"])
 
+        for integration_note in integration.get("notes", []):
+            log("[INTEGRAZIONE] " + integration_note)
+
         if integration["mode"] != "already-integrated":
             emu_commit = integration_git(
                 "-c", "user.name=OSCam Patch Manager",
@@ -4230,8 +4234,8 @@ def create_patch(
             log(
                 tr(
                     "log_target_worktree_prepared",
-                    "[PATCH] Worktree temporaneo di destinazione esatto preparato:",
-                    "[PATCH] Worktree temporaneo di destinazione esatto preparato:"
+                    "[PATCH] Directory di lavoro temporanea di destinazione esatto preparato:",
+                    "[PATCH] Directory di lavoro temporanea di destinazione esatto preparato:"
                 )
             )
             log(
@@ -4286,7 +4290,7 @@ def create_patch(
             if replacements != 1:
                 raise RuntimeError(
                     "Impossibile sostituire univocamente CS_VERSION nel "
-                    "worktree temporaneo di destinazione Emu."
+                    "directory di lavoro temporanea di destinazione Emu."
                 )
 
             with open(globals_file, "wb") as f:
@@ -4633,7 +4637,8 @@ def create_patch(
         with open(final_patch_tmp, "wb") as handle:
             handle.write(final_patch_data)
 
-        os.replace(final_patch_tmp, patch_file)
+        os.replace(final_patch_tmp, published_patch_file)
+        patch_file = published_patch_file
 
         log("[PATCH] Albero Git di destinazione validato: " + validated_patch_tree)
 
@@ -4709,7 +4714,7 @@ def create_patch(
         # Achievement unabhängig von der GUI und thread-sicher registrieren.
         try:
             from achievement_system import record_event
-            record_event("patch_created", "Patch erfolgreich erstellt")
+            record_event("patch_created", "Patch creata correttamente")
         except Exception as achievement_error:
             log(f"[ACHIEVEMENT] Registrazione non riuscita: {achievement_error}")
 
@@ -4779,6 +4784,9 @@ def create_patch(
             pass
 
         return False
+    finally:
+        if patch_work_dir is not None:
+            shutil.rmtree(patch_work_dir, ignore_errors=True)
 
 def play_cross_platform_sound(sound_type="success"):
     """Play a notification sound on Windows or Linux, best-effort."""
@@ -5191,7 +5199,7 @@ def backup_old_patch(
             else (
                 f"Der aktuelle Patch wurde nicht gefunden:\n{new_patch}"
                 if is_de else
-                f"Current patch not found:\n{new_patch}"
+                f"Patch corrente non trovata:\n{new_patch}"
             )
         )
 
@@ -7773,7 +7781,7 @@ def _patch_oscam_emu_git_impl(
         success_text = tr(
             "patch_emu_git_success",
             "✅ Patch OSCam-Emu Git applicata correttamente",
-            "✅ OSCam-Emu Git patched successfully"
+            "✅ Patch OSCam-Emu Git applicata correttamente"
         )
 
         # --------------------------------------------------------
@@ -7872,7 +7880,7 @@ def _patch_oscam_emu_git_impl(
         failed_text = tr(
             "patch_emu_git_failed",
             "❌ OSCam-Emu-Git konnte nicht gepatcht werden",
-            "❌ OSCam-Emu Git patching failed"
+            "❌ Applicazione della patch OSCam-Emu Git non riuscita"
         )
 
         update_progress(
