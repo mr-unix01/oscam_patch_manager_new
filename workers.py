@@ -790,10 +790,7 @@ class OSCamRevisionCheckWorker(QThread):
 
     result_signal = pyqtSignal(str)
 
-    SOURCES = (
-        "https://git.streamboard.tv/common/oscam/-/raw/master/globals.h",
-        "https://raw.githubusercontent.com/speedy005/oscam-git/master/globals.h",
-    )
+    _revision_cache = {}
 
     def run(self):
         self.remote_sha = ""
@@ -801,6 +798,32 @@ class OSCamRevisionCheckWorker(QThread):
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
 
         try:
+            ref = "refs/heads/master"
+            remote = subprocess.check_output(
+                ["git", "ls-remote", "--exit-code", "--refs", url, ref],
+                text=True, timeout=30, env=env
+            ).strip().split()
+
+            if (
+                len(remote) != 2
+                or remote[1] != ref
+                or not re.fullmatch(r"[0-9a-f]{40}", remote[0])
+            ):
+                raise RuntimeError("Riferimento Git remoto non valido.")
+
+            remote_sha = remote[0]
+            cached = self._revision_cache.get(url)
+
+            if cached and cached[0] == remote_sha:
+                self.remote_sha = remote_sha
+                revision = cached[1]
+                print(
+                    f"[REVISIONE] Cache: r{revision} - SHA invariato",
+                    flush=True
+                )
+                self.result_signal.emit(revision)
+                return
+
             with tempfile.TemporaryDirectory(prefix="oscam_revision_") as repo:
                 subprocess.run(
                     ["git", "clone", "--branch", "master", "--depth", "1",
@@ -830,6 +853,7 @@ class OSCamRevisionCheckWorker(QThread):
                         raise RuntimeError("SHA Streamboard non valido.")
 
                     self.remote_sha = sha
+                    self._revision_cache[url] = (sha, revision)
                     print(f"[REVISIONE] Streamboard: r{revision}", flush=True)
                     self.result_signal.emit(revision)
                     return

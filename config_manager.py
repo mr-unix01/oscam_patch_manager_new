@@ -90,6 +90,9 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
 
         # 2. Mergen der neuen Updates
         current_cfg.update(cfg_updates)
+
+        if current_cfg.get("oscam_source") == "speedy Oscan":
+            current_cfg["oscam_source"] = "speedy Oscam"
         current_cfg["language"] = "it"
 
         # 3. Globale Variablen setzen (mit korrigiertem simplebuild4 Fallback)
@@ -316,7 +319,7 @@ def load_config(gui_instance=None):
         "allow_telemetry": False,
         "last_stream_commit": "",
         "previous_stream_commit": "",
-        "oscam_source": "speedy Oscan",
+        "oscam_source": "speedy Oscam",
         "emu_repo_url": "https://github.com/speedy005/Oscam-emu.git",
         "weather_city": "Ratingen",
         "s3_repository_name": "S3 Simplebuild",
@@ -338,6 +341,9 @@ def load_config(gui_instance=None):
         # --- Config laden ---
         with open(CONFIG_FILE, "r", encoding="utf-8") as f:
             cfg = json.load(f)
+
+        if isinstance(cfg, dict) and cfg.get("oscam_source") == "speedy Oscan":
+            cfg["oscam_source"] = "speedy Oscam"
 
         if not isinstance(cfg, dict):
             cfg = default_cfg.copy()

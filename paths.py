@@ -13,7 +13,7 @@ from datetime import datetime
 # APP CONFIG
 # ============================================================
 
-APP_VERSION = "2.2.34"
+APP_VERSION = "2.2.35"
 
 # ============================================================
 # PLUGIN / WORKING DIRECTORY
@@ -135,7 +135,7 @@ STREAMREPO_URL = STREAMBOARD_OSCAM_URL
 
 STREAM_REPO_CHOICES = {
     "Streamboard Oscam": STREAMBOARD_OSCAM_URL,
-    "speedy Oscan": SPEEDY_OSCAM_URL,
+    "speedy Oscam": SPEEDY_OSCAM_URL,
 }
 
 
@@ -363,6 +363,9 @@ def get_selected_stream_repo_url():
                 "oscam_source",
                 "Streamboard Oscam",
             )
+
+            if selected == "speedy Oscan":
+                selected = "speedy Oscam"
 
             return STREAM_REPO_CHOICES.get(
                 selected,

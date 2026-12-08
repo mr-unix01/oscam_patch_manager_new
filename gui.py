@@ -1848,14 +1848,28 @@ class PatchManagerGUI(
         texts = TEXTS.get(lang, TEXTS.get("en", {}))
         names = list(STREAM_REPO_CHOICES.keys())
         current = get_selected_stream_repo_name()
-        selected, accepted = QInputDialog.getItem(
-            self,
-            texts.get("oscam_source_dialog_title", "Select OSCam source"),
-            texts.get("oscam_source_dialog_prompt", "Repository for patch creation:"),
-            names,
-            names.index(current) if current in names else 0,
-            False,
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle(
+            texts.get("oscam_source_dialog_title", "Select OSCam source")
         )
+        dialog.setLabelText(
+            texts.get("oscam_source_dialog_prompt", "Repository for patch creation:")
+        )
+        dialog.setComboBoxItems(names)
+        dialog.setComboBoxEditable(False)
+        dialog.setTextValue(current if current in names else names[0])
+        from PyQt6.QtWidgets import QLayout
+
+        dialog.sizeHint()
+        dialog.layout().setSizeConstraint(
+            QLayout.SizeConstraint.SetDefaultConstraint
+        )
+        dialog.setMaximumWidth(16777215)
+        dialog.setMinimumWidth(650)
+        dialog.resize(650, dialog.sizeHint().height())
+
+        accepted = bool(dialog.exec())
+        selected = dialog.textValue()
         if not accepted or selected not in STREAM_REPO_CHOICES:
             return
         try:
