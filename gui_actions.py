@@ -1413,6 +1413,26 @@ class PatchManagerActionsMixin:
                             f"Impossibile installare il file: {target}"
                         )
 
+                    # os.replace() sostituisce il file con uno nuovo: il bit di
+                    # esecuzione (es. start_linux.sh) va quindi riapplicato
+                    # partendo dagli attributi dello ZIP.
+                    try:
+                        zip_mode = (
+                            archive.getinfo(member).external_attr >> 16
+                        ) & 0o777
+
+                        if zip_mode & 0o111:
+                            os.chmod(
+                                target,
+                                (target.stat().st_mode & 0o777)
+                                | (zip_mode & 0o111),
+                            )
+                    except OSError as exc:
+                        print(
+                            f"[UPDATE DEBUG] Permessi non impostati "
+                            f"per {target}: {exc!r}"
+                        )
+
                     progress = 40 + int(
                         50 * (index + 1) / len(updates)
                     )

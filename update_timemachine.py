@@ -588,7 +588,7 @@ class UpdateTimeMachineDialog(QDialog):
 
                 changed = []
 
-                def atomic_copy(reader, destination):
+                def atomic_copy(reader, destination, info=None):
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     fd, temp_name = tempfile.mkstemp(
                         prefix=".timemachine_", suffix=".tmp",
@@ -600,6 +600,16 @@ class UpdateTimeMachineDialog(QDialog):
                             shutil.copyfileobj(reader, output, 1024 * 1024)
                             output.flush()
                             os.fsync(output.fileno())
+                        # mkstemp() crea il file con permessi 0600: li riporto
+                        # a 0644 e riapplico il bit di esecuzione dello ZIP.
+                        zip_mode = (
+                            (info.external_attr >> 16) & 0o777
+                            if info is not None else 0
+                        )
+                        os.chmod(
+                            temp_file,
+                            0o755 if zip_mode & 0o111 else 0o644,
+                        )
                         os.replace(temp_file, destination)
                     except Exception:
                         temp_file.unlink(missing_ok=True)
@@ -608,7 +618,7 @@ class UpdateTimeMachineDialog(QDialog):
                 try:
                     for name, info, destination, existed in jobs:
                         with source.open(info, "r") as member:
-                            atomic_copy(member, destination)
+                            atomic_copy(member, destination, info)
                         changed.append((name, destination, existed))
 
                 except Exception:
@@ -619,7 +629,11 @@ class UpdateTimeMachineDialog(QDialog):
                                 for name, destination, existed in reversed(changed):
                                     if existed:
                                         with safety.open(name, "r") as member:
-                                            atomic_copy(member, destination)
+                                            atomic_copy(
+                                                member,
+                                                destination,
+                                                safety.getinfo(name),
+                                            )
                                     else:
                                         destination.unlink(missing_ok=True)
                         except Exception as rollback_error:
