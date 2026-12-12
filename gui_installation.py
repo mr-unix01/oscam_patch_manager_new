@@ -1856,7 +1856,7 @@ class PatchManagerInstallationMixin:
         if hasattr(self, "append_info"):
             self.append_info(f"{variant_name}: {s3_exec}")
 
-        self.open_terminal(s3_path=s3_exec, use_sudo=True)
+        self.open_terminal(s3_path=s3_exec, use_sudo=False)
 
     def start_s4_menu(self):
         """Startet SimpleBuild 4 unter Windows in WSL2 und unter Linux nativ."""
@@ -1972,7 +1972,7 @@ class PatchManagerInstallationMixin:
                     return
 
             # Normaler Linux-Start oder Fallback, falls oben keine Bash gefunden wurde
-            self.open_terminal(s3_path=s4_exec, use_sudo=not is_win)
+            self.open_terminal(s3_path=s4_exec, use_sudo=False)
             
         else:
             err_msg = (

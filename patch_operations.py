@@ -705,7 +705,7 @@ def ensure_git_repository(
         return is_valid_git_repository(path)
 
     # --------------------------------------------------------
-    # Vorhandenes Repository prüfen
+    # Verifica del repository esistente
     # --------------------------------------------------------
 
     if is_valid_git_repo(repo_dir):
@@ -716,7 +716,7 @@ def ensure_git_repository(
         return repo_dir
 
     # --------------------------------------------------------
-    # Vorhandenen Zielpfad prüfen
+    # Verifica del percorso di destinazione
     # --------------------------------------------------------
 
     if os.path.exists(repo_dir):
@@ -744,7 +744,7 @@ def ensure_git_repository(
             )
 
     # --------------------------------------------------------
-    # Übergeordnetes Verzeichnis erstellen
+    # Creazione della cartella superiore
     # --------------------------------------------------------
 
     parent_dir = os.path.dirname(repo_dir)
@@ -795,12 +795,13 @@ def ensure_git_repository(
         )
 
     # --------------------------------------------------------
-    # Git-Clone vorbereiten
+    # Preparazione della clonazione Git
     # --------------------------------------------------------
 
     command = [
         git_executable,
         "clone",
+        "--no-checkout",
     ]
 
     if branch:
@@ -835,7 +836,7 @@ def ensure_git_repository(
     )
 
     # --------------------------------------------------------
-    # Klonen ausführen
+    # Esecuzione della clonazione
     # --------------------------------------------------------
 
     try:
@@ -935,7 +936,7 @@ def ensure_git_repository(
         )
 
     # --------------------------------------------------------
-    # Ergebnis prüfen
+    # Verifica del risultato
     # --------------------------------------------------------
 
     if not is_valid_git_repo(repo_dir):
@@ -944,6 +945,62 @@ def ensure_git_repository(
             f"{description}: dopo la clonazione non è stato trovato un "
             f"repository Git valido:\n{repo_dir}"
         )
+
+    # Verifica del commit scaricato e checkout separato.
+    def clone_git(*args):
+        result = subprocess.run(
+            [git_executable, *args],
+            cwd=repo_dir,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=clone_timeout,
+            shell=False
+        )
+
+        if result.returncode != 0:
+            raise RuntimeError(
+                result.stderr.strip()
+                or result.stdout.strip()
+                or "Operazione Git non riuscita."
+            )
+
+        return result.stdout.strip()
+
+    try:
+        log("[GIT] Trasferimento degli oggetti completato.")
+
+        expected_commit = clone_git(
+            "rev-parse", "--verify", "HEAD^{commit}"
+        )
+
+        import re
+
+        if not re.fullmatch(r"[0-9a-f]{40}", expected_commit):
+            raise RuntimeError("Commit scaricato non valido.")
+
+        log("[GIT] Commit verificato: " + expected_commit)
+        log("[GIT] Estrazione dei sorgenti in corso...")
+
+        clone_git("reset", "--hard", expected_commit)
+
+        actual_commit = clone_git(
+            "rev-parse", "--verify", "HEAD^{commit}"
+        )
+
+        if actual_commit != expected_commit:
+            raise RuntimeError(
+                "Il commit estratto non coincide con quello scaricato."
+            )
+
+        log("[GIT] Estrazione dei sorgenti verificata.")
+
+    except Exception as exc:
+        cleanup_failed_clone()
+        raise RuntimeError(
+            f"{description}: estrazione dei sorgenti non riuscita: {exc}"
+        ) from exc
 
     log(
         f"[GIT] Repository {description} clonato correttamente: {repo_dir}"
@@ -4045,8 +4102,19 @@ def create_patch(
             NoVerifiedCommonHistory
         )
 
+        # Selezione automatica di un'installazione Git compatibile.
+        from git_manager import (
+            find_compatible_git,
+            check_git_capabilities
+        )
+
         selected_emu_source_commit = emu_commit
-        git_exe = find_git_executable()
+        git_exe = find_compatible_git()
+        git_info = check_git_capabilities(git_exe)
+
+        log("[GIT] Eseguibile selezionato: " + git_exe)
+        log("[GIT] Versione: " + git_info["version"])
+        log("[GIT] Funzionalità di integrazione verificate.")
 
         def integration_git(*args):
             result = subprocess.run(
@@ -7080,7 +7148,7 @@ def _patch_oscam_emu_git_impl(
         )
 
         # ========================================================
-        # STREAMBOARD KLONEN
+        # CLONAZIONE STREAMBOARD
         # ========================================================
 
         update_progress(
@@ -7112,6 +7180,7 @@ def _patch_oscam_emu_git_impl(
                 run_git(
                     [
                         "clone",
+                        "--no-checkout",
                         "-c",
                         "http.sslVerify=true",
                         "-c", "core.autocrlf=false",
@@ -7152,7 +7221,7 @@ def _patch_oscam_emu_git_impl(
         )
 
         # ========================================================
-        # EXAKTEN PATCH-BASIS-COMMIT AUSCHECKEN
+        # ESTRAZIONE DEL COMMIT DI BASE ESATTO
         # ========================================================
 
         commit_check = subprocess.run(
@@ -7212,7 +7281,7 @@ def _patch_oscam_emu_git_impl(
         )
 
         # ========================================================
-        # GIT-ZEILENENDEN NORMALISIEREN
+        # NORMALIZZAZIONE DELLE TERMINAZIONI DI RIGA
         # ========================================================
 
         # Das gepatchte Repository wird später nach

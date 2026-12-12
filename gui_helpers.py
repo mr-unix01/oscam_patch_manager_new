@@ -111,6 +111,7 @@ class _PatchCreateWorker(QThread):
             import traceback
             traceback.print_exc()
             self.failed.emit(str(exc))
+            self.done.emit(False)
 
 
 

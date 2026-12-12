@@ -317,6 +317,9 @@ def load_config(gui_instance=None):
 
         # Weitere dauerhaft gespeicherte Einstellungen
         "allow_telemetry": False,
+
+        # Automazione delle patch
+        "live_auto_fix": True,
         "last_stream_commit": "",
         "previous_stream_commit": "",
         "oscam_source": "speedy Oscam",

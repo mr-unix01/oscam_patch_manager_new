@@ -1,0 +1,9 @@
+{
+    "schema": 1,
+    "version": 1,
+    "author": "mr-unix",
+    "rules": {
+        "globals.h": "CS_VERSION",
+        "module-webif.c": "WEBIF_READER_SAVE"
+    }
+}

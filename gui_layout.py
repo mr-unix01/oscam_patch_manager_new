@@ -1197,7 +1197,7 @@ class PatchManagerLayoutMixin:
             # BUTTON CALLBACKS
             # =========================================================
 
-            def _start_patch_create():
+            def _start_patch_create(button_key="patch_create"):
                 # Keep a strong reference so Qt does not collect the worker.
                 current = getattr(self, "_patch_create_worker", None)
                 if current is not None:
@@ -1221,6 +1221,18 @@ class PatchManagerLayoutMixin:
                     f"[GUI-LANG-DEBUG] self.LANG={getattr(self, 'LANG', None)!r}",
                     flush=True
                 )
+                btn = getattr(self, "buttons", {}).get(button_key)
+
+                if btn is not None:
+                    if btn.property("patch_original_style") is None:
+                        btn.setProperty(
+                            "patch_original_style", btn.styleSheet()
+                        )
+
+                    btn.setStyleSheet(
+                        btn.property("patch_original_style")
+                    )
+
                 worker = _PatchCreateWorker(self, create_patch)
                 worker.failed.connect(
                     lambda message: self.append_info(
@@ -1234,6 +1246,21 @@ class PatchManagerLayoutMixin:
                     )
                 )
                 def _patch_create_done(_result):
+                    # Il colore rappresenta il risultato effettivo.
+                    if btn is not None:
+                        color = "#16803C" if _result is True else "#B91C1C"
+
+                        btn.setStyleSheet(
+                            btn.property("patch_original_style")
+                            + f"""
+                            QPushButton {{
+                                background-color: {color};
+                                color: #FFFFFF;
+                                border: 1px solid {color};
+                            }}
+                            """
+                        )
+
                     if _result is not True:
                         pbar = getattr(self, "progress_bar", None)
                         if pbar is not None:
@@ -1351,11 +1378,11 @@ class PatchManagerLayoutMixin:
 
             def callback_patch_create():
                 print("[GRID CALLBACK] patch_create START", flush=True)
-                return _start_patch_create()
+                return _start_patch_create("patch_create")
 
             def callback_patch_renew():
                 print("[GRID CALLBACK] patch_renew START", flush=True)
-                return _start_patch_create()
+                return _start_patch_create("patch_renew")
 
             def callback_patch_check():
 

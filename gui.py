@@ -5142,10 +5142,167 @@ class PatchManagerGUI(
         # dem typischen Arbeitsablauf: Patch holen/erstellen, prüfen und
         # anwenden, sichern, anschließend Repository-/Systemwerkzeuge.
         
+        # Impostazioni di automazione delle patch.
+        def open_patch_automation():
+            from PyQt6.QtWidgets import (
+                QDialog, QVBoxLayout, QCheckBox,
+                QLabel, QDialogButtonBox
+            )
+            from bootstrap import get_setting, save_setting
+
+            dialog = QDialog(self)
+            dialog.setWindowTitle("Automazione delle patch")
+            dialog.setMinimumSize(700, 340)
+            dialog.resize(700, 340)
+
+            # Migliora la leggibilità della finestra.
+            dialog.setStyleSheet("""
+                QLabel {
+                    font-size: 15pt;
+                }
+                QCheckBox {
+                    font-size: 15pt;
+                    spacing: 12px;
+                }
+                QCheckBox::indicator {
+                    width: 22px;
+                    height: 22px;
+                }
+                QPushButton {
+                    font-size: 13pt;
+                    min-width: 120px;
+                    min-height: 38px;
+                }
+            """)
+
+            layout = QVBoxLayout(dialog)
+            layout.setContentsMargins(20, 20, 20, 20)
+            layout.setSpacing(16)
+
+            title = QLabel("<b>Risoluzione automatica dei conflitti</b>")
+            layout.addWidget(title)
+
+            from PyQt6.QtWidgets import QHBoxLayout, QButtonGroup
+
+            selector = QHBoxLayout()
+            selector.setSpacing(12)
+
+            auto_fix = QPushButton("ATTIVA")
+            auto_off = QPushButton("DISATTIVA")
+
+            group = QButtonGroup(dialog)
+            group.setExclusive(True)
+
+            for button in (auto_fix, auto_off):
+                button.setCheckable(True)
+                button.setMinimumHeight(44)
+                group.addButton(button)
+                selector.addWidget(button)
+
+            auto_fix.setStyleSheet("""
+                QPushButton {
+                    background-color: #30343b;
+                    color: #aaaaaa;
+                    border: 2px solid #555555;
+                    border-radius: 6px;
+                    font-weight: bold;
+                }
+                QPushButton:checked {
+                    background-color: #176b35;
+                    color: white;
+                    border: 2px solid #39db70;
+                }
+            """)
+
+            auto_off.setStyleSheet("""
+                QPushButton {
+                    background-color: #30343b;
+                    color: #aaaaaa;
+                    border: 2px solid #555555;
+                    border-radius: 6px;
+                    font-weight: bold;
+                }
+                QPushButton:checked {
+                    background-color: #902828;
+                    color: white;
+                    border: 2px solid #ff5555;
+                }
+            """)
+
+            enabled = get_setting("live_auto_fix", True) is True
+            auto_fix.setChecked(enabled)
+            auto_off.setChecked(not enabled)
+
+            layout.addLayout(selector)
+
+            description = QLabel(
+                "Risolve automaticamente i conflitti Git conosciuti "
+                "e verificati durante la creazione e il rinnovo "
+                "delle patch."
+            )
+            description.setWordWrap(True)
+            layout.addWidget(description)
+
+            protection = QLabel(
+                "<b>Protezione dei sorgenti sempre attiva</b>"
+            )
+            layout.addWidget(protection)
+
+            warning = QLabel(
+                "I conflitti sconosciuti interrompono sempre "
+                "l'operazione per evitare modifiche non sicure."
+            )
+            warning.setWordWrap(True)
+            layout.addWidget(warning)
+
+            buttons = QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Save
+                | QDialogButtonBox.StandardButton.Cancel
+            )
+
+            buttons.button(
+                QDialogButtonBox.StandardButton.Save
+            ).setText("Salva")
+
+            buttons.button(
+                QDialogButtonBox.StandardButton.Cancel
+            ).setText("Annulla")
+
+            buttons.accepted.connect(dialog.accept)
+            buttons.rejected.connect(dialog.reject)
+            layout.addWidget(buttons)
+
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                enabled = auto_fix.isChecked()
+                save_setting("live_auto_fix", enabled)
+
+                status = "attiva" if enabled else "disattivata"
+                self.append_info(
+                    self.info_text,
+                    "Risoluzione automatica dei conflitti: " + status,
+                    "success"
+                )
+
+        self.btn_patch_automation = QPushButton(
+            "Automazione delle patch"
+        )
+        self.btn_patch_automation.setToolTip(
+            "Configura la risoluzione automatica dei conflitti Git."
+        )
+        set_lucide_icon(self.btn_patch_automation, "settings")
+        self.btn_patch_automation.setStyleSheet(action_button_style)
+        self.btn_patch_automation.setCursor(
+            Qt.CursorShape.PointingHandCursor
+        )
+        self.btn_patch_automation.clicked.connect(
+            open_patch_automation
+        )
+
         patch_build_order = [
             getattr(self, "btn_patch_online", None),
             getattr(self, "buttons", {}).get("patch_create"),
             getattr(self, "buttons", {}).get("patch_renew"),
+            self.btn_patch_automation,
             getattr(self, "buttons", {}).get("patch_check"),
             getattr(self, "buttons", {}).get("patch_apply"),
             getattr(self, "buttons", {}).get("patch_zip"),

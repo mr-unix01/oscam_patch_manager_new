@@ -7,3 +7,5 @@ urllib3
 paramiko
 pyte
 keyring
+
+cryptography

@@ -331,6 +331,122 @@ def check_git_available():
 # GIT COMMIT-ID
 # ============================================================
 
+
+def check_git_capabilities(git_executable=None):
+    """Verifica le funzionalità Git necessarie all'integrazione dei sorgenti."""
+
+    git_executable = git_executable or find_git_executable()
+
+    try:
+        version = subprocess.run(
+            [git_executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            shell=False
+        )
+
+        if version.returncode != 0:
+            raise RuntimeError("Impossibile determinare la versione di Git.")
+
+        env = dict(os.environ, LC_ALL="C", LANG="C")
+
+        help_result = subprocess.run(
+            [git_executable, "merge-tree", "-h"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+            shell=False
+        )
+
+        output = help_result.stdout + help_result.stderr
+
+        write_tree = "--write-tree" in output
+        merge_base = any(option in output for option in ("--merge-base", "--[no-]merge-base"))
+
+        return {
+            "executable": git_executable,
+            "version": version.stdout.strip(),
+            "write_tree": write_tree,
+            "merge_base": merge_base,
+            "compatible": write_tree and merge_base
+        }
+
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(
+            f"Verifica delle funzionalità Git non riuscita: {exc}"
+        ) from exc
+
+
+
+def find_compatible_git():
+    """Seleziona un eseguibile Git compatibile con l'integrazione dei sorgenti."""
+
+    candidates = []
+    checked = set()
+    errors = []
+
+    try:
+        candidates.append(find_git_executable())
+    except RuntimeError:
+        pass
+
+    executable = "git.exe" if os.name == "nt" else "git"
+
+    for directory in os.get_exec_path():
+        if directory:
+            candidates.append(os.path.join(directory, executable))
+
+    if os.name == "nt":
+        for key in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            root = os.environ.get(key)
+            if root:
+                for folder in ("Git", os.path.join("Programs", "Git")):
+                    for subfolder in ("cmd", "bin"):
+                        candidates.append(
+                            os.path.join(root, folder, subfolder, "git.exe")
+                        )
+    else:
+        candidates.extend([
+            "/usr/bin/git",
+            "/usr/local/bin/git",
+            "/bin/git",
+            "/opt/homebrew/bin/git",
+            "/opt/local/bin/git"
+        ])
+
+    for candidate in candidates:
+        candidate = os.path.abspath(candidate)
+        real_path = os.path.normcase(os.path.realpath(candidate))
+
+        if real_path in checked or not os.path.isfile(candidate):
+            continue
+
+        checked.add(real_path)
+
+        try:
+            info = check_git_capabilities(candidate)
+
+            if info["compatible"]:
+                return candidate
+
+            errors.append(
+                candidate + ": funzionalità Git insufficienti"
+            )
+
+        except RuntimeError as exc:
+            errors.append(candidate + ": " + str(exc))
+
+    details = chr(10).join(errors)
+
+    raise RuntimeError(
+        "Nessuna installazione Git compatibile trovata. "
+        "È richiesto il supporto per write-tree e merge-base."
+        + (chr(10) + details if details else "")
+    )
+
+
 def git_commit_id(repo_dir, ref):
     """
     Liefert die vollständige 40-stellige Commit-ID
