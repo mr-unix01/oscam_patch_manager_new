@@ -38,6 +38,18 @@ def lucide_icon(name, color="#ffffff"):
     return icon
 
 
+def _default_icon_color():
+    """Colore predefinito delle icone: quello del tema attivo.
+
+    Se il tema non e' disponibile resta il ciano di prima."""
+    try:
+        import themes
+        import ui_style
+        return ui_style.accent_for(themes.current_diff_colors)
+    except Exception:
+        return "#00FFFF"
+
+
 def set_lucide_icon(button, name, color=None):
     """Assegna un'icona senza modificare il layout."""
     button.ensurePolished()
@@ -49,7 +61,7 @@ def set_lucide_icon(button, name, color=None):
             QPalette.ColorRole.ButtonText
         ).name()
     else:
-        foreground = color or "#00FFFF"
+        foreground = color or _default_icon_color()
 
     button.setIcon(lucide_icon(name, foreground))
 
@@ -75,5 +87,5 @@ def set_lucide_label(label, name, color_source):
     label._lucide_label_name = name
     label._lucide_color_source = color_source
     color_source.ensurePolished()
-    color = "#00FFFF"
+    color = _default_icon_color()
     label.setPixmap(lucide_icon(name, color).pixmap(20, 20))

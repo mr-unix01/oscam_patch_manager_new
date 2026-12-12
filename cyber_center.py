@@ -356,7 +356,7 @@ class CyberCenterDialog(QDialog):
         active = self.colors.get("active", "#101815")
         window_bg = self.colors.get("window_bg", "#0D1513")
 
-        self.setStyleSheet(f"""
+        sheet = f"""
             QDialog {{
                 background-color: {window_bg};
                 color: {fg};
@@ -523,7 +523,14 @@ class CyberCenterDialog(QDialog):
                 border-radius: 5px;
                 font-size: 10pt;
             }}
-        """)
+        """
+        try:
+            import ui_style
+
+            sheet = ui_style.neutral_surfaces(sheet, self.parentWidget())
+        except Exception:
+            pass
+        self.setStyleSheet(sheet)
 
     def _refresh_system_tile(self):
         try:

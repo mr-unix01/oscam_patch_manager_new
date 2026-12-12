@@ -186,10 +186,11 @@ DIFF_COLORS = {
         "window_bg": "#2F2F2F",
     },
     "Classics": {
-        "bg": "#3a6ea5",
-        "fg": "#FFFFFF",
-        "hover": "#4a7eb5",
-        "active": "#2a5e95",
+        "bg": "#262d37",
+        "fg": "#e7ebf0",
+        "hover": "#323b47",
+        "active": "#1b2129",
+        "accent": "#d4a94e",
         "window_bg": "#2F2F2F",
     },
     "Coffee": {

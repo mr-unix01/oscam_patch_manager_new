@@ -14,6 +14,7 @@ import wave
 import shlex
 from PyQt6.QtCore import QThread, pyqtSignal
 from weather import open_weather_window
+import ui_style
 
 
 def _open_webif_manager(gui):
@@ -2749,6 +2750,10 @@ class PatchManagerGUI(
             self.apply_global_button_style()
         except Exception as exc:
             print(f"[change_colors] Button-Theme/Tooltips konnten nicht aktualisiert werden: {exc}")
+        try:
+            ui_style.apply_surfaces(self)
+        except Exception as exc:
+            print(f"[change_colors] Pannelli non aggiornati: {exc}")
 
         # Il file dice già "standard": anche lo schermo deve uscire da Matrix.
         if (
@@ -5570,6 +5575,8 @@ class PatchManagerGUI(
 
         # Lo stile normale va applicato sempre: uscendo da Matrix si torna a questo.
         self.setStyleSheet(self.styleSheet() + neon_style)
+        # Look "pannello ricevitore": solo aspetto (pannelli, intestazione, display, console).
+        ui_style.apply_surfaces(self, force=True)
 
         # 2. Matrix erzwingen
         if saved_theme == "matrix":

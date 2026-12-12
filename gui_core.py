@@ -4,6 +4,8 @@ This module contains a focused mixin. Runtime dependencies and shared helpers
 are imported from gui_support to keep behavior consistent across modules.
 """
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
+import ui_style
+from icons import lucide_icon
 
 
 
@@ -209,35 +211,24 @@ class PatchManagerCoreMixin:
 
                 # Ein einheitliches Theme für alle Buttons. Stats bleibt ein
                 # Toggle: aktiv rote Schrift, inaktiv die Theme-Textfarbe.
-                if btn is getattr(self, "telemetry_cb", None):
-                    btn.setStyleSheet(f"""
-                        QPushButton {{ color: {fg}; background-color: {bg};
-                            border: 2px solid {fg}; border-radius: 8px;
-                            padding: 3px 8px; font-weight: bold; }}
-                        QPushButton:hover {{ color: {fg}; background-color: {hover};
-                            border: 2px solid {fg}; }}
-                        QPushButton:checked {{ color: #FF0000; background-color: {bg};
-                            border: 2px solid #FF0000; }}
-                        QPushButton:checked:hover {{ color: #FF0000;
-                            background-color: {hover}; border: 2px solid #FF0000; }}
-                        QPushButton:pressed {{ background-color: {active}; }}
-                        QPushButton:disabled {{ color: #777777; background-color: {active}; }}
-                        QToolTip {{ color: {fg}; background-color: {bg};
-                            border: 2px solid {fg}; padding: 5px; }}
-                    """)
-                else:
-                    btn.setStyleSheet(f"""
-                        QPushButton {{ color: {fg}; background-color: {bg};
-                            border: 2px solid {fg}; border-radius: 8px;
-                            padding: 5px; font-weight: bold; }}
-                        QPushButton:hover {{ color: {fg}; background-color: {hover};
-                            border: 2px solid {fg}; }}
-                        QPushButton:pressed {{ color: {fg}; background-color: {active};
-                            border: 2px solid {fg}; }}
-                        QPushButton:disabled {{ color: #777777; background-color: {active}; }}
-                        QToolTip {{ color: {fg}; background-color: {bg};
-                            border: 2px solid {fg}; padding: 5px; }}
-                    """)
+                # Aussehen: ui_style.key_qss (Tasten mit Relief, Farben aus dem Theme).
+                btn.setStyleSheet(
+                    ui_style.key_qss(
+                        colors,
+                        telemetry=btn is getattr(self, "telemetry_cb", None),
+                    )
+                )
+                icon_name = btn.property("lucide_name")
+                if icon_name:
+                    # Solo il colore dell'icona; senza ensurePolished() per non
+                    # alterare il calcolo dei font fatto da _fit_all_button_texts.
+                    try:
+                        icon_color = ui_style.icon_color_for(colors)
+                        btn.setProperty("lucide_color", icon_color)
+                        btn.setIcon(lucide_icon(icon_name, icon_color))
+                    except Exception:
+                        pass
+
                 # Conserva il colore dell'esito senza modificare i bordi.
                 result = btn.property("patch_result")
                 if result in ("success", "error"):
@@ -252,7 +243,13 @@ class PatchManagerCoreMixin:
                         }}
                         """
                     )
-
+                    if icon_name:
+                        # Icona bianca come il testo sul fondo verde/rosso.
+                        try:
+                            btn.setProperty("lucide_color", "#FFFFFF")
+                            btn.setIcon(lucide_icon(icon_name, "#FFFFFF"))
+                        except Exception:
+                            pass
                 if getattr(self, "_laptop_compact", False):
                     parent = btn.parentWidget()
                     while parent is not None:
@@ -2171,35 +2168,15 @@ class PatchManagerCoreMixin:
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
                 btn.setStyleSheet(
-                    f"""
-                    QPushButton {{
-                        background-color: {bg_color};
-                        color: {text_color};
-                        border-radius: 10px;
-                        font-weight: 700;
-                        padding: 2px 6px;
-                        border: 1px solid {text_color};
-                        min-height: 35px;
-                    }}
-
-                    QPushButton:hover {{
-                        background-color: {hover_color};
-                        color: {text_color};
-                        border: 1px solid {text_color};
-                    }}
-
-                    QPushButton:pressed {{
-                        background-color: {active_color};
-                        color: {text_color};
-                        border: 2px solid {text_color};
-                    }}
-
-                    QPushButton:disabled {{
-                        background-color: {active_color};
-                        color: #777777;
-                        border: 1px solid #555555;
-                    }}
-                    """
+                    ui_style.key_qss(
+                        {
+                            "bg": bg_color,
+                            "fg": text_color,
+                            "hover": hover_color,
+                            "active": active_color,
+                            "accent": (globals().get("current_diff_colors") or {}).get("accent"),
+                        }
+                    )
                 )
 
             except RuntimeError:
