@@ -284,63 +284,9 @@ class FTPClientDialog(QDialog):
         )
 
     def apply_theme(self):
-        bg = self.colors.get("bg", "#37699C")
-        fg = self.colors.get("fg", "#FFFFFF")
-        hover = self.colors.get("hover", "#FFFFFF")
-        window_bg = self.colors.get(
-            "window_bg", "#111620"
-        )
-
-        self.setStyleSheet(f"""
-            QDialog {{
-                background-color: {window_bg};
-                color: {fg};
-            }}
-            QLabel {{ color: {fg}; }}
-            QLineEdit, QComboBox, QSpinBox {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 6px;
-                padding: 6px;
-            }}
-            QTreeWidget {{
-                background-color: #0B1017;
-                alternate-background-color: #151C27;
-                color: #EEEEEE;
-                border: 1px solid #35465A;
-                border-radius: 6px;
-            }}
-            QTreeWidget::item {{
-                padding: 4px;
-            }}
-            QTreeWidget::item:selected {{
-                background-color: {bg};
-                color: {fg};
-            }}
-            QHeaderView::section {{
-                background-color: {bg};
-                color: {fg};
-                padding: 6px;
-                font-weight: bold;
-                border: 1px solid #35465A;
-            }}
-            QPushButton {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 6px;
-                padding: 7px 12px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {hover};
-                color: {bg};
-            }}
-            QPushButton:disabled {{
-                color: #777777;
-            }}
-        """)
+        from ui_style import connection_palette, connection_dialog_qss
+        self._connection_palette = connection_palette(self, self.colors)
+        self.setStyleSheet(connection_dialog_qss(self._connection_palette))
 
     def update_buttons(self):
         busy = self.worker is not None
@@ -498,7 +444,7 @@ class FTPClientDialog(QDialog):
         item.setIcon(
             0, lucide_icon(
                 "folder-open" if directory else "file-text",
-                "#00FFFF"
+                self._connection_palette["accent"]
             )
         )
 

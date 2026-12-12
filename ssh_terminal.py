@@ -260,50 +260,12 @@ class SSHTerminalDialog(QDialog):
         )
 
     def apply_theme(self):
-        bg = self.colors.get("bg", "#101810")
-        fg = self.colors.get("fg", "#39FF14")
-        hover = self.colors.get("hover", "#00FF41")
-        window_bg = self.colors.get("window_bg", "#111620")
-
-        self.terminal_fg = "#EEEEEE"
-        self.terminal_bg = "#0B1017"
-
-        self.setStyleSheet(f"""
-            QDialog {{
-                background-color: {window_bg};
-                color: {fg};
-            }}
-            QLabel {{ color: {fg}; }}
-            QTextEdit {{
-                background-color: #0B1017;
-                color: #EEEEEE;
-                border: 1px solid #35465A;
-                border-radius: 7px;
-                padding: 6px;
-            }}
-            QLineEdit, QComboBox, QSpinBox {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 7px;
-                padding: 6px;
-            }}
-            QPushButton {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 6px;
-                padding: 7px 13px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {hover};
-                color: {bg};
-            }}
-            QPushButton:disabled {{
-                color: #777777;
-            }}
-        """)
+        from ui_style import connection_palette, connection_dialog_qss
+        self._connection_palette = connection_palette(self, self.colors)
+        self.terminal_fg = self._connection_palette["text"]
+        self.terminal_bg = self._connection_palette["panel"]
+        self.terminal_hover = self._connection_palette["accent"]
+        self.setStyleSheet(connection_dialog_qss(self._connection_palette))
 
     def connect_remote(self):
         if self.pid is not None:

@@ -56,6 +56,17 @@ class MessageBoxStyleFilter(QObject):
         return False
 
     def style_message_box(self, msg):
+        import themes
+        from icons import lucide_icon
+        from ui_style import connection_palette, key_qss
+
+        palette = connection_palette(msg, themes.current_diff_colors)
+
+        if msg.icon() == QMessageBox.Icon.Information:
+            msg.setIconPixmap(
+                lucide_icon("info", palette["accent"]).pixmap(48, 48)
+            )
+
         screen = msg.screen() or QApplication.primaryScreen()
         if screen is None:
             return
@@ -110,6 +121,10 @@ class MessageBoxStyleFilter(QObject):
                 max(button.minimumWidth(), 110)
             )
             self.set_font(button, bold=True)
+            button.setStyleSheet(
+                key_qss(palette["colors"]) +
+                "QPushButton { font-size: 18px; font-weight: bold; }"
+            )
 
         button_box = msg.findChild(QDialogButtonBox)
 

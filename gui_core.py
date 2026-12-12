@@ -513,9 +513,10 @@ class PatchManagerCoreMixin:
         header_layout = QHBoxLayout()
 
         icon_label = QLabel()
-        icon = QApplication.style().standardIcon(
-            QStyle.StandardPixmap.SP_MessageBoxInformation
-        )
+        from icons import lucide_icon
+        from ui_style import connection_palette
+        info_palette = connection_palette(info_dialog, colors)
+        icon = lucide_icon("info", info_palette["accent"])
         icon_label.setPixmap(icon.pixmap(64, 64))
 
         title_vbox = QVBoxLayout()
@@ -743,7 +744,7 @@ class PatchManagerCoreMixin:
         )
         clock_font = QFont(
             "Arial",
-            max(12, int(dynamic_size * 0.9)),
+            max(12, int(dynamic_size * 0.9)) + 1,
             QFont.Weight.Bold,
         )
 
@@ -764,7 +765,7 @@ class PatchManagerCoreMixin:
         # Uhr und Datum immer gleich groß und fett
         clock_date_font = QFont(
             "Segoe UI",
-            max(12, int(dynamic_size * 0.9)),
+            max(12, int(dynamic_size * 0.9)) + 1,
             QFont.Weight.Bold,
         )
 

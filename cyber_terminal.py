@@ -105,38 +105,12 @@ class CyberTerminalDialog(QDialog):
         self.update_status()
 
     def apply_theme(self):
-        bg = self.colors.get("bg", "#101810")
-        fg = self.colors.get("fg", "#39FF14")
-        hover = self.colors.get("hover", "#00FF41")
-        window_bg = self.colors.get("window_bg", "#1A241A")
-
-        self.terminal_bg = bg
-        self.terminal_fg = fg
-        self.terminal_hover = hover
-
-        self.setStyleSheet(f"""
-            QDialog {{ background-color: {window_bg}; color: {fg}; }}
-            QLabel {{ color: {fg}; }}
-            QTextEdit {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 7px;
-                padding: 8px;
-            }}
-            QPushButton {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 6px;
-                padding: 7px 13px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {hover};
-                color: {bg};
-            }}
-        """)
+        from ui_style import connection_palette, connection_dialog_qss
+        self._connection_palette = connection_palette(self, self.colors)
+        self.terminal_fg = self._connection_palette["text"]
+        self.terminal_bg = self._connection_palette["panel"]
+        self.terminal_hover = self._connection_palette["accent"]
+        self.setStyleSheet(connection_dialog_qss(self._connection_palette))
 
     def update_status(self):
         cpu = psutil.cpu_percent()

@@ -25,7 +25,7 @@ GOLD = "#d4a94e"
 GOLD_HI = "#f0cd7a"
 DISPLAY = "#090b0e"
 VFD = "#ffb52e"
-VFD_DIM = "#b07a1a"
+VFD_DIM = "#d4a94e"
 MARKER = "/* pannello-ricevitore */"
 
 # Regola gia' presente in gui.py (aggiunta in coda allo stile della finestra):
@@ -435,7 +435,7 @@ def apply_surfaces(win, colors=None, force=False):
             f"border-radius: 5px; padding: 2px 8px;"
         )
         shadow = QGraphicsDropShadowEffect(clock)
-        shadow.setBlurRadius(16)
+        shadow.setBlurRadius(10)
         shadow.setOffset(0, 0)
         shadow.setColor(QColor(VFD))
         clock.setGraphicsEffect(shadow)
@@ -466,3 +466,119 @@ def apply_surfaces(win, colors=None, force=False):
             }}
             """
         )
+
+
+def connection_palette(dialog, colors):
+    colors = dict(colors or {})
+    root = dialog
+    while root.parentWidget() is not None:
+        root = root.parentWidget()
+
+    sheet = root.styleSheet().lower().replace(" ", "")
+    light = MARKER.replace(" ", "") not in sheet and "background-color:#f5f5f5" in sheet
+    matrix = MARKER.replace(" ", "") not in sheet and "color:#00ff00;" in sheet
+
+    if matrix:
+        colors = {
+            "bg": "#101810",
+            "fg": "#00ff00",
+            "hover": "#153515",
+            "active": "#081708",
+            "accent": "#00ff00",
+        }
+
+    window = "#f5f5f5" if light else ("#000000" if matrix else CHASSIS)
+    panel = "#ffffff" if light else ("#071007" if matrix else DISPLAY)
+    text = "#222222" if light else ("#00ff00" if matrix else TEXT)
+    edge = "#c2c2c2" if light else ("#236623" if matrix else EDGE)
+    accent = accent_for(colors)
+
+    if light:
+        while contrast(accent, panel) < 3.0:
+            accent = darker(accent, 125)
+
+    selection = blend(panel, accent, 0.30) if light else selection_for(colors)
+    selected_text = max(
+        ("#ffffff", "#151515"),
+        key=lambda c: contrast(c, selection)
+    )
+
+    return dict(
+        colors=colors, window=window, panel=panel,
+        text=text, edge=edge, accent=accent,
+        selection=selection, selected_text=selected_text,
+        alternate=blend(panel, accent, 0.055),
+        field=blend(panel, edge, 0.16)
+    )
+
+
+def connection_dialog_qss(p):
+    window, panel, text, edge = (
+        p[k] for k in ("window", "panel", "text", "edge")
+    )
+    accent, selection, selected_text = (
+        p[k] for k in ("accent", "selection", "selected_text")
+    )
+    field, alternate = p["field"], p["alternate"]
+
+    return f"""
+        QDialog, QWidget {{
+            background-color: {window};
+            color: {text};
+        }}
+        QLabel, QCheckBox {{
+            background: transparent;
+            color: {text};
+        }}
+        QLineEdit, QComboBox, QSpinBox {{
+            background-color: {field};
+            color: {text};
+            border: 1px solid {edge};
+            border-radius: 6px;
+            padding: 6px;
+            selection-background-color: {selection};
+            selection-color: {selected_text};
+        }}
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus {{
+            border-color: {accent};
+        }}
+        QAbstractItemView, QTextEdit {{
+            background-color: {panel};
+            alternate-background-color: {alternate};
+            color: {text};
+            border: 1px solid {edge};
+            border-radius: 6px;
+            selection-background-color: {selection};
+            selection-color: {selected_text};
+        }}
+        QTreeWidget::item {{ padding: 4px; }}
+        QListWidget::item {{ padding: 8px; }}
+        QAbstractItemView::item:selected {{
+            background-color: {selection};
+            color: {selected_text};
+        }}
+        QHeaderView::section {{
+            background-color: {field};
+            color: {text};
+            padding: 6px;
+            font-weight: bold;
+            border: 1px solid {edge};
+        }}
+        QCheckBox {{ spacing: 8px; }}
+        QCheckBox::indicator {{
+            width: 20px;
+            height: 20px;
+            border: 1px solid {edge};
+            border-radius: 3px;
+            background-color: {panel};
+        }}
+        QCheckBox::indicator:checked {{
+            background-color: {accent};
+            border: 1px solid {accent};
+            image: url(:/qt-project.org/styles/commonstyle/images/checkboxchecked-16.png);
+        }}
+        QCheckBox::indicator:hover {{
+            border-color: {accent};
+        }}
+        QTextEdit {{ padding: 6px; }}
+    """ + key_qss(p["colors"])

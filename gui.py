@@ -2991,7 +2991,7 @@ class PatchManagerGUI(
         )
         clock_font = QFont(
             "Arial",
-            max(12, int(dynamic_size * 0.9)),
+            max(12, int(dynamic_size * 0.9)) + 1,
             QFont.Weight.Bold,
         )
 
@@ -3012,7 +3012,7 @@ class PatchManagerGUI(
         # Uhr und Datum immer gleich groß und fett
         clock_date_font = QFont(
             "Segoe UI",
-            max(12, int(dynamic_size * 0.9)),
+            max(12, int(dynamic_size * 0.9)) + 1,
             QFont.Weight.Bold,
         )
 
@@ -3391,20 +3391,20 @@ class PatchManagerGUI(
         time_date_layout.setSpacing(5)
         time_date_layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
 
-        bold_font_time = QFont("Segoe UI", 8, QFont.Weight.Bold)
-        bold_font_date = QFont("Segoe UI", 8, QFont.Weight.Bold)
+        bold_font_time = QFont("Segoe UI", 9, QFont.Weight.Bold)
+        bold_font_date = QFont("Segoe UI", 9, QFont.Weight.Bold)
 
         # --- CLOCK ---
         self.digital_clock = QLabel("--:--:--")
         self.digital_clock.setFont(bold_font_time)
         self.digital_clock.setStyleSheet("color: red;")
-        time_date_layout.addWidget(self.digital_clock, alignment=Qt.AlignmentFlag.AlignLeft)
+        time_date_layout.addWidget(self.digital_clock, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         # --- DATE ---
         self.date_label = QLabel("--.--.----")
         self.date_label.setFont(bold_font_date)
         self.date_label.setStyleSheet("color: orange; background: transparent;")
-        time_date_layout.addWidget(self.date_label, alignment=Qt.AlignmentFlag.AlignLeft)
+        time_date_layout.addWidget(self.date_label, alignment=Qt.AlignmentFlag.AlignHCenter)
 
 
         

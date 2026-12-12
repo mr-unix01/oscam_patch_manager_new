@@ -213,72 +213,9 @@ class ConnectionProfilesDialog(QDialog):
         root.addLayout(buttons)
 
     def apply_theme(self):
-        bg = self.colors.get("bg", "#37699C")
-        fg = self.colors.get("fg", "#FFFFFF")
-        hover = self.colors.get("hover", "#FFFFFF")
-        window_bg = self.colors.get(
-            "window_bg", "#111620"
-        )
-
-        self.setStyleSheet(f"""
-            QDialog {{
-                background-color: {window_bg};
-                color: {fg};
-            }}
-            QLabel, QCheckBox {{
-                color: {fg};
-            }}
-            QCheckBox {{
-                spacing: 8px;
-            }}
-            QCheckBox::indicator {{
-                width: 20px;
-                height: 20px;
-                border: 1px solid #FFFFFF;
-                border-radius: 3px;
-                background-color: #0B1017;
-            }}
-            QCheckBox::indicator:checked {{
-                background-color: #37699C;
-                border: 1px solid #FFFFFF;
-                image: url(:/qt-project.org/styles/commonstyle/images/checkboxchecked-16.png);
-            }}
-            QCheckBox::indicator:hover {{
-                border: 2px solid #FFFFFF;
-            }}
-            QListWidget {{
-                background-color: #0B1017;
-                color: #EEEEEE;
-                border: 1px solid #35465A;
-                border-radius: 6px;
-            }}
-            QListWidget::item {{
-                padding: 8px;
-            }}
-            QListWidget::item:selected {{
-                background-color: {bg};
-                color: {fg};
-            }}
-            QLineEdit, QComboBox, QSpinBox {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 6px;
-                padding: 6px;
-            }}
-            QPushButton {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {hover};
-                border-radius: 6px;
-                padding: 8px 13px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {hover};
-                color: {bg};
-            }}
-        """)
+        from ui_style import connection_palette, connection_dialog_qss
+        self._connection_palette = connection_palette(self, self.colors)
+        self.setStyleSheet(connection_dialog_qss(self._connection_palette))
 
     def refresh_profiles(self):
         self.profile_list.blockSignals(True)
@@ -292,7 +229,7 @@ class ConnectionProfilesDialog(QDialog):
         ):
             item = QListWidgetItem(profile["name"])
             from icons import lucide_icon
-            item.setIcon(lucide_icon("server", "#00FFFF"))
+            item.setIcon(lucide_icon("server", self._connection_palette["accent"]))
 
             item.setData(
                 Qt.ItemDataRole.UserRole,
