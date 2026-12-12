@@ -62,9 +62,15 @@ class MessageBoxStyleFilter(QObject):
 
         palette = connection_palette(msg, themes.current_diff_colors)
 
-        if msg.icon() == QMessageBox.Icon.Information:
+        # Informazione e domanda nel colore del tema.
+        # Avviso ed errore mantengono i colori originali.
+        themed_icon = {
+            QMessageBox.Icon.Information: "info",
+            QMessageBox.Icon.Question: "circle-help",
+        }.get(msg.icon())
+        if themed_icon:
             msg.setIconPixmap(
-                lucide_icon("info", palette["accent"]).pixmap(48, 48)
+                lucide_icon(themed_icon, palette["accent"]).pixmap(48, 48)
             )
 
         screen = msg.screen() or QApplication.primaryScreen()

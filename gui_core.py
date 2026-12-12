@@ -635,7 +635,8 @@ class PatchManagerCoreMixin:
             ("GitHub - speedy005", "https://github.com/speedy005/oscam_patch_manager_new"),
             ("GitHub - mr-unix01", "https://github.com/mr-unix01/oscam_patch_manager_new"),
         ):
-            link = QLabel(f'<a style="color:#8AB4F8;" href="{url}">{name}</a>')
+            link_color = info_palette["accent"]
+            link = QLabel(f'<a style="color:{link_color};" href="{url}">{name}</a>')
             link.setOpenExternalLinks(True)
             link.setStyleSheet("background: transparent;")
             source_layout.addWidget(link)
@@ -736,9 +737,9 @@ class PatchManagerCoreMixin:
         # 2. Dynamische Schriftgrößen berechnen
         dynamic_size = max(10, int(self.width() / 90))
 
-        button_font = QFont(
-            "Arial", dynamic_size, QFont.Weight.Bold
-        )
+        button_font = QFont(QApplication.font())
+        button_font.setPointSize(dynamic_size)
+        button_font.setBold(True)
         label_font = QFont(
             "Arial", max(9, dynamic_size - 1)
         )

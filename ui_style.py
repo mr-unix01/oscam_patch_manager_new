@@ -575,7 +575,7 @@ def connection_dialog_qss(p):
         QCheckBox::indicator:checked {{
             background-color: {accent};
             border: 1px solid {accent};
-            image: url(:/qt-project.org/styles/commonstyle/images/checkboxchecked-16.png);
+            image: url(assets/checkbox-check.svg);
         }}
         QCheckBox::indicator:hover {{
             border-color: {accent};

@@ -2983,9 +2983,9 @@ class PatchManagerGUI(
         # 2. Dynamische Schriftgrößen berechnen
         dynamic_size = max(10, min(14, int(self.width() / 140)))
 
-        button_font = QFont(
-            "Arial", dynamic_size, QFont.Weight.Bold
-        )
+        button_font = QFont(QApplication.font())
+        button_font.setPointSize(dynamic_size)
+        button_font.setBold(True)
         label_font = QFont(
             "Arial", max(9, dynamic_size - 1)
         )

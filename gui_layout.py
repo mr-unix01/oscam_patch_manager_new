@@ -130,7 +130,8 @@ class PatchManagerLayoutMixin:
 
                 if text:
                     btn.setToolTip(btn.toolTip() or text)
-                    font = QFont(btn.font())
+                    font = QFont(QApplication.font())
+                    font.setPointSize(btn.font().pointSize())
                     font.setBold(True)
                     available = max(45, btn.contentsRect().width() - 16)
                     if btn.width() <= 1:
@@ -322,7 +323,10 @@ class PatchManagerLayoutMixin:
             button = getattr(self, name, None)
             if button is None:
                 continue
-            button.setFont(QFont("Segoe UI", font_size, QFont.Weight.Bold))
+            font = QFont(QApplication.font())
+            font.setPointSize(font_size)
+            font.setBold(True)
+            button.setFont(font)
             if name != "info_button":
                 button.setMinimumHeight(30 if compact else 40)
                 if name == "oscam_source_button":
