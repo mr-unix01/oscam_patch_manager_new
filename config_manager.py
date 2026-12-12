@@ -402,6 +402,24 @@ def load_config(gui_instance=None):
             cfg["EMUREPO"] = CORRECT_URL
             needs_save = True
 
+        # Associa il ramo al repository attivo anche dopo il riavvio.
+        repository = cfg["EMUREPO"].strip().lower().rstrip("/")
+        if repository.endswith(".git"):
+            repository = repository[:-4]
+
+        branches = {
+            "https://github.com/oscam-mirror/oscam-emu": "master",
+            "https://github.com/speedy005/oscam-emu": "emu-802",
+        }
+
+        branch = branches.get(
+            repository, cfg.get("emu_repo_branch") or "master"
+        )
+
+        if cfg.get("emu_repo_branch") != branch:
+            cfg["emu_repo_branch"] = branch
+            needs_save = True
+
         if cfg.get("language") != "it":
             cfg["language"] = "it"
             needs_save = True
@@ -429,6 +447,8 @@ def load_config(gui_instance=None):
             # ERZWUNGEN: Wir befüllen die Instanz-Config als ALLERERSTES,
             # damit update_ui_texts beim Zeichnen sofort darauf zugreifen kann!
             gui_instance.current_config = cfg
+            gui_instance.selected_emu_repo_url = cfg["EMUREPO"]
+            gui_instance.selected_emu_repo_branch = cfg["emu_repo_branch"]
             gui_instance.S3_PATH = cfg["s3_custom_path"]
             gui_instance.NCAM_PATH = cfg["ncam_custom_path"]
             gui_instance.S4_PATH = cfg["s4_custom_path"]

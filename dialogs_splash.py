@@ -96,6 +96,7 @@ REQUIRED_PACKAGES = {
     "packaging": "packaging",
     "psutil": "psutil",
     "urllib3": "urllib3",
+    "cryptography": "cryptography",
 }
 
 
@@ -842,7 +843,7 @@ class SplashBootstrapWorker(QThread):
                             process.kill()
                             process.wait()
 
-                        return -1, "", "Abgebrochen"
+                        return -1, "", "Operazione annullata"
 
                     if time.monotonic() - started > timeout:
                         process.kill()
@@ -879,7 +880,7 @@ class SplashBootstrapWorker(QThread):
     def run(self):
         try:
             if self.cancel_requested:
-                self.completed.emit(False, "Abgebrochen")
+                self.completed.emit(False, "Operazione annullata")
                 return
 
             self.progress_changed.emit(5)
@@ -897,7 +898,7 @@ class SplashBootstrapWorker(QThread):
 
             for package, import_name in REQUIRED_PACKAGES.items():
                 if self.cancel_requested:
-                    self.completed.emit(False, "Abgebrochen")
+                    self.completed.emit(False, "Operazione annullata")
                     return
 
                 try:
@@ -917,7 +918,7 @@ class SplashBootstrapWorker(QThread):
             self.progress_changed.emit(20)
 
             if self.cancel_requested:
-                self.completed.emit(False, "Abgebrochen")
+                self.completed.emit(False, "Operazione annullata")
                 return
 
             if not missing:
@@ -925,10 +926,25 @@ class SplashBootstrapWorker(QThread):
                 self.completed.emit(True, "ready")
                 return
 
+            installed_any = False
             for index, package in enumerate(missing):
                 if self.cancel_requested:
-                    self.completed.emit(False, "Abgebrochen")
+                    self.completed.emit(False, "Operazione annullata")
                     return
+
+                if package == "cryptography":
+                    import sysconfig
+
+                    marker = Path(
+                        sysconfig.get_path("stdlib")
+                    ) / "EXTERNALLY-MANAGED"
+
+                    if sys.prefix == sys.base_prefix and marker.is_file():
+                        self.status_changed.emit(
+                            "PYTHON PROTETTO DAL SISTEMA - "
+                            "INSTALLAZIONE CRYPTOGRAPHY NON ESEGUITA"
+                        )
+                        continue
 
                 self.status_changed.emit(
                     f"INSTALLAZIONE DI {package.upper()} ..."
@@ -944,8 +960,14 @@ class SplashBootstrapWorker(QThread):
                 ])
 
                 if self.cancel_requested:
-                    self.completed.emit(False, "Abgebrochen")
+                    self.completed.emit(False, "Operazione annullata")
                     return
+
+                if code != 0 and package == "cryptography":
+                    self.status_changed.emit(
+                        "CRYPTOGRAPHY NON DISPONIBILE - LIVE AUTO-FIX LIMITATO"
+                    )
+                    continue
 
                 if code != 0:
                     details = (stderr or stdout or "").strip()
@@ -958,13 +980,16 @@ class SplashBootstrapWorker(QThread):
                     )
                     return
 
+                installed_any = True
                 progress = 20 + int(
                     75 * (index + 1) / len(missing)
                 )
                 self.progress_changed.emit(progress)
 
             self.progress_changed.emit(100)
-            self.completed.emit(True, "restart")
+            self.completed.emit(
+                True, "restart" if installed_any else "ready"
+            )
 
         except Exception as exc:
             self.completed.emit(
@@ -2353,7 +2378,7 @@ class CinematicMatrixSplash(QWidget):
             return
 
         if not success:
-            if result == "Abgebrochen":
+            if result == "Operazione annullata":
                 self.finish()
                 return
 

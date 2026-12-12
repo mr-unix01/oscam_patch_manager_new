@@ -1,0 +1,3 @@
+# Preserva i byte originali delle regole firmate Ed25519.
+autofix/rules.json -text
+autofix/rules.sig -text

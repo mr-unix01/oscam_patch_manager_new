@@ -2840,9 +2840,19 @@ class PatchManagerGUI(
         # emu_repo_url aus der geladenen Config zurückfallen.
         self.EMUREPO = new_url
         self.selected_emu_repo_url = new_url
-        self.selected_emu_repo_branch = str(
-            getattr(self, "selected_emu_repo_branch", "master") or "master"
-        ).strip() or "master"
+        # Associa il ramo predefinito al repository selezionato.
+        repository = new_url.lower().rstrip("/")
+        if repository.endswith(".git"):
+            repository = repository[:-4]
+
+        branches = {
+            "https://github.com/oscam-mirror/oscam-emu": "master",
+            "https://github.com/speedy005/oscam-emu": "emu-802",
+        }
+
+        self.selected_emu_repo_branch = branches.get(
+            repository, "master"
+        )
 
         # Eine OSCam-Emu-Revision gehört immer zu genau EINEM Repository.
         # Wird über "Repo URL" das Repository gewechselt, darf eine zuvor
@@ -2859,6 +2869,7 @@ class PatchManagerGUI(
         if hasattr(self,"cfg"):
             self.cfg["EMUREPO"]=new_url
             self.cfg["emu_repo_url"]=new_url
+            self.cfg["emu_repo_branch"] = self.selected_emu_repo_branch
             saver=globals().get("save_config")
             if callable(saver):
                 saver(self.cfg,gui_instance=self)
@@ -5152,8 +5163,7 @@ class PatchManagerGUI(
 
             dialog = QDialog(self)
             dialog.setWindowTitle("Automazione delle patch")
-            dialog.setMinimumSize(700, 340)
-            dialog.resize(700, 340)
+            dialog.setMinimumSize(700, 420)
 
             # Migliora la leggibilità della finestra.
             dialog.setStyleSheet("""
@@ -5271,6 +5281,10 @@ class PatchManagerGUI(
             buttons.accepted.connect(dialog.accept)
             buttons.rejected.connect(dialog.reject)
             layout.addWidget(buttons)
+
+            # Adatta la finestra alle dimensioni effettive del contenuto.
+            layout.activate()
+            dialog.adjustSize()
 
             if dialog.exec() == QDialog.DialogCode.Accepted:
                 enabled = auto_fix.isChecked()

@@ -97,6 +97,7 @@ REQUIRED_PACKAGES = [
     "packaging",
     "psutil",
     "urllib3",
+    "cryptography",
 ]
 
 REQUIRED_TOOLS = [
@@ -195,6 +196,10 @@ def install_python_packages():
     for p in REQUIRED_PACKAGES:
         if importlib.util.find_spec(p) is None:
             missing.append(p)
+
+    if "cryptography" in missing:
+        missing.remove("cryptography")
+        print("[AVVISO] Cryptography non disponibile: Live Auto-Fix limitato.")
 
     if not missing:
         return
@@ -415,6 +420,11 @@ def ensure_dependencies():
     global HAS_SOUND_SUPPORT
 
     missing = [p for p in REQUIRED_PACKAGES if importlib.util.find_spec(p) is None]
+
+    if "cryptography" in missing:
+        missing.remove("cryptography")
+        print("[AVVISO] Cryptography non disponibile: Live Auto-Fix limitato.")
+
     if missing:
         print("Pacchetti Python mancanti:", missing)
         subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "pip"])

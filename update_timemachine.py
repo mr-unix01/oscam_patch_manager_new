@@ -513,7 +513,7 @@ class UpdateTimeMachineDialog(QDialog):
                     f"• {job[0]}" for job in jobs[:15]
                 )
                 if len(jobs) > 15:
-                    names += f"\n… und {len(jobs) - 15} weitere"
+                    names += f"\n… e altri {len(jobs) - 15} file"
 
                 question = self.tr(
                     "Folgende Dateien werden wiederhergestellt:\n\n",
@@ -579,7 +579,7 @@ class UpdateTimeMachineDialog(QDialog):
 
                         with zipfile.ZipFile(temp_safety, "r") as check:
                             if check.testzip() is not None:
-                                raise RuntimeError("Sicherheitskopie ist beschädigt.")
+                                raise RuntimeError("La copia di sicurezza è danneggiata.")
 
                         os.replace(temp_safety, safety_path)
                     except Exception:
@@ -648,9 +648,9 @@ class UpdateTimeMachineDialog(QDialog):
                         "Restore failed. "
                     ) + str(__import__("sys").exc_info()[1])
                     if rollback_errors:
-                        detail += "\nRollback-Fehler: " + "; ".join(rollback_errors)
+                        detail += "\nErrore durante il ripristino: " + "; ".join(rollback_errors)
                     if safety_path:
-                        detail += f"\nSicherheitskopie: {safety_path}"
+                        detail += f"\nCopia di sicurezza: {safety_path}"
                     raise RuntimeError(detail)
 
                 QMessageBox.information(
@@ -660,7 +660,7 @@ class UpdateTimeMachineDialog(QDialog):
                         f"{len(jobs)} Datei(en) wurden wiederhergestellt.",
                         ((f"{len(jobs)} file ripristinati.") if self.language == "it" else (f"{len(jobs)} file(s) were restored."))
                     ) + (
-                        f"\n\nSicherheitskopie:\n{safety_path}"
+                        f"\n\nCopia di sicurezza:\n{safety_path}"
                         if safety_path else ""
                     )
                 )

@@ -1224,14 +1224,8 @@ class PatchManagerLayoutMixin:
                 btn = getattr(self, "buttons", {}).get(button_key)
 
                 if btn is not None:
-                    if btn.property("patch_original_style") is None:
-                        btn.setProperty(
-                            "patch_original_style", btn.styleSheet()
-                        )
-
-                    btn.setStyleSheet(
-                        btn.property("patch_original_style")
-                    )
+                    btn.setProperty("patch_result", "")
+                    self.apply_global_button_style()
 
                 worker = _PatchCreateWorker(self, create_patch)
                 worker.failed.connect(
@@ -1246,20 +1240,13 @@ class PatchManagerLayoutMixin:
                     )
                 )
                 def _patch_create_done(_result):
-                    # Il colore rappresenta il risultato effettivo.
+                    # Memorizza il risultato indipendentemente dal tema.
                     if btn is not None:
-                        color = "#16803C" if _result is True else "#B91C1C"
-
-                        btn.setStyleSheet(
-                            btn.property("patch_original_style")
-                            + f"""
-                            QPushButton {{
-                                background-color: {color};
-                                color: #FFFFFF;
-                                border: 1px solid {color};
-                            }}
-                            """
+                        btn.setProperty(
+                            "patch_result",
+                            "success" if _result is True else "error"
                         )
+                        self.apply_global_button_style()
 
                     if _result is not True:
                         pbar = getattr(self, "progress_bar", None)

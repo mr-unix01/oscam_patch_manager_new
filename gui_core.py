@@ -238,6 +238,21 @@ class PatchManagerCoreMixin:
                         QToolTip {{ color: {fg}; background-color: {bg};
                             border: 2px solid {fg}; padding: 5px; }}
                     """)
+                # Conserva il colore dell'esito senza modificare i bordi.
+                result = btn.property("patch_result")
+                if result in ("success", "error"):
+                    color = "#16803C" if result == "success" else "#B91C1C"
+
+                    btn.setStyleSheet(
+                        btn.styleSheet()
+                        + f"""
+                        QPushButton, QPushButton:hover, QPushButton:pressed {{
+                            background-color: {color};
+                            color: #FFFFFF;
+                        }}
+                        """
+                    )
+
                 if getattr(self, "_laptop_compact", False):
                     parent = btn.parentWidget()
                     while parent is not None:
@@ -1803,6 +1818,20 @@ class PatchManagerCoreMixin:
                         )
 
 
+                    # Determina il ramo del repository selezionato.
+                    repository = selected_url.lower().rstrip("/")
+                    if repository.endswith(".git"):
+                        repository = repository[:-4]
+
+                    branches = {
+                        "https://github.com/oscam-mirror/oscam-emu": "master",
+                        "https://github.com/speedy005/oscam-emu": "emu-802",
+                    }
+
+                    selected_branch = branches.get(
+                        repository, emu_branch
+                    )
+
                     remote_ref = "refs/remotes/revision-picker/emu"
 
                     
@@ -1811,7 +1840,7 @@ class PatchManagerCoreMixin:
                             "fetch",
                             "--force",
                             selected_url,
-                            f"+refs/heads/{emu_branch}:{remote_ref}",
+                            f"+refs/heads/{selected_branch}:{remote_ref}",
                         ],
                         timeout=1200,
                     )
@@ -1911,26 +1940,26 @@ class PatchManagerCoreMixin:
                 )
                 return False
 
-            # Manuell eingegebene SHA bei Bedarf direkt vom aktiven OSCam-Emu-Remote holen.
-            local_selected = git_run(
-                ["rev-parse", "--verify", selected + "^{commit}"],
-                check=False,
-                timeout=60,
+            # Verifica la revisione presso il repository selezionato.
+            git_run(
+                ["fetch", selected_emu_url, selected],
+                timeout=1200,
             )
 
-            
-            if local_selected != selected:
-                git_run(
-                    ["fetch", selected_emu_url, selected],
-                    timeout=1200,
-                )
+            local_selected = git_run(
+                ["rev-parse", "--verify", selected + "^{commit}"],
+                timeout=60,
+            ).strip()
 
+            fetched_commit = git_run(
+                ["rev-parse", "--verify", "FETCH_HEAD^{commit}"],
+                timeout=60,
+            ).strip()
 
-            if local_selected != selected:
+            if local_selected != selected or fetched_commit != selected:
                 raise RuntimeError(
-                    "Der gewünschte OSCam-Emu-Commit konnte nicht aus dem Repository geladen werden."
-                    if is_de else
-                    "Impossibile scaricare il commit OSCam-Emu richiesto dal repository."
+                    "Impossibile verificare la revisione "
+                    "presso il repository OSCam-Emu selezionato."
                 )
 
             # Exakt diesen Commit auschecken.

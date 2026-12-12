@@ -1732,3 +1732,5 @@ TEXTS["it"].update({
     "open_temp_repo_button": "Streamboard temp.",
     "repo_url_button": "URL OSCam Emu",
 })
+
+TEXTS["it"]["update_found"] = "Aggiornamento disponibile: {current} → {latest}"

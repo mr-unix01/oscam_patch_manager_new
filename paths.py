@@ -13,7 +13,7 @@ from datetime import datetime
 # APP CONFIG
 # ============================================================
 
-APP_VERSION = "2.2.37"
+APP_VERSION = "2.2.38"
 
 # ============================================================
 # PLUGIN / WORKING DIRECTORY

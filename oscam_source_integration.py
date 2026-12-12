@@ -233,195 +233,232 @@ def _merge_trees(repo_dir, git, ours, theirs, options=()):
         name = path.decode("utf-8", errors="replace")
         if name not in conflicts:
             conflicts.append(name)
-        if name not in verified_rules or stage in stages:
+
+        file_stages = stages.setdefault(name, {})
+
+        if stage in file_stages:
             raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
-        stages[stage] = (mode, oid)
+
+        file_stages[stage] = (mode, oid)
         i += 1
 
-    if (i >= len(fields) or set(stages) != {b"1", b"2", b"3"}
-            or len(conflicts) != 1):
+    if i >= len(fields) or not conflicts:
         raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
 
-    resolved_file = conflicts[0]
+    missing_rules = [
+        name for name in conflicts
+        if name not in verified_rules
+    ]
 
-    # Accetta soltanto un conflitto di contenuto; rifiuta modifiche/cancellazioni,
-    # add/add, rinomine, conflitti di tipo e ogni altro messaggio inatteso.
+    if missing_rules:
+        raise IntegrationError(
+            _conflict_message(conflicts, stdout, stderr)
+            + "\nRegole Auto-Fix mancanti: "
+            + ", ".join(missing_rules)
+        )
+
+    for name in conflicts:
+
+        if set(stages[name]) != {b"1", b"2", b"3"}:
+            raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
+    # Verifica tutti i conflitti prima di iniziare la risoluzione.
     i += 1
-    content_conflicts = 0
+    content_conflicts = set()
+
     while i < len(fields) and fields[i]:
         if i + 3 >= len(fields) or fields[i] != b"1":
             raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
         path = fields[i + 1]
         kind = fields[i + 2]
-        if kind == b"CONFLICT (contents)" and path == resolved_file.encode("utf-8"):
-            content_conflicts += 1
+
+        if kind == b"CONFLICT (contents)":
+            if path not in {name.encode("utf-8") for name in conflicts}:
+                raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
+            if path in content_conflicts:
+                raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
+            content_conflicts.add(path)
+
         elif kind != b"Auto-merging":
             raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
         i += 4
-    if content_conflicts != 1 or fields[i:] != [b""]:
+
+    if (content_conflicts != {name.encode("utf-8") for name in conflicts}
+            or fields[i:] != [b""]):
         raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
 
-    # Tutti e tre gli stadi devono essere blob regolari con lo stesso modo,
-    # una sola definizione CS_VERSION e nessun marcatore di conflitto preesistente.
-    modes = {mode for mode, _ in stages.values()}
-    if len(modes) != 1 or not modes <= {b"100644", b"100755"}:
-        raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
-    versions = {}
-    originals = {}
+    all_stages = stages
+    updates = []
+    notes = []
 
-    for stage, (_, oid) in stages.items():
-        original = _git_bytes(
-            git, repo_dir, "cat-file", "blob",
-            oid.decode("ascii")
-        )
+    for resolved_file in conflicts:
+        stages = all_stages[resolved_file]
 
-        if original.returncode or re.search(
-            rb"^(<<<<<<<|=======|>>>>>>>|\|\|\|\|\|\|\|)",
-            original.stdout,
-            re.MULTILINE
-        ):
-            raise IntegrationError(
-                _conflict_message(conflicts, stdout, stderr)
+        # Tutti e tre gli stadi devono essere blob regolari con lo stesso modo,
+        # una sola definizione CS_VERSION e nessun marcatore di conflitto preesistente.
+        modes = {mode for mode, _ in stages.values()}
+        if len(modes) != 1 or not modes <= {b"100644", b"100755"}:
+            raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+        versions = {}
+        originals = {}
+
+        for stage, (_, oid) in stages.items():
+            original = _git_bytes(
+                git, repo_dir, "cat-file", "blob",
+                oid.decode("ascii")
             )
 
-        originals[stage] = original.stdout
-
-        if resolved_file == "globals.h":
-            definitions = [
-                line for line in original.stdout.splitlines(keepends=True)
-                if _VERSION_DEFINE.fullmatch(line)
-            ]
-
-            if len(definitions) != 1:
+            if original.returncode or re.search(
+                rb"^(<<<<<<<|=======|>>>>>>>|\|\|\|\|\|\|\|)",
+                original.stdout,
+                re.MULTILINE
+            ):
                 raise IntegrationError(
                     _conflict_message(conflicts, stdout, stderr)
                 )
 
-            versions[stage] = definitions[0]
+            originals[stage] = original.stdout
 
-    blob = _git_bytes(
-        git, repo_dir, "cat-file", "blob",
-        tree + ":" + resolved_file
-    )
+            if resolved_file == "globals.h":
+                definitions = [
+                    line for line in original.stdout.splitlines(keepends=True)
+                    if _VERSION_DEFINE.fullmatch(line)
+                ]
 
-    if blob.returncode:
-        raise IntegrationError(
-            _conflict_message(conflicts, stdout, stderr)
+                if len(definitions) != 1:
+                    raise IntegrationError(
+                        _conflict_message(conflicts, stdout, stderr)
+                    )
+
+                versions[stage] = definitions[0]
+
+        blob = _git_bytes(
+            git, repo_dir, "cat-file", "blob",
+            tree + ":" + resolved_file
         )
 
-    if resolved_file == "globals.h":
-        resolved = _resolve_version_conflict(blob.stdout)
-
-        if resolved is None:
+        if blob.returncode:
             raise IntegrationError(
                 _conflict_message(conflicts, stdout, stderr)
             )
 
-        content, version = resolved
+        if resolved_file == "globals.h":
+            resolved = _resolve_version_conflict(blob.stdout)
 
-        definitions = [
-            line for line in content.splitlines(keepends=True)
-            if _VERSION_DEFINE.fullmatch(line)
-        ]
+            if resolved is None:
+                raise IntegrationError(
+                    _conflict_message(conflicts, stdout, stderr)
+                )
 
-        if definitions != [versions[b"3"]]:
+            content, version = resolved
+
+            definitions = [
+                line for line in content.splitlines(keepends=True)
+                if _VERSION_DEFINE.fullmatch(line)
+            ]
+
+            if definitions != [versions[b"3"]]:
+                raise IntegrationError(
+                    _conflict_message(conflicts, stdout, stderr)
+                )
+
+            note = (
+                "Conflitto CS_VERSION risolto con la versione "
+                "Streamboard (" + version + ")."
+            )
+
+        elif resolved_file == "module-webif.c":
+            # Verifica il contesto nei tre stadi Git.
+            # Non dipende dalla revisione o dall'impronta del file completo.
+            def reader_signature(data):
+                marker = b"static char *send_oscam_reader_config("
+
+                if data.count(marker) != 1:
+                    return None
+
+                begin = data.index(marker)
+                finish = data.find(b"\nstatic ", begin + 1)
+
+                if finish < 0:
+                    return None
+
+                section = data[begin:finish]
+
+                save = b"if(write_server() != 0)"
+                standard = b"if(is_network_reader(rdr))"
+                emu = b"if(is_network_reader(rdr) || rdr->typ == R_EMU)"
+
+                condition = emu if emu in section else standard
+
+                return (
+                    section.count(save),
+                    section.count(standard),
+                    section.count(emu),
+                    section.find(save) < section.find(condition),
+                )
+
+            expected = {
+                b"1": (1, 1, 0, False),
+                b"2": (1, 0, 1, False),
+                b"3": (1, 1, 0, True),
+            }
+
+            if any(
+                reader_signature(originals[stage]) != signature
+                for stage, signature in expected.items()
+            ):
+                raise IntegrationError(
+                    _conflict_message(conflicts, stdout, stderr)
+                )
+
+            content = _resolve_webif_conflict(blob.stdout)
+
+            if content is None or reader_signature(content) != (1, 0, 1, True):
+                raise IntegrationError(
+                    _conflict_message(conflicts, stdout, stderr)
+                )
+
+            note = (
+                "Conflitto WebIF risolto: salvataggio della "
+                "configurazione e riavvio EMU preservati."
+            )
+
+        else:
             raise IntegrationError(
                 _conflict_message(conflicts, stdout, stderr)
             )
 
-        note = (
-            "Conflitto CS_VERSION risolto con la versione "
-            "Streamboard (" + version + ")."
+        entry = _git_bytes(
+            git, repo_dir, "ls-tree", tree, "--", resolved_file
+        ).stdout.decode("utf-8", errors="replace").split()
+        mode = entry[0] if entry else ""
+
+        if mode.encode("ascii") not in modes:
+            raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
+        stored = _git_bytes(
+            git, repo_dir, "hash-object", "-w", "--stdin", data=content
         )
+        new_blob = stored.stdout.decode("ascii", errors="replace").strip()
 
-    elif resolved_file == "module-webif.c":
-        # Verifica il contesto nei tre stadi Git.
-        # Non dipende dalla revisione o dall'impronta del file completo.
-        def reader_signature(data):
-            marker = b"static char *send_oscam_reader_config("
+        if stored.returncode or not _SHA.fullmatch(new_blob):
+            raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
 
-            if data.count(marker) != 1:
-                return None
-
-            begin = data.index(marker)
-            finish = data.find(b"\nstatic ", begin + 1)
-
-            if finish < 0:
-                return None
-
-            section = data[begin:finish]
-
-            save = b"if(write_server() != 0)"
-            standard = b"if(is_network_reader(rdr))"
-            emu = b"if(is_network_reader(rdr) || rdr->typ == R_EMU)"
-
-            condition = emu if emu in section else standard
-
-            return (
-                section.count(save),
-                section.count(standard),
-                section.count(emu),
-                section.find(save) < section.find(condition),
-            )
-
-        expected = {
-            b"1": (1, 1, 0, False),
-            b"2": (1, 0, 1, False),
-            b"3": (1, 1, 0, True),
-        }
-
-        if any(
-            reader_signature(originals[stage]) != signature
-            for stage, signature in expected.items()
-        ):
-            raise IntegrationError(
-                _conflict_message(conflicts, stdout, stderr)
-            )
-
-        content = _resolve_webif_conflict(blob.stdout)
-
-        if content is None or reader_signature(content) != (1, 0, 1, True):
-            raise IntegrationError(
-                _conflict_message(conflicts, stdout, stderr)
-            )
-
-        note = (
-            "Conflitto WebIF risolto: salvataggio della "
-            "configurazione e riavvio EMU preservati."
+        updates.append(
+            ("update-index", "--cacheinfo",
+             mode + "," + new_blob + "," + resolved_file)
         )
-
-    else:
-        raise IntegrationError(
-            _conflict_message(conflicts, stdout, stderr)
-        )
-
-    entry = _git_bytes(
-        git, repo_dir, "ls-tree", tree, "--", resolved_file
-    ).stdout.decode("utf-8", errors="replace").split()
-    mode = entry[0] if entry else ""
-
-    if mode not in ("100644", "100755"):
-        raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
-
-    stored = _git_bytes(
-        git, repo_dir, "hash-object", "-w", "--stdin", data=content
-    )
-    new_blob = stored.stdout.decode("ascii", errors="replace").strip()
-
-    if stored.returncode or not _SHA.fullmatch(new_blob):
-        raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+        notes.append(resolved_file + ": " + note)
 
     with tempfile.TemporaryDirectory(prefix="oscam_integrazione_") as temp:
         env = dict(os.environ)
         env["GIT_INDEX_FILE"] = os.path.join(temp, "index")
 
-        for args in (
-            ("read-tree", tree),
-            (
-                "update-index", "--cacheinfo",
-                mode + "," + new_blob + "," + resolved_file
-            ),
-        ):
+        for args in [("read-tree", tree), *updates]:
             step = _git_bytes(git, repo_dir, *args, env=env)
             if step.returncode:
                 raise IntegrationError(
@@ -435,16 +472,19 @@ def _merge_trees(repo_dir, git, ours, theirs, options=()):
     if written.returncode or not _SHA.fullmatch(new_tree):
         raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
 
-    changed = _git_bytes(
+    comparison = _git_bytes(
         git, repo_dir, "diff-tree", "-r", "--name-only", tree, new_tree
-    ).stdout.decode("utf-8", errors="replace").split()
+    )
 
-    if changed != [resolved_file]:
+    if comparison.returncode:
         raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
 
-    return new_tree, [
-        resolved_file + ": " + note
-    ]
+    changed = comparison.stdout.decode("utf-8", errors="replace").split()
+
+    if sorted(changed) != sorted(conflicts):
+        raise IntegrationError(_conflict_message(conflicts, stdout, stderr))
+
+    return new_tree, notes
 
 
 

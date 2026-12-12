@@ -3400,7 +3400,7 @@ class PatchManagerPatchMixin:
         from PyQt6.QtWidgets import QMessageBox
 
         is_de = str(getattr(self, "LANG", "de")).lower()[:2] == "de"
-        current = getattr(self, "NCAM_PATCH_PATH", "") or getattr(self, "OLD_PATCH_DIR", os.getcwd())
+        current = self.cfg.get("ncam_patch_path", "") or getattr(self, "NCAM_PATCH_PATH", "") or getattr(self, "OLD_PATCH_DIR", os.getcwd())
         title = "Seleziona cartella patch S3-NCam-Bonecrew" if is_de else "Seleziona cartella patch S3-NCam-Bonecrew"
         directory = QFileDialog.getExistingDirectory(self, title, current)
         if not directory:
@@ -3427,7 +3427,7 @@ class PatchManagerPatchMixin:
         from PyQt6.QtWidgets import QMessageBox
 
         is_de = str(getattr(self, "LANG", "de")).lower()[:2] == "de"
-        current = getattr(self, "S4_PATCH_PATH", "") or getattr(self, "OLD_PATCH_DIR", os.getcwd())
+        current = self.cfg.get("s4_patch_path", "") or getattr(self, "S4_PATCH_PATH", "") or getattr(self, "OLD_PATCH_DIR", os.getcwd())
         title = "Seleziona cartella patch S4" if is_de else "Seleziona cartella patch S4"
         directory = QFileDialog.getExistingDirectory(self, title, current)
         if not directory:

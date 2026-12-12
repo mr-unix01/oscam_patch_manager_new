@@ -3235,6 +3235,21 @@ def create_patch(
             except Exception:
                 pass
 
+        # Ripristina il ramo corretto in base al repository attivo.
+        repository = emu_repo_url.lower().rstrip("/")
+        if repository.endswith(".git"):
+            repository = repository[:-4]
+
+        branches = {
+            "https://github.com/oscam-mirror/oscam-emu": "master",
+            "https://github.com/speedy005/oscam-emu": "emu-802",
+        }
+
+        emu_repo_branch = branches.get(repository, emu_repo_branch)
+
+        if gui_instance is not None:
+            gui_instance.selected_emu_repo_branch = emu_repo_branch
+
         log(tr(
             "log_selected_emu_repo_url",
             "[GIT] URL del repository OSCam-Emu selezionato:",
