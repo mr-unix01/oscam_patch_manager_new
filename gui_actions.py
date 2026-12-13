@@ -6,6 +6,13 @@ are imported from gui_support to keep behavior consistent across modules.
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
 
 
+from update_security import (
+    download_verified_update,
+    latest_release_version,
+    version_tuple,
+)
+
+
 class PatchManagerActionsMixin:
     """Patch Manager Actions"""
 
@@ -1091,6 +1098,34 @@ class PatchManagerActionsMixin:
         # --------------------------------------------------
         # 5. Dauerhaftes Backup sicher erstellen
         # --------------------------------------------------
+        # Verifica crittografica prima di modificare backup e file.
+        try:
+            from paths import APP_VERSION
+
+            installed_version = (project_dir / "version.txt").read_text(
+                encoding="utf-8"
+            ).strip()
+
+            current_version = max(
+                APP_VERSION, installed_version, key=version_tuple
+            )
+
+            update_progress(5, "Download e verifica della release firmata...")
+
+            package = download_verified_update(
+                latest_version, current_version
+            )
+
+            update_progress(20, "Firma Ed25519 e SHA256 verificati.")
+
+        except Exception as exc:
+            QMessageBox.critical(
+                self,
+                "Aggiornamento bloccato",
+                f"Verifica dell'aggiornamento non riuscita:\n{exc}"
+            )
+            return False
+
         persistent_backup_dir = project_dir / "backup"
         persistent_backup_zip = persistent_backup_dir / "backup.zip"
         backup_temp_zip = None
@@ -1228,11 +1263,6 @@ class PatchManagerActionsMixin:
         # --------------------------------------------------
         backup_dir = Path(tempfile.mkdtemp(prefix="oscam_backup_"))
 
-        download_url = (
-            "https://github.com/mr-unix01/oscam_patch_manager_new/"
-            "archive/refs/heads/italian-translation.zip"
-        )
-
         backup_files = []
         new_files = []
         rollback_errors = []
@@ -1241,21 +1271,7 @@ class PatchManagerActionsMixin:
             # --------------------------------------------------
             # 7. GitHub-Archiv herunterladen
             # --------------------------------------------------
-            update_progress(10, "Scaricamento dei file da GitHub...")
-
-            response = requests.get(
-                download_url,
-                timeout=(15, 120),
-                headers={"Accept": "application/vnd.github+json"},
-            )
-            response.raise_for_status()
-
-            update_progress(20, "Scaricamento completato. Verifica dell’archivio ZIP...")
-
-            # --------------------------------------------------
-            # 8. Archiv prüfen und Update-Dateien ermitteln
-            # --------------------------------------------------
-            with zipfile.ZipFile(BytesIO(response.content), "r") as archive:
+            with zipfile.ZipFile(BytesIO(package), "r") as archive:
                 members = archive.namelist()
 
                 file_members = [
@@ -1969,11 +1985,7 @@ class PatchManagerActionsMixin:
                 print(f"[{level.upper()}] {text}")
 
         try:
-            url = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/italian-translation/version.txt"
-            resp = requests.get(url, timeout=10)
-            resp.raise_for_status()
-
-            latest = resp.text.strip()
+            latest = latest_release_version()
             self.latest_version = latest
 
             if Version(latest) > Version(APP_VERSION):
@@ -1992,10 +2004,7 @@ class PatchManagerActionsMixin:
         try:
             import requests
 
-            url = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/italian-translation/version.txt"
-            resp = requests.get(url, timeout=10)
-            resp.raise_for_status()
-            version = resp.text.strip().lstrip("v")  # "v1.4.7" → "1.4.7"
+            version = latest_release_version()
             self.latest_version = version
 
             self.append_info(
@@ -2116,15 +2125,8 @@ class PatchManagerActionsMixin:
             pbar.setValue(20)
 
         # --- 2. URL & CHECK ---
-        version_url_base = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/refs/heads/italian-translation/version.txt"
-
         try:
-            v_url = f"{version_url_base}?nocache={int(time.time())}"
-            headers = {"User-Agent": "Mozilla/5.0"}
-            resp = requests.get(v_url, headers=headers, timeout=10)
-            resp.raise_for_status()
-
-            latest_str = resp.text.strip().lower().replace("v", "").strip()
+            latest_str = latest_release_version()
             current_str = (
                 globals()
                 .get("APP_VERSION", "3.3.7")
@@ -2242,14 +2244,8 @@ class PatchManagerActionsMixin:
         C_BLUE = "#00ADFF"
         C_LINE = "#808080"
 
-        v_url = "https://raw.githubusercontent.com/mr-unix01/oscam_patch_manager_new/italian-translation/version.txt"
-
         try:
-            # Cache-Busting durch Timestamp
-            resp = requests.get(f"{v_url}?t={int(time.time())}", timeout=5)
-            resp.raise_for_status()
-
-            latest_v = resp.text.strip().lstrip("v")
+            latest_v = latest_release_version()
             current_v = APP_VERSION.strip().lstrip("v")
 
             output = []
