@@ -2048,7 +2048,7 @@ class PatchManagerInstallationMixin:
 
             # --- BC FIX ÜBER DIE GLOBALEN USER-PROFILEDATEIEN ---
             # Startet Terminal exakt wie das funktionierende S3-Menü
-            self.open_terminal(s3_path=ncam_exec, use_sudo=not is_win)
+            self.open_terminal(s3_path=ncam_exec, use_sudo=False)
         else:
             err_msg = f"❌ NCam non trovato in: {ncam_path}"
             if hasattr(self, "info_text") and self.info_text:
