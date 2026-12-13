@@ -5,6 +5,7 @@ tema colore selezionato (bg / fg / hover / active, piu' "accent" opzionale).
 """
 import colorsys
 import re
+from pathlib import Path
 
 from PyQt6.QtGui import QColor, QTextCursor
 from PyQt6.QtWidgets import (
@@ -512,6 +513,10 @@ def connection_palette(dialog, colors):
     )
 
 
+# Percorso assoluto della spunta delle caselle.
+CHECK_ICON = (Path(__file__).resolve().parent / "assets" / "checkbox-check.svg").as_posix()
+
+
 def connection_dialog_qss(p):
     window, panel, text, edge = (
         p[k] for k in ("window", "panel", "text", "edge")
@@ -575,7 +580,7 @@ def connection_dialog_qss(p):
         QCheckBox::indicator:checked {{
             background-color: {accent};
             border: 1px solid {accent};
-            image: url(assets/checkbox-check.svg);
+            image: url("{CHECK_ICON}");
         }}
         QCheckBox::indicator:hover {{
             border-color: {accent};
