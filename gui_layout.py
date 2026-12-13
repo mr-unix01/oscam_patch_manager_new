@@ -131,7 +131,14 @@ class PatchManagerLayoutMixin:
                 if text:
                     btn.setToolTip(btn.toolTip() or text)
                     font = QFont(QApplication.font())
-                    font.setPointSize(btn.font().pointSize())
+                    point_size = btn.font().pointSize()
+                    if point_size <= 0:
+                        pixel_size = btn.font().pixelSize()
+                        if pixel_size > 0:
+                            point_size = round(pixel_size * 72 / btn.logicalDpiY())
+                        else:
+                            point_size = font.pointSize()
+                    font.setPointSize(max(1, point_size))
                     font.setBold(True)
                     available = max(45, btn.contentsRect().width() - 16)
                     if btn.width() <= 1:
