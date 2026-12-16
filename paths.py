@@ -13,7 +13,7 @@ from datetime import datetime
 # APP CONFIG
 # ============================================================
 
-APP_VERSION = "2.2.44"
+APP_VERSION = "2.2.45"
 
 # ============================================================
 # PLUGIN / WORKING DIRECTORY
@@ -353,7 +353,7 @@ def get_selected_stream_repo_url():
     """Read the selected OSCam repository from config.json."""
     try:
         if os.path.isfile(CONFIG_FILE):
-            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                 config = json.load(handle)
 
             if not isinstance(config, dict):

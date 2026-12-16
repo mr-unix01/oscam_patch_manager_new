@@ -43,7 +43,7 @@ def _read_api_config():
     if not CONFIG_FILE.exists():
         return {}
 
-    config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+    config = json.loads(CONFIG_FILE.read_text(encoding="utf-8-sig"))
 
     if not isinstance(config, dict):
         raise ValueError("Invalid config.json")

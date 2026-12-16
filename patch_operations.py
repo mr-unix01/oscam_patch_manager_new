@@ -3191,7 +3191,7 @@ def create_patch(
             try:
                 from paths import CONFIG_FILE
 
-                with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+                with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                     main_cfg = json.load(handle)
 
                 emu_repo_url = str(

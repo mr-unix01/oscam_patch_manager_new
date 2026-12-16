@@ -286,7 +286,7 @@ def load_settings():
     global _SETTINGS_CACHE
     if os.path.exists(CONFIG_FILE):
         try:
-            with open(CONFIG_FILE, "r") as f:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
                 _SETTINGS_CACHE = json.load(f)
         except Exception:
             _SETTINGS_CACHE = {}
@@ -303,7 +303,7 @@ def save_setting(key, value):
 
         if os.path.isfile(CONFIG_FILE):
             try:
-                with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
                     loaded = json.load(f)
                 if isinstance(loaded, dict):
                     current = loaded

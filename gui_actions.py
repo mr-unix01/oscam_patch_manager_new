@@ -1901,7 +1901,7 @@ class PatchManagerActionsMixin:
                 current_cfg = {}
 
                 if os.path.isfile(config_path):
-                    with open(config_path, "r", encoding="utf-8") as f:
+                    with open(config_path, "r", encoding="utf-8-sig") as f:
                         loaded = json.load(f)
                     if isinstance(loaded, dict):
                         current_cfg = loaded

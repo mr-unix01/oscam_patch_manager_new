@@ -418,7 +418,7 @@ class PatchManagerCoreMixin:
             # Nutzt die CONFIG_FILE Konstante aus dem globalen Scope
             config_path = globals().get("CONFIG_FILE", "config.json")
             if os.path.exists(config_path):
-                with open(config_path, "r", encoding="utf-8") as f:
+                with open(config_path, "r", encoding="utf-8-sig") as f:
                     cfg = json.load(f)
 
                 cfg["theme_mode"] = new_mode

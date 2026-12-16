@@ -8,7 +8,7 @@ def sound_effects_enabled():
     config_file = Path(__file__).resolve().parent / "config.json"
 
     try:
-        with config_file.open("r", encoding="utf-8") as handle:
+        with config_file.open("r", encoding="utf-8-sig") as handle:
             config = json.load(handle)
 
         return (

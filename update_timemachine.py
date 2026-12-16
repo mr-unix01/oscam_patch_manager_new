@@ -406,7 +406,7 @@ class UpdateTimeMachineDialog(QDialog):
         }
 
         try:
-            with (project / "config.json").open("r", encoding="utf-8") as f:
+            with (project / "config.json").open("r", encoding="utf-8-sig") as f:
                 config = json.load(f)
             if not isinstance(config, dict):
                 raise ValueError("config.json ist kein JSON-Objekt.")

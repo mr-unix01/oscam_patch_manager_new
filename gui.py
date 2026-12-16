@@ -5541,7 +5541,7 @@ class PatchManagerGUI(
         if not hasattr(self, "current_config") or not self.current_config:
             if os.path.exists(CONFIG_FILE):
                 try:
-                    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                    with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
                         self.current_config = json.load(f)
                     self.cfg = self.current_config
                 except Exception as e:

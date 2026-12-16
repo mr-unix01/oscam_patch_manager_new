@@ -692,7 +692,7 @@ class WeatherWindow(QDialog):
 
     def _load_saved_city(self):
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                 config = json.load(handle)
 
             if isinstance(config, dict):
@@ -706,7 +706,7 @@ class WeatherWindow(QDialog):
     def _load_saved_size(self):
         """Lädt die zuletzt gespeicherte Fenstergröße."""
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                 config = json.load(handle)
 
             if isinstance(config, dict):
@@ -728,7 +728,7 @@ class WeatherWindow(QDialog):
     def _save_window_size(self):
         """Speichert nur die Wetterfenstergröße in der Config."""
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                 config = json.load(handle)
 
             if not isinstance(config, dict):
@@ -747,7 +747,7 @@ class WeatherWindow(QDialog):
     def _save_city_to_config(self, city):
         """Update only weather_city and preserve all other settings."""
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                 config = json.load(handle)
 
             if not isinstance(config, dict):

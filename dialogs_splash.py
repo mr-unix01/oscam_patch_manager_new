@@ -1159,7 +1159,7 @@ class CinematicMatrixSplash(QWidget):
         import json
 
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
                 config = json.load(f)
             saved_lang = config.get("language", "de")
         except (OSError, ValueError, TypeError, AttributeError):

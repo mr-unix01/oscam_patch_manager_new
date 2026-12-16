@@ -968,7 +968,7 @@ class PatchManagerPatchMixin:
         config_file = project_dir / "config.json"
 
         try:
-            with config_file.open("r", encoding="utf-8") as file:
+            with config_file.open("r", encoding="utf-8-sig") as file:
                 config = json.load(file)
 
             for key in (
@@ -1095,7 +1095,7 @@ class PatchManagerPatchMixin:
             # --------------------------------------------------
             # 1. Konfiguration prüfen
             # --------------------------------------------------
-            with config_file.open("r", encoding="utf-8") as file:
+            with config_file.open("r", encoding="utf-8-sig") as file:
                 config = json.load(file)
 
             if not isinstance(config, dict):
