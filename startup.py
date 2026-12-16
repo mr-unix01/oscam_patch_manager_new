@@ -681,7 +681,7 @@ def main():
     # Splash-Einstellungen aus der zentralen config.json laden.
     splash_config = {}
     try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+        with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
             loaded_config = json.load(handle)
         if isinstance(loaded_config, dict):
             splash_config = loaded_config

@@ -23,6 +23,7 @@ from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPolygon, QTextCur
 from PyQt6.QtWidgets import QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame, QGraphicsColorizeEffect, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLayout, QLineEdit, QMessageBox, QProgressBar, QPushButton, QSizePolicy, QSlider, QTextEdit, QVBoxLayout, QWidget, QWidgetItem
 from datetime import datetime, timezone
 
+from git_compat import PATCH_DIFF
 from git_manager import find_git_executable, git_command
 from paths import (
     PATCH_MODIFIER,
@@ -4369,9 +4370,7 @@ def create_patch(
             result = subprocess.run(
                 [
                     git_executable,
-                    "diff",
-                    "--binary",
-                    "--full-index",
+                    *PATCH_DIFF,
                     stream_commit,
                     "--"
                 ],

@@ -58,7 +58,7 @@ def save_config(cfg_updates, gui_instance=None, silent=False):
         current_cfg = {}
         if os.path.exists(CONFIG_FILE):
             try:
-                with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
                     current_cfg = json.load(f)
             except Exception as exc:
                 raise ValueError(
@@ -342,7 +342,7 @@ def load_config(gui_instance=None):
 
     try:
         # --- Config laden ---
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+        with open(CONFIG_FILE, "r", encoding="utf-8-sig") as f:
             cfg = json.load(f)
 
         if isinstance(cfg, dict) and cfg.get("oscam_source") == "speedy Oscan":

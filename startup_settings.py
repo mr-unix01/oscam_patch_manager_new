@@ -36,7 +36,7 @@ class StartupSettingsDialog(QDialog):
 
         self.config = {}
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            with open(CONFIG_FILE, "r", encoding="utf-8-sig") as handle:
                 loaded = json.load(handle)
             if isinstance(loaded, dict):
                 self.config = loaded
@@ -436,7 +436,20 @@ class StartupSettingsDialog(QDialog):
             "splash_sound_profiles": self.sound_profiles,
         }
         try:
-            save_config(updates, silent=True)
+            # save_config intercetta gli errori di scrittura e restituisce False:
+            # senza questo controllo il dialogo annuncerebbe "Salvato" a vuoto.
+            # Il Centro di controllo sta tra il dialogo e la finestra principale: anche
+            # la copia della configurazione in memoria deve conoscere i nuovi valori,
+            # altrimenti il successivo cambio tema riscrive quelli vecchi.
+            owner = self.parentWidget()
+            while owner is not None and not hasattr(owner, "current_config"):
+                owner = owner.parentWidget()
+            if not save_config(updates, gui_instance=owner, silent=True):
+                raise OSError(self._tr(
+                    "Die Konfigurationsdatei konnte nicht geschrieben werden: ",
+                    "The configuration file could not be written: ",
+                    "Impossibile scrivere il file di configurazione: ",
+                ) + str(CONFIG_FILE))
         except Exception as exc:
             QMessageBox.critical(
                 self,

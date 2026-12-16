@@ -1501,7 +1501,7 @@ class PatchManagerSettingsMixin:
 
         if os.path.isfile(config_file):
             try:
-                with open(config_file, "r", encoding="utf-8") as handle:
+                with open(config_file, "r", encoding="utf-8-sig") as handle:
                     loaded_cfg = json.load(handle)
                 if isinstance(loaded_cfg, dict):
                     file_cfg = loaded_cfg

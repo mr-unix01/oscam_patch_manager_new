@@ -911,7 +911,7 @@ class PatchManagerActionsMixin:
         protected_custom_paths = []
 
         try:
-            with config_file.open("r", encoding="utf-8") as file:
+            with config_file.open("r", encoding="utf-8-sig") as file:
                 config = json.load(file)
 
             if not isinstance(config, dict):
