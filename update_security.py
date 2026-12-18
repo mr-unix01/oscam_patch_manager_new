@@ -1,14 +1,93 @@
 """Verifica crittografica degli aggiornamenti del programma."""
 
+import ast
 import hashlib
 import hmac
 import json
 import re
+import stat
+import zipfile
+from io import BytesIO
 
 PUBLIC_KEY = b"""-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAROpm1w57YGEOJ2jxjtUlKpDAaYkfMLN6xarHzdjPFws=
 -----END PUBLIC KEY-----
 """
+
+
+def verify_archive(package, expected_version):
+    """Controlla struttura e versione dello ZIP senza estrarlo."""
+    root = f"oscam-patch-manager-{expected_version}"
+    try:
+        with zipfile.ZipFile(BytesIO(package)) as archive:
+            members = archive.infolist()
+            if len(members) > 10_000 or sum(m.file_size for m in members) > 512 * 1024**2:
+                raise ValueError("Archivio troppo grande.")
+
+            seen = set()
+            paths = {}
+            for member in members:
+                name = member.orig_filename
+                directory = member.is_dir()
+                parts = (name[:-1] if directory else name).split("/")
+                kind = stat.S_IFMT(member.external_attr >> 16)
+                if (
+                    parts[0] != root
+                    or (len(parts) == 1 and not directory)
+                    or any(
+                        part in ("", ".", "..")
+                        or part.endswith((".", " "))
+                        or any(ord(c) < 32 or c in '\\/:*?"<>|' for c in part)
+                        or re.fullmatch(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", part, re.I)
+                        for part in parts
+                    )
+                    or kind not in (0, stat.S_IFDIR if directory else stat.S_IFREG)
+                    or member.flag_bits & 1
+                ):
+                    raise ValueError(f"Elemento ZIP non sicuro: {name!r}")
+
+                canonical = tuple(part.casefold() for part in parts)
+                if canonical in seen:
+                    raise ValueError(f"Elemento ZIP duplicato: {name!r}")
+                seen.add(canonical)
+
+                for depth in range(1, len(parts) + 1):
+                    prefix = canonical[:depth]
+                    identity = (tuple(parts[:depth]), depth < len(parts) or directory)
+                    if paths.setdefault(prefix, identity) != identity:
+                        raise ValueError(f"Percorsi ZIP in conflitto: {name!r}")
+
+            def read_version_file(filename):
+                member = archive.getinfo(f"{root}/{filename}")
+                if member.is_dir() or member.file_size > 1024**2:
+                    raise ValueError(f"File di versione non valido: {filename}")
+                return archive.read(member).decode("utf-8-sig")
+
+            if read_version_file("version.txt").strip() != expected_version:
+                raise ValueError("Versione interna di version.txt non corrispondente.")
+
+            tree = ast.parse(read_version_file("paths.py"))
+            versions = [
+                node.value for node in tree.body
+                if isinstance(node, ast.Assign)
+                and any(
+                    isinstance(target, ast.Name) and target.id == "APP_VERSION"
+                    for target in node.targets
+                )
+            ]
+            if (
+                len(versions) != 1
+                or not isinstance(versions[0], ast.Constant)
+                or versions[0].value != expected_version
+            ):
+                raise ValueError("Versione interna di paths.py non corrispondente.")
+
+            if archive.testzip() is not None:
+                raise ValueError("Archivio ZIP danneggiato.")
+
+    except (zipfile.BadZipFile, KeyError, SyntaxError, UnicodeError,
+            RuntimeError, NotImplementedError, OSError, EOFError) as exc:
+        raise ValueError("Archivio ZIP non valido o incompleto.") from exc
 
 
 def verify_update(package, manifest, signature, expected_version):
@@ -53,6 +132,7 @@ def verify_update(package, manifest, signature, expected_version):
     if not hmac.compare_digest(actual_hash, expected_hash):
         raise ValueError("Integrità SHA256 non valida.")
 
+    verify_archive(package, expected_version)
     return True
 
 
