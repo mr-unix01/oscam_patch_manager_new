@@ -122,6 +122,89 @@ os._exit(73)
         self.assertEqual(recovery.recover_at_startup(self.root), 1)
         self.assertEqual(self.old.read_bytes(), b"versione precedente")
 
+    @unittest.skipUnless(os.name == "posix", "Permessi POSIX")
+    def test_avvio_non_bloccato_senza_registro_attivo(self):
+        lock = self.lock()
+        store = lock.store
+        lock.release()
+        store.chmod(0o755)  # tipico dopo una copia della cartella
+        (store / "lock").chmod(0o644)
+        self.assertEqual(recovery.recover_at_startup(self.root), 0)
+
+    @unittest.skipUnless(os.name == "posix", "Symlink POSIX")
+    def test_avvio_non_bloccato_con_backup_collegamento(self):
+        other = self.root / "altro_disco"
+        other.mkdir()
+        (self.root / "backup").symlink_to(other)
+        self.assertEqual(recovery.recover_at_startup(self.root), 0)
+
+    @unittest.skipUnless(os.name == "posix", "Permessi POSIX")
+    def test_registro_attivo_con_permessi_errati_resta_bloccato(self):
+        self.interrupted()
+        store = self.root / "backup" / recovery.STORE_NAME
+        store.chmod(0o755)
+        with self.assertRaises(recovery.RecoveryError):
+            recovery.recover_at_startup(self.root)
+        self.assertEqual(self.old.read_bytes(), b"aggiornato")
+        self.assertTrue((store / recovery.ACTIVE).is_dir())
+
+
+    @unittest.skipUnless(os.name == "posix", "Permessi POSIX")
+    def test_registro_inaccessibile_non_equivale_ad_assente(self):
+        self.interrupted()
+        store = self.root / "backup" / recovery.STORE_NAME
+        try:
+            store.chmod(0)
+            # Come utente non privilegiato il registro non è ispezionabile.
+            if os.access(store, os.X_OK):
+                self.skipTest("Il processo dispone di privilegi che superano i permessi")
+            with self.assertRaises(recovery.RecoveryError):
+                recovery.recover_at_startup(self.root)
+        finally:
+            store.chmod(0o700)
+        self.assertEqual(self.old.read_bytes(), b"aggiornato")
+        self.assertTrue((store / recovery.ACTIVE).is_dir())
+        self.assertEqual(recovery.recover_at_startup(self.root), 2)
+
+    @unittest.skipUnless(os.name == "posix", "Permessi POSIX")
+    def test_preparazione_con_permessi_errati_resta_bloccata(self):
+        lock = self.lock()
+        store = lock.store
+        (store / recovery.PREPARING).mkdir(mode=0o700)
+        lock.release()
+        try:
+            store.chmod(0o755)
+            with self.assertRaises(recovery.RecoveryError):
+                recovery.recover_at_startup(self.root)
+            self.assertTrue((store / recovery.PREPARING).is_dir())
+        finally:
+            store.chmod(0o700)
+        self.assertEqual(recovery.recover_at_startup(self.root), 0)
+
+    @unittest.skipUnless(os.name == "posix", "Symlink POSIX")
+    def test_backup_collegamento_con_registro_attivo_resta_bloccato(self):
+        self.interrupted()
+        original = self.root / "backup"
+        moved = self.root / "altro_disco"
+        original.rename(moved)
+        original.symlink_to(moved)
+        with self.assertRaises(recovery.RecoveryError):
+            recovery.recover_at_startup(self.root)
+        self.assertEqual(self.old.read_bytes(), b"aggiornato")
+        original.unlink()
+        moved.rename(original)
+        self.assertEqual(recovery.recover_at_startup(self.root), 2)
+
+    @unittest.skipUnless(os.name == "posix", "Lock POSIX")
+    def test_errore_di_accesso_al_lock_non_consente_avvio(self):
+        from unittest.mock import patch
+        lock = self.lock()
+        lock.release()
+        # Simula EACCES della chiamata di lock, possibile su alcuni filesystem.
+        with patch("fcntl.flock", side_effect=PermissionError("occupato")):
+            with self.assertRaises(recovery.RecoveryBusyError):
+                recovery.recover_at_startup(self.root)
+
 
 if __name__ == "__main__":
     unittest.main()

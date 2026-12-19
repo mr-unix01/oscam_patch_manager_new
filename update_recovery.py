@@ -35,6 +35,10 @@ class RecoveryError(RuntimeError):
     pass
 
 
+class RecoveryBusyError(OSError):
+    """Il blocco del sistema operativo non è disponibile."""
+
+
 def _lstat(path):
     try:
         return path.lstat()
@@ -111,15 +115,23 @@ class UpdateLock:
             opened = os.fstat(fd)
             if (info.st_dev, info.st_ino) != (opened.st_dev, opened.st_ino):
                 raise RecoveryError("Il file di blocco è cambiato.")
-            if os.name == "nt":
-                import msvcrt
-                if opened.st_size == 0:
-                    os.write(fd, b"0")
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    if opened.st_size == 0:
+                        os.write(fd, b"0")
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as exc:
+                # Non confondere un lock occupato/non disponibile con permessi
+                # errati di una cartella priva di transazioni.
+                raise RecoveryBusyError(
+                    "Blocco di aggiornamento non disponibile. Attendere la fine "
+                    "dell'aggiornamento o verificare il file lock."
+                ) from exc
         except BaseException:
             os.close(fd)
             raise
@@ -358,11 +370,43 @@ def rollback_update(lock):
     return len(entries)
 
 
+def _pending_absent(project):
+    """True soltanto se l'assenza di aggiornamenti in corso è verificabile."""
+    try:
+        backup = Path(project) / "backup"
+        if _lstat(backup) is None:
+            return True
+        # .stat() verifica anche che eventuali symlink siano accessibili.
+        # Non eseguiamo scritture attraverso collegamenti.
+        if not stat.S_ISDIR(backup.stat().st_mode):
+            return False
+        store = backup / STORE_NAME
+        if _lstat(store) is None:
+            return True
+        if not stat.S_ISDIR(store.stat().st_mode):
+            return False
+        return all(_lstat(store / name) is None for name in (ACTIVE, PREPARING))
+    except OSError:
+        # Non leggibile NON equivale ad assente: bloccare per sicurezza.
+        return False
+
+
 def recover_at_startup(project):
     """Ripristina prima di importare l'interfaccia o altri moduli applicativi."""
     lock = UpdateLock(project)
     try:
-        if not lock.acquire(create=False):
+        try:
+            if not lock.acquire(create=False):
+                return 0
+        except (RecoveryError, PermissionError) as exc:
+            # Soltanto se possiamo accertare che non esistano transazioni
+            # attive o in preparazione, l'avvio può proseguire in sola lettura
+            # del registro. Un successivo aggiornamento resta bloccato finché
+            # la cartella di ripristino non soddisfa i controlli originari.
+            if not _pending_absent(lock.project):
+                raise
+            print(f"[UPDATE] Avviso: nessun ripristino in corso; "
+                  f"cartella di ripristino non utilizzabile ({exc}).", flush=True)
             return 0
         _cleanup(lock.store, PREPARING)
         _cleanup(lock.store, COMPLETED)

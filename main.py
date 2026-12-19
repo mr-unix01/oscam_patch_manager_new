@@ -48,10 +48,26 @@ if __name__ == "__main__":
         if recovered:
             print(f"[UPDATE] Aggiornamento interrotto ripristinato: {recovered} file.", flush=True)
     except Exception as exc:
-        print(
-            f"[UPDATE] Avvio bloccato: impossibile recuperare l'aggiornamento.\n{exc}",
-            file=sys.stderr, flush=True,
+        message = (
+            f"Avvio bloccato: impossibile verificare o recuperare "
+            f"l'aggiornamento.\n\n{exc}\n\n"
+            "Se un aggiornamento è in corso, attendi il suo completamento. "
+            "Altrimenti verifica permessi e proprietario della cartella backup. "
+            "Non eliminare i file di ripristino."
         )
+        print(f"[UPDATE] {message}", file=sys.stderr, flush=True)
+        # Anche chi avvia da un'icona deve poter leggere la causa del blocco.
+        # Non importare startup o altri moduli applicativi prima del recupero.
+        if (os.name == "nt" or sys.platform == "darwin"
+                or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            try:
+                from PyQt6.QtWidgets import QApplication, QMessageBox
+
+                error_app = QApplication.instance() or QApplication([sys.argv[0]])
+                QMessageBox.critical(None, "Ripristino aggiornamento", message)
+            except Exception:
+                # Il messaggio è già stato scritto sul terminale.
+                pass
         raise SystemExit(1)
 
 from startup import main
