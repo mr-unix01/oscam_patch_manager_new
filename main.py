@@ -38,6 +38,22 @@ def _qt_exception_hook(exc_type, exc_value, exc_tb):
 
 sys.excepthook = _qt_exception_hook
 
+# Il ripristino deve precedere l'importazione di startup, GUI e paths.
+if __name__ == "__main__":
+    try:
+        from pathlib import Path
+        from update_recovery import recover_at_startup
+
+        recovered = recover_at_startup(Path(__file__).resolve().parent)
+        if recovered:
+            print(f"[UPDATE] Aggiornamento interrotto ripristinato: {recovered} file.", flush=True)
+    except Exception as exc:
+        print(
+            f"[UPDATE] Avvio bloccato: impossibile recuperare l'aggiornamento.\n{exc}",
+            file=sys.stderr, flush=True,
+        )
+        raise SystemExit(1)
+
 from startup import main
 
 if __name__ == "__main__":

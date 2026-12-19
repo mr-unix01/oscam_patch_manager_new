@@ -830,7 +830,22 @@ class PatchManagerActionsMixin:
                 self._last_printed_second = int(elapsed)
 
     def plugin_update_action(self, latest_version=None, progress_callback=None):
-        """Aktualisiert das Projekt aus GitHub und schützt lokale Daten."""
+        """Aggiorna il progetto con un blocco e un ripristino persistente."""
+        from pathlib import Path
+        from update_recovery import UpdateLock
+
+        lock = UpdateLock(Path(__file__).resolve().parent)
+        try:
+            return self._plugin_update_action(latest_version, progress_callback, lock)
+        finally:
+            lock.release()
+
+    def _plugin_update_action(self, latest_version, progress_callback, transaction_lock):
+        """Installa la release verificata e conserva i dati locali."""
+        from update_recovery import (
+            ACTIVE, ensure_no_pending, prepare_update, install_file,
+            commit_update, rollback_update,
+        )
 
         import json
         import os
@@ -1126,6 +1141,17 @@ class PatchManagerActionsMixin:
             )
             return False
 
+        # Acquisire il blocco solo dopo i controlli dei permessi e della firma.
+        try:
+            transaction_lock.acquire()
+            ensure_no_pending(transaction_lock)
+        except Exception as exc:
+            QMessageBox.critical(
+                self, "Aggiornamento bloccato",
+                f"Impossibile iniziare in sicurezza:\n{exc}",
+            )
+            return False
+
         persistent_backup_dir = project_dir / "backup"
         persistent_backup_zip = persistent_backup_dir / "backup.zip"
         backup_temp_zip = None
@@ -1259,12 +1285,10 @@ class PatchManagerActionsMixin:
             return False
 
         # --------------------------------------------------
-        # 6. Temporäres Rollback-Backup
+        # 6. Rollback persistente (oltre al backup ZIP esistente)
         # --------------------------------------------------
-        backup_dir = Path(tempfile.mkdtemp(prefix="oscam_backup_"))
-
-        backup_files = []
-        new_files = []
+        installed = False
+        prepared = False
         rollback_errors = []
 
         try:
@@ -1321,9 +1345,9 @@ class PatchManagerActionsMixin:
                             f"Percorso non valido nell’aggiornamento: {member}"
                         )
 
-                    target = (
-                        project_dir / Path(*relative_parts)
-                    ).resolve()
+                    # Conserva il percorso originale: il journal rifiuta i symlink
+                    # invece di seguire una destinazione risolta.
+                    target = project_dir / Path(*relative_parts)
 
                     if not is_inside(target, project_dir):
                         raise RuntimeError(
@@ -1339,6 +1363,14 @@ class PatchManagerActionsMixin:
                             f"Il percorso di destinazione non è un file: {target}"
                         )
 
+                    # I WAV già presenti non vengono modificati né registrati.
+                    if (
+                        target.is_file()
+                        and target.suffix.lower() == ".wav"
+                        and "sounds" in target.relative_to(project_dir).parts
+                    ):
+                        continue
+
                     updates.append((member, target))
 
                 if not updates:
@@ -1352,102 +1384,22 @@ class PatchManagerActionsMixin:
                 )
 
                 # --------------------------------------------------
-                # 9. Vorhandene Dateien für Rollback sichern
+                # 9. Salva il journal prima di sostituire i file
                 # --------------------------------------------------
-                update_progress(25, "Rollback-Backup wird erstellt...")
-
-                for _, target in updates:
-                    if target.is_file():
-                        backup_file = backup_dir / target.relative_to(project_dir)
-                        backup_file.parent.mkdir(parents=True, exist_ok=True)
-
-                        shutil.copy2(target, backup_file)
-                        backup_files.append((target, backup_file))
-                    else:
-                        new_files.append(target)
-
+                update_progress(25, "Creazione del registro di ripristino...")
+                prepare_update(transaction_lock, [target for _, target in updates])
+                prepared = True
                 update_progress(35, "Backup di ripristino completato.")
 
                 # --------------------------------------------------
-                # 10. Update installieren
+                # 10. Installazione atomica dei file
                 # --------------------------------------------------
                 update_progress(40, "Sostituzione dei file del progetto...")
 
                 for index, (member, target) in enumerate(updates):
-                    relative_target = target.relative_to(project_dir)
-
-                    # Vorhandene WAV-Dateien im sounds-Ordner erhalten.
-                    if (
-                        target.is_file()
-                        and target.suffix.lower() == ".wav"
-                        and "sounds" in relative_target.parts
-                    ):
-                        continue
-
-                    target.parent.mkdir(parents=True, exist_ok=True)
-
-                    temp_target = target.with_name(
-                        target.name + ".update_tmp"
-                    )
-
-                    try:
-                        with archive.open(member, "r") as source:
-                            with open(temp_target, "wb") as destination:
-                                shutil.copyfileobj(source, destination)
-
-                        replace_error = None
-
-                        for attempt in range(4):
-                            try:
-                                os.replace(temp_target, target)
-                                replace_error = None
-                                break
-
-                            except PermissionError as exc:
-                                replace_error = exc
-
-                                print(
-                                    f"[UPDATE DEBUG] Versuch {attempt + 1}/4: "
-                                    f"{exc!r}; Ziel={target}"
-                                )
-
-                                if attempt < 3:
-                                    time.sleep(0.5 * (attempt + 1))
-
-                        if replace_error is not None:
-                            raise replace_error
-
-                    finally:
-                        try:
-                            if temp_target.exists():
-                                temp_target.unlink()
-                        except OSError:
-                            pass
-
-                    if not target.is_file():
-                        raise RuntimeError(
-                            f"Impossibile installare il file: {target}"
-                        )
-
-                    # os.replace() sostituisce il file con uno nuovo: il bit di
-                    # esecuzione (es. start_linux.sh) va quindi riapplicato
-                    # partendo dagli attributi dello ZIP.
-                    try:
-                        zip_mode = (
-                            archive.getinfo(member).external_attr >> 16
-                        ) & 0o777
-
-                        if zip_mode & 0o111:
-                            os.chmod(
-                                target,
-                                (target.stat().st_mode & 0o777)
-                                | (zip_mode & 0o111),
-                            )
-                    except OSError as exc:
-                        print(
-                            f"[UPDATE DEBUG] Permessi non impostati "
-                            f"per {target}: {exc!r}"
-                        )
+                    zip_mode = (archive.getinfo(member).external_attr >> 16) & 0o777
+                    with archive.open(member, "r") as source:
+                        install_file(transaction_lock, target, source, zip_mode or 0o644)
 
                     progress = 40 + int(
                         50 * (index + 1) / len(updates)
@@ -1459,8 +1411,12 @@ class PatchManagerActionsMixin:
                     )
 
             # --------------------------------------------------
-            # 11. Update erfolgreich
+            # 11. Conferma durevole prima di mostrare il successo
             # --------------------------------------------------
+            commit_update(transaction_lock)
+            installed = True
+            transaction_lock.release()
+
             lang = str(getattr(self, "LANG", "de")).lower()[:2]
             is_de = lang == "de"
 
@@ -1517,9 +1473,6 @@ class PatchManagerActionsMixin:
             msg_box.exec()
 
             should_restart = msg_box.clickedButton() == yes_btn
-
-            # Erfolgreiches Update: Rollback-Dateien nicht mehr erforderlich.
-            shutil.rmtree(backup_dir, ignore_errors=True)
 
             if should_restart:
                 if getattr(sys, "frozen", False):
@@ -1580,8 +1533,15 @@ class PatchManagerActionsMixin:
             return True
 
         except Exception as error:
+            if installed:
+                QMessageBox.warning(
+                    self, "Aggiornamento installato",
+                    f"Aggiornamento installato, ma operazione finale non riuscita:\n{error}",
+                )
+                return True
+
             # --------------------------------------------------
-            # 12. Fehler: Rollback versuchen
+            # 12. Ripristino del journal in caso di errore
             # --------------------------------------------------
             timestamp = QTime.currentTime().toString("HH:mm:ss")
 
@@ -1598,26 +1558,18 @@ class PatchManagerActionsMixin:
                     "warning",
                 )
 
-            # Neu angelegte Dateien entfernen.
-            for target in reversed(new_files):
-                try:
-                    if target.exists() and target.is_file():
-                        target.unlink()
-                except Exception as rollback_error:
-                    rollback_errors.append(
-                        f"{target}: {rollback_error}"
+            backup_dir = transaction_lock.store / ACTIVE
+            try:
+                # Una preparazione incompleta non ha modificato file applicativi.
+                if backup_dir.exists():
+                    rollback_update(transaction_lock)
+                elif prepared:
+                    raise RuntimeError(
+                        "Il registro attivo non è disponibile. Verificare lo stato "
+                        "dell'installazione e non eliminare le copie di ripristino."
                     )
-
-            # Vorhandene Dateien wiederherstellen.
-            for target, backup_file in reversed(backup_files):
-                try:
-                    if backup_file.exists():
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(backup_file, target)
-                except Exception as rollback_error:
-                    rollback_errors.append(
-                        f"{target}: {rollback_error}"
-                    )
+            except Exception as rollback_error:
+                rollback_errors.append(str(rollback_error))
 
             details = f"Aggiornamento non riuscito:\n{error}"
 
@@ -1639,8 +1591,6 @@ class PatchManagerActionsMixin:
                 details += (
                     "\n\nI file modificati sono stati ripristinati."
                 )
-
-                shutil.rmtree(backup_dir, ignore_errors=True)
 
                 if info is not None:
                     self.append_info(
