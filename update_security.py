@@ -15,47 +15,50 @@ MCowBQYDK2VwAyEAROpm1w57YGEOJ2jxjtUlKpDAaYkfMLN6xarHzdjPFws=
 """
 
 
+def _verify_zip_members(members, root):
+    if len(members) > 10_000 or sum(m.file_size for m in members) > 512 * 1024**2:
+        raise ValueError("Archivio troppo grande.")
+
+    seen = set()
+    paths = {}
+    for member in members:
+        name = member.orig_filename
+        directory = member.is_dir()
+        parts = (name[:-1] if directory else name).split("/")
+        kind = stat.S_IFMT(member.external_attr >> 16)
+        if (
+            parts[0] != root
+            or (len(parts) == 1 and not directory)
+            or any(
+                part in ("", ".", "..")
+                or part.endswith((".", " "))
+                or any(ord(c) < 32 or c in '\\/:*?"<>|' for c in part)
+                or re.fullmatch(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", part, re.I)
+                for part in parts
+            )
+            or kind not in (0, stat.S_IFDIR if directory else stat.S_IFREG)
+            or member.flag_bits & 1
+        ):
+            raise ValueError(f"Elemento ZIP non sicuro: {name!r}")
+
+        canonical = tuple(part.casefold() for part in parts)
+        if canonical in seen:
+            raise ValueError(f"Elemento ZIP duplicato: {name!r}")
+        seen.add(canonical)
+
+        for depth in range(1, len(parts) + 1):
+            prefix = canonical[:depth]
+            identity = (tuple(parts[:depth]), depth < len(parts) or directory)
+            if paths.setdefault(prefix, identity) != identity:
+                raise ValueError(f"Percorsi ZIP in conflitto: {name!r}")
+
+
 def verify_archive(package, expected_version):
     """Controlla struttura e versione dello ZIP senza estrarlo."""
     root = f"oscam-patch-manager-{expected_version}"
     try:
         with zipfile.ZipFile(BytesIO(package)) as archive:
-            members = archive.infolist()
-            if len(members) > 10_000 or sum(m.file_size for m in members) > 512 * 1024**2:
-                raise ValueError("Archivio troppo grande.")
-
-            seen = set()
-            paths = {}
-            for member in members:
-                name = member.orig_filename
-                directory = member.is_dir()
-                parts = (name[:-1] if directory else name).split("/")
-                kind = stat.S_IFMT(member.external_attr >> 16)
-                if (
-                    parts[0] != root
-                    or (len(parts) == 1 and not directory)
-                    or any(
-                        part in ("", ".", "..")
-                        or part.endswith((".", " "))
-                        or any(ord(c) < 32 or c in '\\/:*?"<>|' for c in part)
-                        or re.fullmatch(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", part, re.I)
-                        for part in parts
-                    )
-                    or kind not in (0, stat.S_IFDIR if directory else stat.S_IFREG)
-                    or member.flag_bits & 1
-                ):
-                    raise ValueError(f"Elemento ZIP non sicuro: {name!r}")
-
-                canonical = tuple(part.casefold() for part in parts)
-                if canonical in seen:
-                    raise ValueError(f"Elemento ZIP duplicato: {name!r}")
-                seen.add(canonical)
-
-                for depth in range(1, len(parts) + 1):
-                    prefix = canonical[:depth]
-                    identity = (tuple(parts[:depth]), depth < len(parts) or directory)
-                    if paths.setdefault(prefix, identity) != identity:
-                        raise ValueError(f"Percorsi ZIP in conflitto: {name!r}")
+            _verify_zip_members(archive.infolist(), root)
 
             def read_version_file(filename):
                 member = archive.getinfo(f"{root}/{filename}")
@@ -90,8 +93,8 @@ def verify_archive(package, expected_version):
         raise ValueError("Archivio ZIP non valido o incompleto.") from exc
 
 
-def verify_update(package, manifest, signature, expected_version):
-    """Verifica firma, versione e integrità del pacchetto."""
+def verify_manifest_signature(manifest, signature):
+    """Verifica la firma del manifesto con la chiave pubblica ufficiale."""
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -106,6 +109,11 @@ def verify_update(package, manifest, signature, expected_version):
     except InvalidSignature as exc:
         raise ValueError("Firma aggiornamento non valida.") from exc
 
+
+
+def verify_update(package, manifest, signature, expected_version):
+    """Verifica firma, versione e integrità del pacchetto."""
+    verify_manifest_signature(manifest, signature)
     data = json.loads(manifest)
 
     if not isinstance(data, dict):
@@ -169,7 +177,7 @@ def latest_release_version():
     return version
 
 
-def download_verified_update(expected_version, current_version):
+def download_verified_update(expected_version, current_version, *, project_dir=None, report=None):
     """Scarica e verifica il pacchetto prima dell'installazione."""
     import requests
 
@@ -189,6 +197,23 @@ def download_verified_update(expected_version, current_version):
         )
         response.raise_for_status()
         return response.content
+
+    # Il chiamante storico (senza project_dir) continua a scaricare
+    # esattamente il pacchetto completo ufficiale.
+    if project_dir is not None:
+        from update_delta import download_delta, DeltaUnavailable
+
+        try:
+            if report:
+                report("Ricerca aggiornamento incrementale firmato...")
+            package = download_delta(base, current_version, expected_version, project_dir)
+        except DeltaUnavailable as exc:
+            if report:
+                report(f"{exc} Download del pacchetto completo...")
+        else:
+            if report:
+                report("Pacchetto incrementale verificato e ricostruito.")
+            return package
 
     manifest = download("manifest.json")
     signature = download("manifest.sig")

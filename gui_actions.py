@@ -1128,7 +1128,9 @@ class PatchManagerActionsMixin:
             update_progress(5, "Download e verifica della release firmata...")
 
             package = download_verified_update(
-                latest_version, current_version
+                latest_version, current_version,
+                project_dir=project_dir,
+                report=lambda message: update_progress(10, message),
             )
 
             update_progress(20, "Firma Ed25519 e SHA256 verificati.")
