@@ -5,6 +5,8 @@ import shlex
 from itertools import combinations
 from pathlib import Path
 
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
@@ -83,7 +85,7 @@ def _overlap(a, b):
     )
 
 
-class PatchCompatibilityDialog(QDialog):
+class PatchCompatibilityDialog(ModuleViewDialog):
     """Read-only compatibility analysis of selected patch files."""
 
     def __init__(self, parent=None, language="de", colors=None):
@@ -98,14 +100,15 @@ class PatchCompatibilityDialog(QDialog):
         ))
         self.resize(850, 620)
 
-        layout = QVBoxLayout(self)
+        layout = self.module_content_layout()
 
         title = QLabel(self._tr(
             "PATCH COMPATIBILITY SCANNER",
             "PATCH COMPATIBILITY SCANNER"
         ))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 20px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         layout.addWidget(title)
 
         info = QLabel(self._tr(

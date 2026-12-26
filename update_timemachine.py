@@ -7,6 +7,8 @@ import shutil
 from pathlib import Path, PurePosixPath
 from datetime import datetime
 
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
@@ -15,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 
-class UpdateTimeMachineDialog(QDialog):
+class UpdateTimeMachineDialog(ModuleViewDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
 
@@ -43,7 +45,7 @@ class UpdateTimeMachineDialog(QDialog):
         return de if self.is_de else en
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
+        layout = self.module_content_layout()
 
         header = QLabel(
             self.tr(
@@ -51,7 +53,8 @@ class UpdateTimeMachineDialog(QDialog):
                 "UPDATE TIME MACHINE – Browse backups"
             )
         )
-        header.setStyleSheet("font-size: 19px; font-weight: bold;")
+        header.setProperty("moduleViewHeading", True)
+        header.setStyleSheet("font-weight: bold;")
         layout.addWidget(header)
 
         description = QLabel(

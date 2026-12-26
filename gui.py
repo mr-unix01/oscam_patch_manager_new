@@ -1437,17 +1437,10 @@ class PatchManagerGUI(
             self._system_check_html.append(fragment)
 
             try:
-                from PyQt6.QtGui import QTextCursor
+                from system_check_html import append_system_check_fragment
 
                 cursor = widget.textCursor()
-                cursor.movePosition(QTextCursor.MoveOperation.End)
-
-                # Jedes neue HTML-Fragment in einem eigenen Absatz beginnen.
-                if widget.document().characterCount() > 1:
-                    cursor.insertBlock()
-
-                widget.setTextCursor(cursor)
-                cursor.insertHtml(fragment)
+                append_system_check_fragment(cursor, fragment)
                 widget.setTextCursor(cursor)
             except Exception as exc:
                 log_error("Systemcheck-HTML konnte nicht eingefügt werden", exc)

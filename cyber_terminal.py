@@ -4,6 +4,8 @@ import random
 import psutil
 
 from datetime import datetime
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QTextCursor, QColor, QTextCharFormat
 from PyQt6.QtWidgets import (
@@ -12,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 
-class CyberTerminalDialog(QDialog):
+class CyberTerminalDialog(ModuleViewDialog):
 
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
@@ -57,12 +59,13 @@ class CyberTerminalDialog(QDialog):
         return de if self.language == "de" else en
 
     def build_ui(self):
-        root = QVBoxLayout(self)
+        root = self.module_content_layout()
         root.setContentsMargins(18, 16, 18, 16)
         root.setSpacing(10)
 
         title = QLabel(self.tr("CYBER-TERMINAL", "CYBER TERMINAL"))
-        title.setStyleSheet("font-size: 23px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         root.addWidget(title)
 
         self.status = QLabel()
@@ -72,7 +75,6 @@ class CyberTerminalDialog(QDialog):
         self.output.setReadOnly(True)
         self.output.setLineWrapMode(QTextEdit.LineWrapMode.NoWrap)
         self.output.setFontFamily("Consolas")
-        self.output.setStyleSheet("font-size: 18px;")
         root.addWidget(self.output, 1)
 
         buttons = QHBoxLayout()
@@ -94,7 +96,7 @@ class CyberTerminalDialog(QDialog):
 
         for button in (self.pause_button, clear_button, close_button):
             button.setMinimumSize(140, 46)
-            button.setStyleSheet("font-size: 18px; font-weight: bold;")
+            button.setStyleSheet("font-weight: bold;")
 
         buttons.addWidget(self.pause_button)
         buttons.addWidget(clear_button)

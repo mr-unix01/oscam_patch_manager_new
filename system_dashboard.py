@@ -3,6 +3,8 @@
 import platform
 import psutil
 
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtWidgets import (
     QDialog, QGridLayout, QGroupBox, QLabel,
@@ -10,7 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 
-class SystemDashboardDialog(QDialog):
+class SystemDashboardDialog(ModuleViewDialog):
 
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
@@ -39,13 +41,14 @@ class SystemDashboardDialog(QDialog):
         return de if self.language == "de" else en
 
     def build_ui(self):
-        root = QVBoxLayout(self)
+        root = self.module_content_layout()
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
         title = QLabel(self.tr("SYSTEMÜBERWACHUNG", "SYSTEM MONITOR"))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 22px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         root.addWidget(title)
 
         grid = QGridLayout()
@@ -60,8 +63,8 @@ class SystemDashboardDialog(QDialog):
         network_layout = QVBoxLayout(network)
         self.download = QLabel("↓ 0 B/s")
         self.upload = QLabel("↑ 0 B/s")
-        self.download.setStyleSheet("font-size: 17px; font-weight: bold;")
-        self.upload.setStyleSheet("font-size: 17px; font-weight: bold;")
+        self.download.setStyleSheet("font-weight: bold;")
+        self.upload.setStyleSheet("font-weight: bold;")
         network_layout.addWidget(self.download)
         network_layout.addWidget(self.upload)
         grid.addWidget(network, 1, 1)
@@ -84,7 +87,7 @@ class SystemDashboardDialog(QDialog):
 
         value = QLabel("0 %")
         value.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        value.setStyleSheet("font-size: 23px; font-weight: bold;")
+        value.setStyleSheet("font-weight: bold;")
 
         bar = QProgressBar()
         bar.setRange(0, 100)

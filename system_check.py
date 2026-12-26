@@ -249,13 +249,15 @@ class SystemCheckWorker(QObject):
             app_ver = APP_VERSION
 
             header = f"""
+            <!-- oscam:center-first -->
             <div style="
                 text-align:center;
                 width:100%;
                 font-family:sans-serif;
                 background:transparent;
             ">
-                <div style="
+                <p align="center" style="
+                    text-align:center;
                     margin-bottom:12px;
                     font-family:'Arial Black',sans-serif;
                     font-size:18pt;
@@ -267,7 +269,7 @@ class SystemCheckWorker(QObject):
                     <span style="color:#FF0039;">
                         - {copyright_text}
                     </span>
-                </div>
+                </p>
 
                 <div style="
                     margin-bottom:8px;
@@ -1146,7 +1148,8 @@ class SystemCheckWorker(QObject):
             )
 
             footer = f"""
-            <div style="
+            <!-- oscam:center-first -->
+            <p align="center" style="
                 text-align:center;
                 line-height:1.2;
                 margin-top:14px;
@@ -1187,7 +1190,7 @@ class SystemCheckWorker(QObject):
                     )}
                 </span>
 
-            </div>
+            </p>
             """
 
             self.html.emit(footer)

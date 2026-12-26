@@ -7,6 +7,8 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -15,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 
-class SmartNotificationsDialog(QDialog):
+class SmartNotificationsDialog(ModuleViewDialog):
     """Collect build and backup alerts and persist their read state."""
 
     def __init__(self, parent=None, language="de", colors=None):
@@ -229,14 +231,15 @@ class SmartNotificationsDialog(QDialog):
         ))
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
+        layout = self.module_content_layout()
         layout.setSpacing(10)
 
         title = QLabel(self.tr(
             "SMART-BENACHRICHTIGUNGEN – Systemmeldungen",
             "SMART NOTIFICATIONS – System alerts",
         ))
-        title.setStyleSheet("font-size: 20px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         layout.addWidget(title)
 
         description = QLabel(self.tr(
@@ -258,7 +261,7 @@ class SmartNotificationsDialog(QDialog):
         ]):
             caption = QLabel(self.tr(de, en))
             value = QLabel("0")
-            value.setStyleSheet("font-size: 20px; font-weight: bold;")
+            value.setStyleSheet("font-weight: bold;")
             stats.addWidget(caption, 0, column)
             stats.addWidget(value, 1, column)
             self.stat_labels[key] = value

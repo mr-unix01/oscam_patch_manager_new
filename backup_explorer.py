@@ -5,6 +5,8 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -14,7 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 
-class BackupExplorerDialog(QDialog):
+class BackupExplorerDialog(ModuleViewDialog):
     """Browse existing backups without modifying them."""
 
     SOURCES = [
@@ -51,14 +53,15 @@ class BackupExplorerDialog(QDialog):
         return de if self.is_de else en
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
+        layout = self.module_content_layout()
         layout.setSpacing(10)
 
         title = QLabel(self.tr(
             "BACKUP-EXPLORER – Sicherungen durchsuchen",
             "BACKUP EXPLORER – Browse backups"
         ))
-        title.setStyleSheet("font-size: 20px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         layout.addWidget(title)
 
         description = QLabel(self.tr(
@@ -78,7 +81,7 @@ class BackupExplorerDialog(QDialog):
         ]):
             caption = QLabel(self.tr(de, en))
             value = QLabel("–")
-            value.setStyleSheet("font-size: 19px; font-weight: bold;")
+            value.setStyleSheet("font-weight: bold;")
             stats.addWidget(caption, 0, column)
             stats.addWidget(value, 1, column)
             self.stat_labels[key] = value

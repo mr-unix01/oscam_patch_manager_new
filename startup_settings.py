@@ -2,6 +2,8 @@
 
 import json
 from pathlib import Path
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QGroupBox
 
@@ -21,7 +23,7 @@ from paths import CONFIG_FILE
 from config_manager import save_config
 
 
-class StartupSettingsDialog(QDialog):
+class StartupSettingsDialog(ModuleViewDialog):
     def __init__(self, parent=None, language="de", colors=None):
         super().__init__(parent)
         self.language = str(language).lower()[:2]
@@ -76,7 +78,7 @@ class StartupSettingsDialog(QDialog):
             return default
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
+        layout = self.module_content_layout()
         layout.setContentsMargins(22, 20, 22, 20)
         layout.setSpacing(14)
 
@@ -85,7 +87,8 @@ class StartupSettingsDialog(QDialog):
             "CONFIGURE STARTUP ANIMATION"
         ))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 18px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         layout.addWidget(title)
 
         description = QLabel(self._tr(
@@ -253,7 +256,6 @@ class StartupSettingsDialog(QDialog):
             "The splash screen closes only after the checks finish."
         ))
         note.setWordWrap(True)
-        note.setStyleSheet("font-size: 15px;")
         layout.addWidget(note)
 
         buttons = QHBoxLayout()
@@ -279,7 +281,7 @@ class StartupSettingsDialog(QDialog):
 
         for button in (self.preview_button, save_button, close_button):
             button.setMinimumHeight(46)
-            button.setStyleSheet("font-size: 18px; font-weight: bold;")
+            button.setStyleSheet("font-weight: bold;")
 
         layout.addLayout(buttons)
         self.mode.currentIndexChanged.connect(self._update_preview_button)

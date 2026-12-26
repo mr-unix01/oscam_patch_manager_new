@@ -3,6 +3,8 @@
 from itertools import combinations
 from pathlib import Path
 
+from module_view_dialog import ModuleViewDialog
+
 from PyQt6.QtCore import Qt, QSize, QSettings
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
@@ -10,7 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 
-class PatchRadarDialog(QDialog):
+class PatchRadarDialog(ModuleViewDialog):
     VARIANTS = [
         ("S3", "s3/support/patches"),
         ("S3 Speedy005", "s3_speedy005/support/patches"),
@@ -37,11 +39,12 @@ class PatchRadarDialog(QDialog):
             if saved_size.width() >= 740 and saved_size.height() >= 520:
                 self.resize(saved_size)
 
-        layout = QVBoxLayout(self)
+        layout = self.module_content_layout()
 
         title = QLabel(self.tr_text("PATCH RADAR", "PATCH RADAR"))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 24px; font-weight: bold;")
+        title.setProperty("moduleViewHeading", True)
+        title.setStyleSheet("font-weight: bold;")
         layout.addWidget(title)
 
         self.lamp = QLabel("●")
