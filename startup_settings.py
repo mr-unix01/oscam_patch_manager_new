@@ -16,7 +16,8 @@ except (ImportError, RuntimeError):
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QFormLayout, QLabel, QComboBox,
-    QCheckBox, QSlider, QPushButton, QHBoxLayout, QMessageBox
+    QCheckBox, QSlider, QPushButton, QHBoxLayout, QMessageBox,
+    QBoxLayout, QSizePolicy, QWidget
 )
 
 from paths import CONFIG_FILE
@@ -64,6 +65,7 @@ class StartupSettingsDialog(ModuleViewDialog):
                 self._sound_preview_audio = None
         self._build_ui()
         self._apply_theme()
+        self.resize(640, 656)
 
     def _tr(self, de, en, it=None):
         if self.language == "it":
@@ -258,8 +260,15 @@ class StartupSettingsDialog(ModuleViewDialog):
         note.setWordWrap(True)
         layout.addWidget(note)
 
-        buttons = QHBoxLayout()
+        # Keep the three main actions outside the scrolling settings.
+        self._startup_actions = QWidget(self)
+        self._startup_actions.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed
+        )
+        buttons = QHBoxLayout(self._startup_actions)
+        buttons.setContentsMargins(0, 0, 0, 0)
         buttons.addStretch(1)
+        self._startup_actions_layout = buttons
 
         self.preview_button = QPushButton(self._tr("Vorschau", "Preview"))
         from icons import set_lucide_icon
@@ -283,12 +292,79 @@ class StartupSettingsDialog(ModuleViewDialog):
             button.setMinimumHeight(46)
             button.setStyleSheet("font-weight: bold;")
 
-        layout.addLayout(buttons)
+        self._startup_action_buttons = (self.preview_button, save_button, close_button)
+        self.layout().addWidget(self._startup_actions)
         self.mode.currentIndexChanged.connect(self._update_preview_button)
         self.mode.currentIndexChanged.connect(self._on_mode_changed)
         self._active_profile_variant = self.mode.currentData()
         self._load_profile_for_mode()
         self._update_preview_button()
+
+    def _arrange_startup_actions(self, width):
+        # At high zoom or on a narrow display, stack the buttons instead
+        # of letting their combined minimum width push the dialog off-screen.
+        margins = self.layout().contentsMargins()
+        available = max(1, width - margins.left() - margins.right())
+        row = self._startup_actions_layout
+        needed = (sum(button.sizeHint().width() for button in self._startup_action_buttons)
+                  + 3 * max(0, row.spacing()))
+        direction = (QBoxLayout.Direction.LeftToRight if needed <= available
+                     else QBoxLayout.Direction.TopToBottom)
+        if row.direction() != direction:
+            row.setDirection(direction)
+            row.invalidate()
+            self._startup_actions.updateGeometry()
+
+    def _apply_view_size(self):
+        super()._apply_view_size()
+        # The fixed footer still follows the saved module-local text size.
+        self._startup_actions.setStyleSheet(
+            f"QPushButton {{ font-size: {self._view_size}pt; }}"
+        )
+        self._startup_actions_layout.invalidate()
+        self._arrange_startup_actions(self.width())
+        self._startup_actions.updateGeometry()
+
+    def _fit_initial_startup_size(self):
+        screen = self.screen()
+        if screen is None:
+            return
+
+        area = screen.availableGeometry()
+        max_width = max(1, area.width() - 40)
+        max_height = max(1, area.height() - 60)
+        outer = self.layout()
+        margins = outer.contentsMargins()
+        body = self._view_content.layout()
+        scroll_width = self._view_scroll.verticalScrollBar().sizeHint().width()
+        horizontal_extra = margins.left() + margins.right() + scroll_width
+        width = min(max_width, max(640, min(900, body.sizeHint().width() + horizontal_extra)))
+        self._arrange_startup_actions(width)
+        self._startup_actions_layout.activate()
+
+        body_width = max(1, width - horizontal_extra)
+        content_height = body.sizeHint().height()
+        if body.hasHeightForWidth():
+            content_height = max(content_height, body.heightForWidth(body_width))
+
+        toolbar = outer.itemAt(0).widget()
+        chrome_height = (margins.top() + margins.bottom()
+                         + 2 * outer.spacing() + toolbar.sizeHint().height()
+                         + self._startup_actions.sizeHint().height()
+                         + self._view_scroll.horizontalScrollBar().sizeHint().height())
+        height = min(max_height, max(656, content_height + chrome_height))
+        self.resize(width, height)
+
+    def showEvent(self, event):
+        first_show = not self._view_ready
+        super().showEvent(event)
+        if first_show:
+            self._fit_initial_startup_size()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "_startup_action_buttons"):
+            self._arrange_startup_actions(event.size().width())
 
     def _capture_current_profile(self):
         variant = self._active_profile_variant
