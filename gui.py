@@ -277,6 +277,8 @@ from gui_git import PatchManagerGitMixin
 from gui_installation import PatchManagerInstallationMixin
 from gui_layout import PatchManagerLayoutMixin
 from gui_logs import PatchManagerLogsMixin
+from console_privacy import mask_html
+from live_console import LiveConsole, append_console_html
 from gui_patch import PatchManagerPatchMixin
 from gui_settings import PatchManagerSettingsMixin
 from interface_scale import (
@@ -406,7 +408,7 @@ class PatchManagerGUI(
         self.current_rev = getattr(
             self, "current_rev", "11943"
         )  # Falls nicht schon gesetzt
-        self.info_text = QTextEdit()
+        self.info_text = LiveConsole()
         self.info_text.setReadOnly(True)
         try:
             self.stdout_redir = StreamToGui()
@@ -1438,14 +1440,13 @@ class PatchManagerGUI(
 
             # Systemcheck-Ausgabe nicht-destruktiv am Ende einfügen.
             # So bleiben Update- und Konfigurationsmeldungen erhalten.
+            fragment = mask_html(fragment)
             self._system_check_html.append(fragment)
 
             try:
                 from system_check_html import append_system_check_fragment
 
-                cursor = widget.textCursor()
-                append_system_check_fragment(cursor, fragment)
-                widget.setTextCursor(cursor)
+                append_console_html(widget, fragment, insert=append_system_check_fragment)
             except Exception as exc:
                 log_error("Systemcheck-HTML konnte nicht eingefügt werden", exc)
 
@@ -2897,7 +2898,6 @@ class PatchManagerGUI(
                 )
             )
 
-            self.info_text.ensureCursorVisible()
         return True
 
 
@@ -4079,7 +4079,7 @@ class PatchManagerGUI(
         console_layout = QVBoxLayout(console_panel)
         console_layout.setContentsMargins(6, 5, 6, 5)
         console_layout.setSpacing(3)
-        self.info_text = QTextEdit()
+        self.info_text = LiveConsole()
         self.info_text.setObjectName("liveConsole")
         self.info_text.setReadOnly(True)
         # Begrenzung der sichtbaren Live-Konsole verhindert, dass sehr lange

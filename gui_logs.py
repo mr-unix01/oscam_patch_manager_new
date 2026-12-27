@@ -4,6 +4,8 @@ This module contains a focused mixin. Runtime dependencies and shared helpers
 are imported from gui_support to keep behavior consistent across modules.
 """
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
+from console_privacy import mask_text
+from live_console import append_console_html
 
 
 class PatchManagerLogsMixin:
@@ -149,30 +151,12 @@ class PatchManagerLogsMixin:
     def log_message(self, message):
         """Zentrale Funktion: Zeit in ROT, Inhalt in CYAN - sauber untereinander."""
         from datetime import datetime
-        from PyQt6.QtCore import QTimer
 
         now = datetime.now().strftime("%H:%M:%S")
-
-        # 1. Sicherstellen, dass wir eine neue Zeile haben
+        # As before, each timestamped entry starts a new document block.
         self.info_text.append("")
-
-        # 2. HTML-Zeile bauen (Zeit ROT, Nachricht CYAN/Inhalt)
-        full_html = f"<span style='color:red;'>[{now}]</span> {message}"
-
-        # 3. Cursor ans Ende und HTML einfügen
-        self.info_text.moveCursor(QTextCursor.MoveOperation.End)
-        self.info_text.insertHtml(full_html)
-
-        # 4. Automatisch bis ganz nach unten scrollen.
-        self.info_text.moveCursor(QTextCursor.MoveOperation.End)
-
-        def _scroll_to_end():
-            widget = getattr(self, "info_text", None)
-            if widget is not None:
-                scrollbar = widget.verticalScrollBar()
-                scrollbar.setValue(scrollbar.maximum())
-
-        QTimer.singleShot(0, _scroll_to_end)
+        append_console_html(self.info_text,
+                            f"<span style='color:red;'>[{now}]</span> {message}")
 
     def scroll_to_bottom_smooth(self):
         """Scrollt das Info-Fenster sanft nach unten."""
@@ -423,9 +407,7 @@ class PatchManagerLogsMixin:
         )
 
     def append_info(self, *args, **kwargs):
-        from PyQt6.QtGui import QTextCursor
-        from PyQt6.QtWidgets import QApplication, QTextEdit
-        from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, QAbstractAnimation
+        from PyQt6.QtWidgets import QTextEdit
 
         # 1. Argumente sicher entpacken
         try:
@@ -441,9 +423,6 @@ class PatchManagerLogsMixin:
 
         if not isinstance(widget, QTextEdit) or widget is None:
             return
-
-        # Infoscreen immer automatisch beim neuesten Eintrag halten.
-        scrollbar = widget.verticalScrollBar()
 
         # 2. Farben & Variablen
         colors = {
@@ -533,6 +512,10 @@ class PatchManagerLogsMixin:
 
             text = "\n".join(visible_lines)
 
+        # Redact before persisting events or escaping plain console text.
+        if lvl_str != "html":
+            text = mask_text(text)
+
         current_color = colors.get(lvl_str, "white")
         do_newline = kwargs.get("newline", True)
 
@@ -574,7 +557,7 @@ class PatchManagerLogsMixin:
         from html import escape as _html_escape
 
         html_output = ""
-        if do_newline and widget.toPlainText().strip() != "":
+        if do_newline and not widget.document().isEmpty():
             html_output += "<br>"
 
         if lvl_str == "html":
@@ -623,57 +606,19 @@ class PatchManagerLogsMixin:
                 )
 
 
-        # 4. Am Ende einfügen
-        # NIEMALS setHtml()/clear()/setPlainText() verwenden:
-        # append_info ist bewusst nicht-destruktiv, damit der komplette
-        # große Infoscreen mit allen bisherigen Meldungen sichtbar bleibt.
-        cursor = widget.textCursor()
-        cursor.movePosition(QTextCursor.MoveOperation.End)
-        widget.setTextCursor(cursor)
-        cursor.insertHtml(html_output)
-
-        # 5. Erst nach der Qt-Layout-Aktualisierung zum neuesten Eintrag scrollen.
-        from PyQt6.QtCore import QTimer
-
-        def _scroll_to_latest(w=widget):
-            if w is None:
-                return
-            bar = w.verticalScrollBar()
-            bar.setValue(bar.maximum())
-            w.ensureCursorVisible()
-            bar.setValue(bar.maximum())
-
-        QTimer.singleShot(0, _scroll_to_latest)
+        # Insert only the new rich-text fragment and respect the reader's view.
+        append_console_html(widget, html_output)
 
     def log(self, msg, level="info"):
-        """
-        Gibt Nachrichten im Infoscreen aus.
-        Nutzt die vorhandene append_info Logik, um den THEME-Fehler zu vermeiden.
-        """
-        from PyQt6.QtGui import QTextCursor
+        """Display a message without overriding the reader's scroll position."""
         from PyQt6.QtWidgets import QApplication
-        from PyQt6.QtCore import QTimer
 
-        # Wir nutzen deine funktionierende append_info statt dem kaputten THEME-Dictionary
         if hasattr(self, "append_info") and hasattr(self, "info_text"):
             self.append_info(self.info_text, msg, level)
         else:
-            # Notfall-Fallback falls append_info nicht erreichbar ist
             self.info_text.append(msg)
 
-        # Sicherstellen, dass das Fenster zum Ende scrollt
-        self.info_text.moveCursor(QTextCursor.MoveOperation.End)
-
-        # Nach der Aktualisierung zuverlässig ganz nach unten scrollen.
-        def _scroll_log_to_end():
-            widget = getattr(self, "info_text", None)
-            if widget is not None:
-                scrollbar = widget.verticalScrollBar()
-                scrollbar.setValue(scrollbar.maximum())
-
-        QTimer.singleShot(0, _scroll_log_to_end)
-
-        # GUI aktualisieren, damit der Text sofort erscheint (wichtig bei Prozessen)
+        # Preserve the existing synchronous update for running operations.
         QApplication.processEvents()
 
     def open_build_log_history(self):

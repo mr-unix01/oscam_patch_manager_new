@@ -1395,7 +1395,6 @@ class PatchManagerCoreMixin:
                     self.info_text.append(
                         f"<b>✅ {status_text}</b>"
                     )
-                    self.info_text.ensureCursorVisible()
             except Exception:
                 pass
 
@@ -2002,7 +2001,6 @@ class PatchManagerCoreMixin:
             try:
                 if hasattr(self, "info_text"):
                     self.info_text.append(f"<b>✅ {status_text}</b>")
-                    self.info_text.ensureCursorVisible()
                 QApplication.processEvents()
             except Exception:
                 pass

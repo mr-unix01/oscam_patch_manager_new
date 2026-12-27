@@ -4,6 +4,8 @@ This module contains a focused mixin. Runtime dependencies and shared helpers
 are imported from gui_support to keep behavior consistent across modules.
 """
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
+from console_privacy import mask_html
+from live_console import append_console_html
 from PyQt6.QtCore import pyqtSlot
 
 
@@ -178,6 +180,7 @@ class PatchManagerInstallationMixin:
         if buffer is None:
             buffer = []
             self._system_check_html = buffer
+        fragment = mask_html(fragment)
         buffer.append(fragment)
 
         # Append only the new fragment. Replacing the complete document with
@@ -185,11 +188,7 @@ class PatchManagerInstallationMixin:
         # lost when fragments contain independent HTML blocks/styles.
         # This slot is invoked in the GUI thread through the queued Qt signal.
         try:
-            cursor = widget.textCursor()
-            cursor.movePosition(QTextCursor.MoveOperation.End)
-            cursor.insertHtml(fragment)
-            widget.setTextCursor(cursor)
-            widget.ensureCursorVisible()
+            append_console_html(widget, fragment)
         except Exception as exc:
             # Safe fallback keeps diagnostics visible if rich-text insertion
             # fails for an unusual fragment.
@@ -534,7 +533,6 @@ class PatchManagerInstallationMixin:
         def log(message):
             if hasattr(self, "info_text"):
                 self.info_text.append(message)
-                self.info_text.ensureCursorVisible()
 
         if os.name != "posix":
             log(tr(

@@ -5,6 +5,8 @@ layout's public widgets, not the native Qt internals or the modal modules.
 """
 import re
 
+from live_console import preserve_console_view
+
 from PyQt6.QtCore import QEvent, QObject, QSettings, QSize, Qt, QTimer
 from PyQt6.QtGui import QFont, QTextCursor, QTextFormat
 from PyQt6.QtWidgets import (
@@ -184,17 +186,21 @@ class ConsoleScale(QObject):
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self.flush)
-        self._scroll_timer = QTimer(self)
-        self._scroll_timer.setSingleShot(True)
-        self._scroll_timer.timeout.connect(self._restore_scroll)
-        self._scroll_target = None
         self.document.contentsChange.connect(self._changed)
 
     def _changed(self, position, removed, added):
         if self._busy:
             return
-        # A capped console can discard leading blocks. Pending offsets then
-        # become invalid, so conservatively revisit the retained document.
+        # Il tetto di blocchi scarta le righe iniziali: il testo rimasto e' gia'
+        # uniforme, quindi basta far scorrere indietro l'intervallo in attesa
+        # senza riesaminare tutto il documento a ogni riga aggiunta.
+        if removed and not added and position == 0:
+            if self._range is not None:
+                start, end = self._range
+                self._range = (max(0, start - removed), max(0, end - removed))
+            return
+        # Altre rimozioni: gli offset in attesa non sono piu' affidabili,
+        # quindi si riesamina in modo prudente il documento rimasto.
         if removed:
             position, added = 0, self.document.characterCount()
         end = position + max(added, 1)
@@ -206,34 +212,19 @@ class ConsoleScale(QObject):
 
     def apply(self, percent):
         self._points = max(9., CONSOLE_BASE_PT * scale_percent(percent) / 100)
-        self._scroll_timer.stop()
-        bar = self.editor.verticalScrollBar()
-        previous_position = bar.value()
-        at_bottom = previous_position >= bar.maximum()
-        fraction = previous_position / max(1, bar.maximum())
-        font = QFont(self.editor.font())
-        font.setPointSizeF(self._points)
-        self._busy = True
-        try:
-            if self.editor.font() != font:
-                self.editor.setFont(font)
-            if self.document.defaultFont() != font:
-                self.document.setDefaultFont(font)
-        finally:
-            self._busy = False
-        self._range = 0, self.document.characterCount()
-        self.flush()
-        # Preserve the end-of-log view across font and layout changes.
-        self._scroll_target = (at_bottom, fraction)
-        self._restore_scroll()
-        self._scroll_timer.start(0)
-
-    def _restore_scroll(self):
-        if self._scroll_target is None:
-            return
-        at_bottom, fraction = self._scroll_target
-        bar = self.editor.verticalScrollBar()
-        bar.setValue(bar.maximum() if at_bottom else round(bar.maximum() * fraction))
+        with preserve_console_view(self.editor):
+            font = QFont(self.editor.font())
+            font.setPointSizeF(self._points)
+            self._busy = True
+            try:
+                if self.editor.font() != font:
+                    self.editor.setFont(font)
+                if self.document.defaultFont() != font:
+                    self.document.setDefaultFont(font)
+            finally:
+                self._busy = False
+            self._range = 0, self.document.characterCount()
+            self.flush()
 
     def flush(self):
         if self._busy or self._range is None:
@@ -265,21 +256,18 @@ class ConsoleScale(QObject):
         if not changes:
             return
 
-        scrollbar = self.editor.verticalScrollBar()
-        value = scrollbar.value()
-        at_bottom = value >= scrollbar.maximum()
-        cursor = QTextCursor(self.document)
-        self._busy = True
-        cursor.beginEditBlock()
-        try:
-            for position, length, fmt in changes:
-                cursor.setPosition(position)
-                cursor.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
-                cursor.setCharFormat(fmt)
-        finally:
-            cursor.endEditBlock()
-            self._busy = False
-        scrollbar.setValue(scrollbar.maximum() if at_bottom else value)
+        with preserve_console_view(self.editor):
+            cursor = QTextCursor(self.document)
+            self._busy = True
+            cursor.beginEditBlock()
+            try:
+                for position, length, fmt in changes:
+                    cursor.setPosition(position)
+                    cursor.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
+                    cursor.setCharFormat(fmt)
+            finally:
+                cursor.endEditBlock()
+                self._busy = False
 
 
 class ResponsiveLogoLabel(QLabel):

@@ -94,6 +94,26 @@ class InterfaceScaleTests(unittest.TestCase):
                          QColor("#00aa44"))
         self.assertEqual(doc.find("Before").selectedText(), "Before")
 
+    def test_capped_console_does_not_rescan_retained_text(self):
+        editor = QTextEdit(self.window)
+        editor.document().setMaximumBlockCount(50)
+        controller = ConsoleScale(editor)
+        for number in range(80):
+            editor.append(f'<span style="color:#c01020">riga {number}</span>')
+        self.events()
+        editor.append('<span style="font-size:30px">ultima</span>')
+        # Con il tetto raggiunto l'append scarta la riga piu' vecchia: resta da
+        # uniformare solo il testo nuovo, non l'intero documento.
+        start, end = controller._range
+        self.assertGreater(start, editor.document().characterCount() - 40)
+        self.events()
+        doc = editor.document()
+        self.assertEqual(doc.blockCount(), 50)
+        for text in ("riga 79", "ultima"):
+            self.assertEqual(doc.find(text).charFormat().fontPointSize(), CONSOLE_BASE_PT)
+        self.assertEqual(doc.find("riga 79").charFormat().foreground().color(),
+                         QColor("#c01020"))
+
     def test_revision_and_optional_banner(self):
         label = RevisionLabel(self.window)
         label.setText('<span style="font-size:26px;color:red">r12000</span>')

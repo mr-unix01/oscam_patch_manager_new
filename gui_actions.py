@@ -1907,7 +1907,6 @@ class PatchManagerActionsMixin:
 
             if isinstance(widget, QTextEdit):
                 widget.append(f'<span style="color:{color}">{text}</span>')
-                widget.moveCursor(QTextCursor.MoveOperation.End)
                 QApplication.processEvents()
             else:
                 print(f"[{level.upper()}] {text}")
@@ -2045,7 +2044,6 @@ class PatchManagerActionsMixin:
                 widget.append(
                     f'<div style="text-align:center;"><span style="color:{color}"><b>{text}</b></span></div>'
                 )
-                widget.moveCursor(QTextCursor.MoveOperation.End)
                 QApplication.processEvents()
 
         log("update_check_start", "info")
