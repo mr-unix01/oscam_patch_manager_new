@@ -279,6 +279,10 @@ from gui_layout import PatchManagerLayoutMixin
 from gui_logs import PatchManagerLogsMixin
 from gui_patch import PatchManagerPatchMixin
 from gui_settings import PatchManagerSettingsMixin
+from interface_scale import (
+    ViewScale, RevisionLabel, ResponsiveLogoLabel, make_scroll_content, progress_banner,
+    show_scale_dialog, view_text,
+)
 from gui_core import PatchManagerCoreMixin
 
 
@@ -709,6 +713,15 @@ class PatchManagerGUI(
         # Hauptfenster bei jedem Start im echten Vollbild anzeigen.
         QTimer.singleShot(0, self.showMaximized)
 
+        # The normal responsive layout is established before the saved zoom
+        # is applied; the independent module font preferences are not changed.
+        self._view_scale = ViewScale(self, self._scale_content, self.info_text)
+        QTimer.singleShot(0, self._view_scale.restore)
+
+    def _open_view_scale_settings(self):
+        if getattr(self, "_view_scale", None) is not None:
+            show_scale_dialog(self)
+
     # =====================================================================
     # ANIMATIONS-LOGIK (Verhindert AttributeError)
     # =====================================================================
@@ -991,18 +1004,9 @@ class PatchManagerGUI(
                         current_text = current_dict.get(
                             "final_label", "🛠️ Cosa compiliamo oggi?"
                         )
-                        final_geom = pbar.geometry() if pbar is not None else QRect(20, 20, 400, 40)
-                        final_label = getattr(self, "final_label", None)
-
+                        final_label = progress_banner(self)
                         if final_label is None:
-                            final_label = QLabel(
-                                lang_dict.get(
-                                    "final_label",
-                                    "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
-                                ),
-                                self,
-                            )
-                            self.final_label = final_label
+                            return
 
                         # Nur den Text aktualisieren. Das eigentliche Blinken
                         # übernimmt on_update_check_finished(), damit Revision
@@ -1011,7 +1015,7 @@ class PatchManagerGUI(
                         final_label.setAlignment(
                             Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter
                         )
-                        final_label.setGeometry(final_geom)
+                        # The banner is clipped to its progress-bar parent.
 
                         # Abschlussmeldung bis zum Ende des Systemchecks verbergen.
                         final_label.hide()
@@ -1597,24 +1601,19 @@ class PatchManagerGUI(
             "gr": "🛠️ Τι θα δημιουργήσουμε σήμερα?",
         }.get(lang, "🛠️ Cosa compiliamo oggi?")
 
-        label = getattr(self, "final_label", None)
-        if label is None:
-            label = QLabel(self)
-            label.setObjectName("final_label")
-            self.final_label = label
-
+        label = progress_banner(self)
+        # A startup completion must not replace a pending update notice.
+        if label.important_requested:
+            return
         label.setText(text)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter)
-        pos = pbar.mapTo(self, pbar.rect().topLeft())
-        label.setGeometry(pos.x(), pos.y(), pbar.width(), pbar.height())
         label.setStyleSheet(
             "QLabel { background-color: black; color: cyan; "
             "border: 2px solid cyan; border-radius: 6px; "
             "font-family: Arial, Segoe UI, sans-serif; "
             "font-size: 20px; font-weight: bold; }"
         )
-        label.show()
-        label.raise_()
+        label.present(optional=True)
 
     def _system_check_finished(self):
         """
@@ -2912,27 +2911,17 @@ class PatchManagerGUI(
         """
         super().resizeEvent(event)
 
-        # Sichtbares finales Label an die aktuelle Position des Fortschrittsbalkens anpassen.
-        try:
-            pbar = getattr(self, "progress_bar", None)
-            label = getattr(self, "final_label", None)
-
-            if (
-                pbar is not None
-                and label is not None
-                and label.isVisible()
-                and label.parentWidget() == self
-            ):
-                pbar_pos = pbar.mapTo(self, pbar.rect().topLeft())
-                label.setGeometry(
-                    pbar_pos.x(),
-                    pbar_pos.y(),
-                    pbar.width(),
-                    pbar.height(),
-                )
-                label.raise_()
-        except Exception as exc:
-            print(f"[FINAL-LABEL-RESIZE] {exc!r}", flush=True)
+        # At non-default zoom, keep existing fixed metrics from being reset
+        # by the legacy resize routine. The scroll content can grow as needed.
+        controller = getattr(self, "_view_scale", None)
+        if controller is not None and controller.active:
+            controller.request_refresh()
+            if hasattr(self, "logo_label"):
+                QTimer.singleShot(0, self._fit_header_logo)
+            overlay = getattr(self, "loading_overlay", None)
+            if overlay is not None and overlay.isVisible():
+                overlay.setGeometry(self.rect())
+            return
 
         # Responsive Breiten für Status- und Einstellungsleiste:
         # feste Pixelbreiten waren auf schmalen Fenstern unnötig platzintensiv.
@@ -3034,7 +3023,7 @@ class PatchManagerGUI(
             QTimer.singleShot(0, self._fit_header_logo)
 
         # 8. Info-Text aktualisieren
-        if hasattr(self, "info_text"):
+        if hasattr(self, "info_text") and controller is None:
             text_font = QFont(
                 "Courier", max(10, dynamic_size)
             )
@@ -3254,7 +3243,7 @@ class PatchManagerGUI(
         B_WIDTH = 300
         CONTROL_HEIGHT = self.UI_BUTTON_H
         self.BUTTON_HEIGHT = self.UI_BUTTON_H
-        main_layout = QVBoxLayout(self)
+        self._main_scroll, self._scale_content, main_layout = make_scroll_content(self)
         main_layout.setSpacing(3 if hd_mode else 6 if compact_fhd else 12)
         main_layout.setContentsMargins(
             5 if hd_mode else 8 if compact_fhd else 12,
@@ -3561,13 +3550,7 @@ class PatchManagerGUI(
         header_layout.addWidget(left_header_container, 0)
         #header_layout.addStretch(1)
         # --- MIDDLE: Logo (responsive) ---
-        self.logo_label = QLabel()
-        self.logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.logo_label.setMinimumSize(0, 0)
-        self.logo_label.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Expanding,
-        )
+        self.logo_label = ResponsiveLogoLabel()
 
         header_layout.addWidget(self.logo_label, 1)
 
@@ -5018,7 +5001,7 @@ class PatchManagerGUI(
         )  # Margins setzen, um Platz für Text zu schaffen
 
         # Status-Label (Zwingend WEISSE Schrift)
-        self.status_label = QLabel("")
+        self.status_label = RevisionLabel()
         self.status_label.setOpenExternalLinks(False)
         self.status_label.setTextInteractionFlags(
             Qt.TextInteractionFlag.LinksAccessibleByMouse
@@ -5088,6 +5071,15 @@ class PatchManagerGUI(
 
         settings_row.addWidget(self.commit_label)
         settings_row.addWidget(self.commit_spin)
+
+        # The existing settings row keeps its familiar controls.
+        self.ui_scale_button = QPushButton(f"{view_text(self)[0]} 100%")
+        self.ui_scale_button.setToolTip(view_text(self)[1] + " (Ctrl+0)")
+        self.ui_scale_button.clicked.connect(self._open_view_scale_settings)
+        settings_row.addWidget(self.ui_scale_button)
+        from PyQt6.QtGui import QKeySequence, QShortcut
+        self._scale_shortcut = QShortcut(QKeySequence("Ctrl+0"), self)
+        self._scale_shortcut.activated.connect(self._open_view_scale_settings)
 
         # Backup-Button direkt hinter der Commit-Anzahl-Auswahl
         #settings_row.addWidget(self.btn_backup_gui)

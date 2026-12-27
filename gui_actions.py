@@ -4,6 +4,7 @@ This module contains a focused mixin. Runtime dependencies and shared helpers
 are imported from gui_support to keep behavior consistent across modules.
 """
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
+from interface_scale import progress_banner
 
 
 from update_security import (
@@ -559,20 +560,12 @@ class PatchManagerActionsMixin:
                             if is_de else "↻ Aggiornamento OSCam disponibile!"
                         )
 
-                        label = getattr(self, "final_label", None)
-                        if label is None:
-                            label = QLabel(self)
-                            label.setObjectName("final_label")
-                            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                            self.final_label = label
-
+                        label = progress_banner(self)
                         label.setText(final_text)
-                        pos = pbar.mapTo(self, pbar.rect().topLeft())
-                        label.setGeometry(pos.x(), pos.y(), pbar.width(), pbar.height())
 
                         def set_update_message_color(color):
                             current = getattr(self, "final_label", None)
-                            if current is None or not current.isVisible():
+                            if current is None or not current.requested:
                                 return
                             current.setStyleSheet(
                                 "QLabel { background-color: black;"
@@ -582,8 +575,7 @@ class PatchManagerActionsMixin:
                                 " font-size: 20px; font-weight: bold; }"
                             )
 
-                        label.show()
-                        label.raise_()
+                        label.present(optional=False)
                         set_update_message_color("transparent")
 
                         blink_colors = [
@@ -624,23 +616,8 @@ class PatchManagerActionsMixin:
                         )
 
                         # Label sicher erstellen und über dem Fortschrittsbalken anzeigen
-                        label = getattr(self, "final_label", None)
-                        if label is None:
-                            label = QLabel(self)
-                            label.setObjectName("final_label")
-                            label.setAlignment(
-                                Qt.AlignmentFlag.AlignCenter
-                            )
-                            self.final_label = label
-
+                        label = progress_banner(self)
                         label.setText(final_text)
-                        pbar_pos = pbar.mapTo(self, pbar.rect().topLeft())
-                        label.setGeometry(
-                            pbar_pos.x(),
-                            pbar_pos.y(),
-                            pbar.width(),
-                            pbar.height(),
-                        )
                         label.setStyleSheet(
                             "QLabel {"
                             " background-color: black;"
@@ -652,8 +629,7 @@ class PatchManagerActionsMixin:
                             " font-weight: bold;"
                             "}"
                         )
-                        label.show()
-                        label.raise_()
+                        label.present(optional=True)
 
                         # Meldung synchron mit der Revisionsnummer exakt 3x blinken lassen
                         old_timer = getattr(self, "_final_message_blink_timer", None)
@@ -675,7 +651,7 @@ class PatchManagerActionsMixin:
 
                         def set_final_message_color(color):
                             label = getattr(self, "final_label", None)
-                            if label is None or not label.isVisible():
+                            if label is None or not label.requested:
                                 return
 
                             label.setStyleSheet(

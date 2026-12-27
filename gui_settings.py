@@ -4,6 +4,7 @@ This module contains a focused mixin. Runtime dependencies and shared helpers
 are imported from gui_support to keep behavior consistent across modules.
 """
 from gui_support import *  # noqa: F401,F403 - legacy GUI methods use shared names via globals()
+from interface_scale import progress_banner
 
 
 class PatchManagerSettingsMixin:
@@ -221,30 +222,22 @@ class PatchManagerSettingsMixin:
 
                 def final_blink():
                     try:
-                        final_geom = pbar.geometry() if pbar is not None else QRect(20, 20, 400, 40)
-                        final_label = getattr(self, "final_label", None)
-
+                        final_label = progress_banner(self)
                         if final_label is None:
-                            final_label = QLabel(
-                                lang_dict.get(
-                                    "final_label",
-                                    "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
-                                ),
-                                self,
-                            )
-                            self.final_label = final_label
-
+                            return
+                        final_label.setText(lang_dict.get(
+                            "final_label",
+                            "🛠️ Was bauen wir heute?" if is_de else "🛠️ Cosa compiliamo oggi?",
+                        ))
                         final_label.setAlignment(
                             Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter
                         )
-                        final_label.setGeometry(final_geom)
                         final_label.setStyleSheet(
                             "QLabel { border: 2px solid cyan; background-color: black; "
                             "color: cyan; font-weight: bold; font-size: 24px; "
                             "font-family: Arial, Segoe UI, sans-serif; border-radius: 6px; }"
                         )
-                        final_label.show()
-                        final_label.raise_()
+                        final_label.present(optional=True)
 
                         blink_colors = ["transparent", "cyan", "transparent", "cyan", "transparent", "cyan"]
                         for delay, color in zip((0, 300, 600, 900, 1200, 1500), blink_colors):

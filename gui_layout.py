@@ -33,6 +33,10 @@ class PatchManagerLayoutMixin:
 
     def _fit_all_button_texts(self):
         """Zentriert und skaliert alle Buttons nach jeder Größen-/Textänderung."""
+        controller = getattr(self, "_view_scale", None)
+        if controller is not None and controller.active:
+            controller.request_refresh()
+            return
         from PyQt6.QtWidgets import QPushButton, QToolButton, QSizePolicy
         from PyQt6.QtGui import QFont, QFontMetrics
 
@@ -307,6 +311,10 @@ class PatchManagerLayoutMixin:
     def _fit_header_controls(self):
         """Passt die Kopfzeilen-Buttons an die verfügbare Fensterbreite an."""
         if not hasattr(self, "header_widget"):
+            return
+        controller = getattr(self, "_view_scale", None)
+        if controller is not None and controller.active:
+            controller.request_refresh()
             return
 
         width = max(480, self.width())

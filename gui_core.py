@@ -267,7 +267,10 @@ class PatchManagerCoreMixin:
             except RuntimeError:
                 continue
 
-
+        controller = getattr(self, "_view_scale", None)
+        if controller is not None:
+            controller.update_caption()
+            controller.request_refresh()
 
     def force_user_leds_static(self):
         """User-LEDs statisch setzen (NUR User-LEDs, Farbe passt sich dem Theme an!)"""
